@@ -1497,10 +1497,10 @@
   max: 3
 - id: fabrication_drucker_benachrichtigungen
   alias: 'Fabrication: Druckerbenachrichtigungen'
-  description: 'Bündelt die Meldungen aller Drucker auf Marcels Samsung (ersetzt die
-    Prusa-Connect-App-Meldungen): Druck fertig oder abgebrochen mit Dauer, Gramm und
-    Kosten aus der Druckhistorie, dazu sofortige Warnungen bei Pause, Aufmerksamkeit
-    oder Fehler. Kamerabild als Anhang, Tipp öffnet die Druckeransicht.'
+  description: 'Bündelt die Meldungen aller Drucker (Prusa XL, A1 Mini, H2C) auf Marcels
+    Samsung (ersetzt die Prusa-Connect-App-Meldungen): Druck fertig oder abgebrochen
+    mit Dauer, Gramm und Kosten aus der Druckhistorie, dazu sofortige Warnungen bei
+    Pause, Aufmerksamkeit oder Fehler. Kamerabild als Anhang, Tipp öffnet die Druckeransicht.'
   triggers:
   - trigger: state
     entity_id: sensor.druck_historie
@@ -1528,6 +1528,17 @@
     from: 'off'
     to: 'on'
     id: a1_problem
+  - trigger: state
+    entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+    to: pause
+    id: h2c_problem
+  - trigger: state
+    entity_id:
+    - binary_sensor.buro_h2c_31b8bp611801347_hms_fehler
+    - binary_sensor.buro_h2c_31b8bp611801347_druckfehler
+    from: 'off'
+    to: 'on'
+    id: h2c_problem
   actions:
   - choose:
     - conditions:
@@ -1561,6 +1572,7 @@
         id:
         - prusa_problem
         - a1_problem
+        - h2c_problem
       sequence:
       - variables:
           st: '{{ states(i.status) }}'
@@ -1601,9 +1613,16 @@
         status: sensor.a1mini_0309da442500462_druckstatus
         datei: sensor.a1mini_0309da442500462_name_der_aufgabe
         fortschritt: sensor.a1mini_0309da442500462_druckfortschritt
+      H2C:
+        kamera: camera.buro_h2c_31b8bp611801347_kamera
+        pfad: /dashboard-fabrication/h2c
+        status: sensor.buro_h2c_31b8bp611801347_druckstatus
+        datei: sensor.buro_h2c_31b8bp611801347_name_der_aufgabe
+        fortschritt: sensor.buro_h2c_31b8bp611801347_druckfortschritt
     letzter: '{{ (state_attr(''sensor.druck_historie'', ''drucke'') or [{}])[0] }}'
-    drucker: '{{ letzter.get(''drucker'', '''') if trigger.id == ''fertig'' else (''Prusa
-      XL'' if trigger.id == ''prusa_problem'' else ''A1 Mini'') }}'
+    drucker: '{{ letzter.get(''drucker'', '''') if trigger.id == ''fertig'' else {''prusa_problem'':
+      ''Prusa XL'', ''a1_problem'': ''A1 Mini'', ''h2c_problem'': ''H2C''}.get(trigger.id,
+      '''') }}'
     i: '{{ info.get(drucker, {}) }}'
     tag: druck_{{ drucker | lower | replace(' ', '_') }}
 - id: '1794924745004'
@@ -2004,7 +2023,6 @@
   description: 'Frameware meldet sich per MQTT online (nach WLAN-Rückkehr oder Neustart):
     Seite neu laden und Diashow starten. Nutzt nur MQTT-Topics, unabhängig von Entity-IDs.
     Gerät device_id 430728fb (Frameware 0.2.0, seit 27.11.2026; vorher Kiosk OSS kioskoss/65d78e53).'
-  mode: single
   triggers:
   - trigger: mqtt
     topic: frameware/430728fb/availability
@@ -2020,11 +2038,13 @@
     data:
       topic: frameware/430728fb/cmd/screensaver
       payload: 'ON'
+  mode: single
 - id: '1795785059902'
   alias: Bilderrahmen – nach 10 s zurück zur Diashow
-  description: 'Berührung zeigt den Spiegel (Frameware beendet dabei den Schoner, switch.bilderrahmen_screensaver
-    geht auf off). Nach 10 s ohne erneuten Wechsel wird die Diashow (Immich Kiosk) wieder eingeschaltet.
-    Ersetzt den Leerlauf-Timer der App (nur in Minuten, in 0.2.1 außerdem defekt). Nur wenn das Display an ist.'
+  description: Berührung zeigt den Spiegel (Frameware beendet dabei den Schoner, switch.bilderrahmen_screensaver
+    geht auf off). Nach 10 s ohne erneuten Wechsel wird die Diashow (Immich Kiosk)
+    wieder eingeschaltet. Ersetzt den Leerlauf-Timer der App (nur in Minuten, in 0.2.1
+    außerdem defekt). Nur wenn das Display an ist.
   triggers:
   - trigger: state
     entity_id: switch.bilderrahmen_screensaver
@@ -2042,7 +2062,9 @@
   mode: restart
 - id: '1795789352841'
   alias: Smäudex – Kalender alle 30 min neu laden
-  description: Remote Calendar holt die iCal-Adresse von Google sonst nur selten. Termine, die im Google Kalender neu angelegt oder geändert werden, erscheinen so spätestens nach 30 min im Spiegel. Entry Smäudex (remote_calendar).
+  description: Remote Calendar holt die iCal-Adresse von Google sonst nur selten.
+    Termine, die im Google Kalender neu angelegt oder geändert werden, erscheinen
+    so spätestens nach 30 min im Spiegel. Entry Smäudex (remote_calendar).
   triggers:
   - trigger: time_pattern
     minutes: /30
