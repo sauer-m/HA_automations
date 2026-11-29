@@ -60,7 +60,7 @@ template:
           standort_liste: ["Werkstatt", "Wohnung"]
           drucker:
             - {name: "Prusa XL", standort: "Werkstatt", slots: 5}
-            - {name: "H2C", standort: "Wohnung", slots: 24}
+            - {name: "H2C", standort: "Wohnung", slots: 10}
             - {name: "A1 Mini", standort: "Wohnung", slots: 5}
           schwelle_g: 150
           # ----------------------------------------------------------------
@@ -284,7 +284,8 @@ template:
   # Neuer Drucker: Trigger-Paar mit eigener id-Endung und Eintrag in quellen.
   # Bambu (typ bambu): Gramm = Slicer-Gewicht (bei Abbruch × Fortschritt),
   # gebucht auf die FilaMan-Spule mit Lagerort "A1 Mini - Slot N" bzw.
-  # "A1 Mini - Extern" (zuletzt aktiver Slot im Druck). Mehrfarbdrucke werden
+  # "A1 Mini - Extern" bzw. "H2C - AMS 1 Slot 1" … "H2C - Extern 2" (zuletzt
+  # aktiver Slot im Druck, Zuordnung in slotmap). Mehrfarbdrucke werden
   # komplett dieser Spule zugerechnet. Ohne Messsteckdose kein Strom.
   - triggers:
       - trigger: state
@@ -318,6 +319,31 @@ template:
         attribute: active
         to: true
         id: slot|A1 Mini
+      - trigger: state
+        entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+        to: running
+        not_from: [pause, unavailable, unknown, offline]
+        for: "00:00:30"
+        id: start|H2C
+      - trigger: state
+        entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+        to: [finish, failed]
+        id: ende|H2C
+      - trigger: state
+        entity_id:
+          - sensor.buro_h2c_31b8bp611801347_ams_1_slot_1
+          - sensor.buro_h2c_31b8bp611801347_ams_1_slot_2
+          - sensor.buro_h2c_31b8bp611801347_ams_1_slot_3
+          - sensor.buro_h2c_31b8bp611801347_ams_1_slot_4
+          - sensor.buro_h2c_31b8bp611801347_ams_2_slot_1
+          - sensor.buro_h2c_31b8bp611801347_ams_2_slot_2
+          - sensor.buro_h2c_31b8bp611801347_ams_2_slot_3
+          - sensor.buro_h2c_31b8bp611801347_ams_2_slot_4
+          - sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule
+          - sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule
+        attribute: active
+        to: true
+        id: slot|H2C
       - trigger: event
         event_type: fabrication_druck_import
         id: import|
@@ -338,19 +364,42 @@ template:
               gewicht: sensor.a1mini_0309da442500462_gewicht_des_drucks
               fortschritt: sensor.a1mini_0309da442500462_druckfortschritt
               ort: A1 Mini
+            H2C:
+              typ: bambu
+              datei: sensor.buro_h2c_31b8bp611801347_name_der_aufgabe
+              datei2: sensor.buro_h2c_31b8bp611801347_gcode_dateiname
+              start: sensor.buro_h2c_31b8bp611801347_startzeit
+              gewicht: sensor.buro_h2c_31b8bp611801347_gewicht_des_drucks
+              fortschritt: sensor.buro_h2c_31b8bp611801347_druckfortschritt
+              ort: H2C
           max_eintraege: 50
-          a1_aktiv: >-
-            {% set ns = namespace(s=none) %}
-            {% for e in ['sensor.a1mini_0309da442500462_ams_1_slot_1', 'sensor.a1mini_0309da442500462_ams_1_slot_2',
-                         'sensor.a1mini_0309da442500462_ams_1_slot_3', 'sensor.a1mini_0309da442500462_ams_1_slot_4',
-                         'sensor.a1mini_0309da442500462_externalspool_externe_spule'] %}
-              {% if state_attr(e, 'active') %}
-                {% set ns.s = 'Extern' if 'externalspool' in e else 'Slot ' ~ e[-1] %}
-              {% endif %}
-            {% endfor %}
-            {{ ns.s }}
+          # Slot-Entität -> Name im FilaMan-Lagerort "<Drucker> - <Name>"
+          slotmap:
+            A1 Mini:
+              - [sensor.a1mini_0309da442500462_ams_1_slot_1, Slot 1]
+              - [sensor.a1mini_0309da442500462_ams_1_slot_2, Slot 2]
+              - [sensor.a1mini_0309da442500462_ams_1_slot_3, Slot 3]
+              - [sensor.a1mini_0309da442500462_ams_1_slot_4, Slot 4]
+              - [sensor.a1mini_0309da442500462_externalspool_externe_spule, Extern]
+            H2C:
+              - [sensor.buro_h2c_31b8bp611801347_ams_1_slot_1, AMS 1 Slot 1]
+              - [sensor.buro_h2c_31b8bp611801347_ams_1_slot_2, AMS 1 Slot 2]
+              - [sensor.buro_h2c_31b8bp611801347_ams_1_slot_3, AMS 1 Slot 3]
+              - [sensor.buro_h2c_31b8bp611801347_ams_1_slot_4, AMS 1 Slot 4]
+              - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_1, AMS 2 Slot 1]
+              - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_2, AMS 2 Slot 2]
+              - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_3, AMS 2 Slot 3]
+              - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_4, AMS 2 Slot 4]
+              - [sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule, Extern 1]
+              - [sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule, Extern 2]
           art: "{{ trigger.id.split('|')[0] }}"
           drucker: "{{ trigger.id.split('|')[1] }}"
+          aktiv: >-
+            {% set ns = namespace(s=none) %}
+            {% for e in slotmap.get(drucker, []) %}
+              {% if state_attr(e[0], 'active') %}{% set ns.s = e[1] %}{% endif %}
+            {% endfor %}
+            {{ ns.s }}
           alt: "{{ state_attr('sensor.druck_historie', 'drucke') or [] }}"
           laufend_alt: "{{ state_attr('sensor.druck_historie', 'laufend') or [] }}"
           summe_alt: "{{ state_attr('sensor.druck_historie', 'summe') or {'anzahl': 0, 'eur': 0} }}"
@@ -367,7 +416,7 @@ template:
               {% if q.get('typ') == 'bambu' %}
                 {% set prog = states(q.fortschritt) | float(100) %}
                 {% set g = (states(q.gewicht) | float(0)) * (1 if fertig else prog / 100) %}
-                {% set ort = q.ort ~ ' - ' ~ (l.get('slot') or a1_aktiv or 'Extern') %}
+                {% set ort = q.ort ~ ' - ' ~ (l.get('slot') or aktiv or 'Extern') %}
                 {% set sp = (state_attr('sensor.filaman_spulen', 'spulen') or [])
                             | selectattr('ort', 'eq', ort) | first | default(none) %}
                 {% set fil = (g * (sp.eur_pro_g or 0)) if sp else none %}
@@ -464,10 +513,10 @@ template:
               {{ rest + [{'drucker': drucker,
                           'datei': d,
                           'start': (trigger.to_state.last_changed | as_local).isoformat(),
-                          'slot': l.get('slot') or (a1_aktiv if drucker == 'A1 Mini' else none)}] }}
+                          'slot': l.get('slot') or aktiv}] }}
             {% elif art == 'slot' %}
-              {% set s = 'Extern' if 'externalspool' in trigger.entity_id
-                         else 'Slot ' ~ trigger.entity_id[-1] %}
+              {% set s = slotmap.get(drucker, []) | selectattr('0', 'eq', trigger.entity_id)
+                         | map(attribute='1') | first | default(none) %}
               {{ rest + [{'drucker': drucker, 'datei': l.get('datei'),
                           'start': l.get('start'), 'slot': s}] }}
             {% elif art == 'ende' %}{{ rest }}{% else %}{{ laufend_alt }}{% endif %}
