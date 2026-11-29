@@ -1573,6 +1573,17 @@
         - prusa_problem
         - a1_problem
         - h2c_problem
+      - condition: not
+        note: HMS 0500_0500_0001_0031 (Slicer-Version inkompatibel) blinkt nur ~2
+          s und stört den Druck nicht
+        conditions:
+        - condition: state
+          entity_id:
+          - binary_sensor.a1mini_0309da442500462_hms_fehler
+          - binary_sensor.buro_h2c_31b8bp611801347_hms_fehler
+          attribute: 1-Code
+          state: HMS_0500_0500_0001_0031
+          match: any
       sequence:
       - variables:
           st: '{{ states(i.status) }}'
