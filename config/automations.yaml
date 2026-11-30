@@ -1702,7 +1702,8 @@
     wenn frisch gesetzt) retained an openScale sync auf Marcels Handy. Ein Topic pro Messung,
     damit Messungen erhalten bleiben, wenn das Handy nicht zu Hause ist. openScale sync importiert
     sie und exportiert nach Health Connect. Wird auch per Event waage_marcel_messung_unveraendert
-    ausgelöst (gleiches Gewicht wie zuvor).
+    ausgelöst (gleiches Gewicht wie zuvor). Danach Push an Marcels Handy, ein Tipp öffnet
+    openScale sync.
   triggers:
   - trigger: state
     entity_id: input_number.marcel_gewicht
@@ -1736,6 +1737,20 @@
         endif %}'
     note: 'Payload laut openScale-sync-Wiki MQTT support: date in epoch ms, weight kg, body_fat
       %. userId 1 = Marcel in openScale.'
+  - action: notify.mobile_app_sm_f741b
+    continue_on_error: true
+    data:
+      title: Waage
+      message: '{{ weight | round(1) | string | replace(''.'', '','') }} kg{% if fett_ok %}
+        · {{ fett | float | round(1) | string | replace(''.'', '','') }} % Fett{% endif %}
+        – tippen zum Sync'
+      data:
+        clickAction: app://com.health.openscale.sync.oss
+        tag: waage_sync
+        channel: Waage
+        notification_icon: mdi:scale-bathroom
+    note: Ein Tipp öffnet openScale sync; dort Sync auslösen, damit die Messung nach openScale
+      und Health Connect kommt. tag ersetzt die vorige Nachricht.
   mode: queued
   max: 10
 - id: '1795456254372'
