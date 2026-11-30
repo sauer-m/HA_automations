@@ -1699,38 +1699,43 @@
 - id: '1795455237737'
   alias: 'Waage: Marcel an openScale sync'
   description: Schickt jede neue Messung aus input_number.marcel_gewicht (und Körperfett,
-    wenn frisch gesetzt) retained an openScale sync auf Marcels Handy. Ein Topic pro
-    Messung, damit Messungen erhalten bleiben, wenn das Handy nicht zu Hause ist.
-    openScale sync importiert sie und exportiert nach Health Connect.
+    wenn frisch gesetzt) retained an openScale sync auf Marcels Handy. Ein Topic pro Messung,
+    damit Messungen erhalten bleiben, wenn das Handy nicht zu Hause ist. openScale sync importiert
+    sie und exportiert nach Health Connect. Wird auch per Event waage_marcel_messung_unveraendert
+    ausgelöst (gleiches Gewicht wie zuvor).
   triggers:
   - trigger: state
     entity_id: input_number.marcel_gewicht
-    to:
+    to: null
     not_from:
     - unknown
     - unavailable
-    note: 'to: null = nur Zustandswechsel, keine Attributänderungen; not_from verhindert
-      Senden nach Neustart.'
+    note: 'to: null = nur Zustandswechsel, keine Attributänderungen; not_from verhindert Senden
+      nach Neustart.'
+  - trigger: event
+    event_type: waage_marcel_messung_unveraendert
+    note: Von der Filter-Automation gefeuert, wenn das neue Gewicht gleich dem alten ist (dann
+      gibt es keinen Zustandswechsel).
   conditions: []
   actions:
   - variables:
-      ts: '{{ (as_timestamp(trigger.to_state.last_changed) * 1000) | int }}'
-      weight: '{{ trigger.to_state.state | float }}'
+      ts: '{{ (now().timestamp() * 1000) | int }}'
+      weight: '{{ states(''input_number.marcel_gewicht'') | float }}'
       fett: '{{ states(''input_number.marcel_koerperfett'') }}'
       fett_ok: '{{ is_number(fett) and fett | float > 3 and (now() - states.input_number.marcel_koerperfett.last_updated).total_seconds()
         < 600 }}'
-    note: Körperfett zählt nur, wenn > Minimum (3 = Platzhalter) und in den letzten
-      10 min gesetzt; die Filter-Automation setzt Körperfett vor dem Gewicht.
+    note: Körperfett zählt nur, wenn > Minimum (3 = Platzhalter) und in den letzten 10 min
+      gesetzt; die Filter-Automation setzt Körperfett vor dem Gewicht.
   - action: mqtt.publish
     data:
       topic: openScaleSync/inbound/1/{{ ts }}
       retain: true
       qos: 1
-      payload: '{% if fett_ok %}{{ {''date'': ts, ''weight'': weight, ''body_fat'':
-        fett | float} | to_json }}{% else %}{{ {''date'': ts, ''weight'': weight}
-        | to_json }}{% endif %}'
-    note: 'Payload laut openScale-sync-Wiki MQTT support: date in epoch ms, weight
-      kg, body_fat %. userId 1 = Marcel in openScale.'
+      payload: '{% if fett_ok %}{{ {''date'': ts, ''weight'': weight, ''body_fat'': fett |
+        float} | to_json }}{% else %}{{ {''date'': ts, ''weight'': weight} | to_json }}{%
+        endif %}'
+    note: 'Payload laut openScale-sync-Wiki MQTT support: date in epoch ms, weight kg, body_fat
+      %. userId 1 = Marcel in openScale.'
   mode: queued
   max: 10
 - id: '1795456254372'
@@ -2084,3 +2089,62 @@
     data:
       entry_id: 01M8E9M7G16H13G5AVGC9Y7NBG
   mode: single
+- id: '1796051295743'
+  alias: 'Waage: S400 Messung Marcel übernehmen'
+  description: 'Übernimmt eine Messung der Xiaomi S400 (Profil 1 = Marcel, 75–95 kg) in input_number.marcel_koerperfett
+    und input_number.marcel_gewicht. Körperfett kommt aus bodymiscale (Dual-frequency S400,
+    Xiaomi-Home-Formel). Das Setzen des Gewichts löst ''Waage: Marcel an openScale sync''
+    aus; bei gleichem Gewicht wird stattdessen das Event waage_marcel_messung_unveraendert
+    gefeuert.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - sensor.badezimmer_body_composition_scale_6e49_impedance_low
+    - sensor.marcel_gewicht
+    - sensor.marcel_korperfett
+    to: null
+    not_from:
+    - unknown
+    - unavailable
+    note: Impedanz ändert sich bei jeder Messung, auch wenn das Gewicht gleich bleibt.
+  conditions: []
+  actions:
+  - delay:
+      seconds: 20
+    note: 'Entprellen: Die S400 schickt mehrere Pakete; bodymiscale rechnet nach. mode: restart
+      wartet bis Ruhe ist.'
+  - condition: state
+    entity_id: sensor.badezimmer_body_composition_scale_6e49_profile_id
+    state: '1'
+    note: Profil 1 in Xiaomi Home = Marcel.
+  - condition: numeric_state
+    entity_id: sensor.marcel_gewicht
+    above: 75
+    below: 95
+    note: Plausibilitätsfilter für Marcel.
+  - variables:
+      neu: '{{ (states(''sensor.marcel_gewicht'') | float / 0.05) | round(0) * 0.05 }}'
+      alt: '{{ states(''input_number.marcel_gewicht'') | float(0) }}'
+  - if:
+    - condition: numeric_state
+      entity_id: sensor.marcel_korperfett
+      above: 3
+      below: 60
+    then:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.marcel_koerperfett
+      data:
+        value: '{{ states(''sensor.marcel_korperfett'') | float | round(1) }}'
+    note: Körperfett vor dem Gewicht setzen, damit die openScale-Automation es mitschickt.
+  - if:
+    - '{{ (neu | float - alt) | abs < 0.01 }}'
+    then:
+    - event: waage_marcel_messung_unveraendert
+    else:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.marcel_gewicht
+      data:
+        value: '{{ neu | float | round(2) }}'
+  mode: restart
