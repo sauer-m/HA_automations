@@ -2106,11 +2106,11 @@
   mode: single
 - id: '1796051295743'
   alias: 'Waage: S400 Messung Marcel übernehmen'
-  description: 'Übernimmt eine Messung der Xiaomi S400 (Profil 1 = Marcel, 75–95 kg) in input_number.marcel_koerperfett
-    und input_number.marcel_gewicht. Körperfett kommt aus bodymiscale (Dual-frequency S400,
-    Xiaomi-Home-Formel). Das Setzen des Gewichts löst ''Waage: Marcel an openScale sync''
-    aus; bei gleichem Gewicht wird stattdessen das Event waage_marcel_messung_unveraendert
-    gefeuert.'
+  description: 'Übernimmt eine Messung der Xiaomi S400 (Zuordnung über Gewicht 75–95 kg, Profil-ID
+    der Waage wird ignoriert) in input_number.marcel_koerperfett und input_number.marcel_gewicht.
+    Körperfett kommt aus bodymiscale (Dual-frequency S400, Xiaomi-Home-Formel). Das Setzen
+    des Gewichts löst ''Waage: Marcel an openScale sync'' aus; bei gleichem Gewicht wird stattdessen
+    das Event waage_marcel_messung_unveraendert gefeuert.'
   triggers:
   - trigger: state
     entity_id:
@@ -2128,17 +2128,15 @@
       seconds: 20
     note: 'Entprellen: Die S400 schickt mehrere Pakete; bodymiscale rechnet nach. mode: restart
       wartet bis Ruhe ist.'
-  - condition: state
-    entity_id: sensor.badezimmer_body_composition_scale_6e49_profile_id
-    state: '1'
-    note: Profil 1 in Xiaomi Home = Marcel.
   - condition: numeric_state
-    entity_id: sensor.marcel_gewicht
-    above: 75
+    entity_id: sensor.badezimmer_body_composition_scale_6e49_gewicht
+    above: 74.99
     below: 95
-    note: Plausibilitätsfilter für Marcel.
+    note: Zuordnung nur über das Gewicht (75–95 kg), weil die Waage Marcel nicht immer als
+      Profil 1 erkennt.
   - variables:
-      neu: '{{ (states(''sensor.marcel_gewicht'') | float / 0.05) | round(0) * 0.05 }}'
+      neu: '{{ (states(''sensor.badezimmer_body_composition_scale_6e49_gewicht'') | float
+        / 0.05) | round(0) * 0.05 }}'
       alt: '{{ states(''input_number.marcel_gewicht'') | float(0) }}'
   - if:
     - condition: numeric_state
