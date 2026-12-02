@@ -354,7 +354,9 @@
   description: Präsenz im Büro -> Ambilight an, aber nur wenn jemand zu Hause ist
     (unabhängig von der Helligkeit). Keine Präsenz mehr -> aus. Hintergrund für die
     Bedingung und die gesenkte Melder-Empfindlichkeit (Bewegung 7, Stillstand 6, Reichweite
-    4 m) waren Fehlalarme, während niemand zu Hause war.
+    4 m) waren Fehlalarme, während niemand zu Hause war. Seit 02.12.2026 zählt auch
+    Marcels Handy-Akku unter 3 % oder nicht erreichbar als zu Hause, weil ein leeres
+    Handy person.sauerm auf not_home einfriert.
   triggers:
   - trigger: state
     entity_id: binary_sensor.prasenzmelder_buro_presence
@@ -374,13 +376,27 @@
     - conditions:
       - condition: trigger
         id: presence_on
-      - condition: template
-        value_template: '{{ persons | select(''is_state'', ''home'') | list | count
-          > 0 }}'
+      - alias: Jemand zu Hause oder Marcels Handy leer
+        condition: or
+        conditions:
+        - condition: state
+          entity_id:
+          - person.sauerm
+          - person.sarah
+          match: any
+          state: home
+        - condition: numeric_state
+          entity_id: sensor.sm_f741b_battery_level
+          below: 3
+        - condition: state
+          entity_id: sensor.sm_f741b_battery_level
+          state:
+          - unavailable
+          - unknown
       sequence:
       - action: light.turn_on
         target:
-          entity_id: '{{ office_light }}'
+          entity_id: light.ambilight_buro
         data:
           brightness_pct: 100
     - conditions:
@@ -389,13 +405,8 @@
       sequence:
       - action: light.turn_off
         target:
-          entity_id: '{{ office_light }}'
+          entity_id: light.ambilight_buro
   mode: restart
-  variables:
-    office_light: light.ambilight_buro
-    persons:
-    - person.sauerm
-    - person.sarah
 - id: '1783672945400'
   alias: Präsenzmelder Badezimmer
   description: Präsenz im Bad -> Hintergrundbeleuchtung auf 50 %. Nach Sonnenuntergang
