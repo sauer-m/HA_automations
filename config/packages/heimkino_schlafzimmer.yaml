@@ -104,15 +104,21 @@ script:
       - choose:
           - conditions: "{{ ziel == 'on' }}"
             sequence:
+              # Links Tuya, rechts Surplife (flux_led). Nicht erreichbare
+              # Lampen überspringt HA ohne Fehler.
               - action: light.turn_on
                 target:
-                  entity_id: light.nachttischlampe
+                  entity_id:
+                    - light.nachttischlampe
+                    - light.nachttischlampe_rechts
                 data:
                   brightness_pct: "{{ helligkeit | int(1) }}"
         default:
           - action: light.turn_off
             target:
-              entity_id: light.nachttischlampe
+              entity_id:
+                - light.nachttischlampe
+                - light.nachttischlampe_rechts
       # Einige Leuchten melden ihren neuen Zustand leicht verzögert zurück.
       - delay:
           seconds: 2
@@ -219,6 +225,7 @@ script:
           scene_id: heimkino_schlafzimmer_nachttisch_vorher
           snapshot_entities:
             - light.nachttischlampe
+            - light.nachttischlampe_rechts
 
       # 100 % ist vollstaendig geoeffnet und 0 % vollstaendig geschlossen.
       # Liegt die Position ueber 20 %, auf 20 % schliessen. Positionen bei
@@ -482,7 +489,9 @@ automation:
     mode: restart
     triggers:
       - trigger: state
-        entity_id: light.nachttischlampe
+        entity_id:
+          - light.nachttischlampe
+          - light.nachttischlampe_rechts
     conditions:
       - condition: state
         entity_id: input_boolean.heimkino_schlafzimmer_aktiv

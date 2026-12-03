@@ -636,6 +636,7 @@ gute_nacht:
       - light.ecklampe_wohnzimmer
       - light.schlafzimmerlicht
       - light.nachttischlampe
+      - light.nachttischlampe_rechts
       - light.badezimmerlicht
       - light.badezimmerlicht_hintergrundbeleuchtung
       - light.kuche_schaltausgang_kuchenlicht
