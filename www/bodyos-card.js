@@ -1,7 +1,8 @@
 // bodyos-card: Gesundheits-Cockpit (Mockup Smarthome/bodyos-mockup.html, 23.11.2026).
 // Quelle: Smarthome/ha/bodyos-card.js  ·  in HA: /config/www/bodyos-card.js, Ressource /local/bodyos-card.js?v=N
-// Quellenregel: Scores, Schlaf, HRV, Temperatur, SpO2 aus Oura; Schritte/Distanz/Stockwerke/Gesamt-kcal aus
+// Quellenregel: Scores, Schlaf, HRV, Temperatur, SpO2 aus Oura; Distanz/Stockwerke/Gesamt-kcal aus
 // Health Connect (Garmin, sensor.sm_f741b_*); aktive kcal aus Oura (HC liefert dort nur Einzelwerte). Nie addieren.
+// Schritte seit 04.12.2026 direkt aus Garmin Connect: HC-Schritte summieren Garmin + Samsung Health + Handy (~doppelt).
 //
 // type: custom:bodyos-card
 // optional: steps_goal (7000), sport_goal (2), yoga_goal (2), kcal/protein/fat/carbs (2250/170/75/225),
@@ -16,7 +17,7 @@ const E = {
   sleep: O('total_sleep_duration'), deep: O('deep_sleep_duration'), rem: O('rem_sleep_duration'),
   light: O('light_sleep_duration'), awake: O('awake_time'), low: O('lowest_sleep_heart_rate'), sync: O('ring_last_sync'),
   activeKcal: O('active_calories'), breath: O('average_breathing_rate'),
-  rhr: H('resting_heart_rate'), steps: H('daily_steps'), dist: H('daily_distance'), floors: H('daily_floors'),
+  rhr: H('resting_heart_rate'), steps: 'sensor.garmin_connect_schritte', dist: H('daily_distance'), floors: H('daily_floors'),
   totalKcal: H('total_calories_burned'), weight: H('weight'), fat: H('body_fat'), lean: H('lean_body_mass'),
   weightIn: 'input_number.marcel_gewicht', fatIn: 'input_number.marcel_koerperfett',
   bb: 'sensor.garmin_connect_body_battery', bbLow: 'sensor.garmin_connect_body_battery_tiefstwert', bbHigh: 'sensor.garmin_connect_body_battery_hochstwert',
@@ -420,7 +421,7 @@ class BodyOSCard extends HTMLElement {
       <div class="btns"><a class="btn cyan" href="${esc(tu)}/mealplan" target="_blank" rel="noopener">${ICON.cal}Essensplan</a><a class="btn cyan" href="${esc(shopUrl)}" data-nav="${esc(shopUrl)}">${ICON.list}Einkaufsliste${shopN ? ` (${shopN})` : ''}</a></div>
     </section>
 
-    <div class="foot span3">SYNC ${sync ? fmtT(sync) : '—'} · OURA ${ok(E.ready) ? '✓' : '—'} · HEALTH CONNECT ${ok(E.steps) ? '✓' : '—'} · WAAGE ${w != null ? '✓' : '—'} · MFP —</div>`;
+    <div class="foot span3">SYNC ${sync ? fmtT(sync) : '—'} · OURA ${ok(E.ready) ? '✓' : '—'} · HEALTH CONNECT ${ok(E.dist) ? '✓' : '—'} · WAAGE ${w != null ? '✓' : '—'} · MFP —</div>`;
   }
 }
 customElements.define('bodyos-card', BodyOSCard);
