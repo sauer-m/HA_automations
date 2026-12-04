@@ -250,7 +250,31 @@
                 {
                   "type": "tile",
                   "entity": "light.nachttischlampe",
-                  "name": "Nachttischlampe",
+                  "name": "Linke Nachttischlampe",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.nachttischlampe_rechts",
+                  "name": "Rechte Nachttischlampe",
                   "features": [
                     {
                       "type": "light-brightness"
@@ -476,6 +500,166 @@
               "cards": [
                 {
                   "type": "heading",
+                  "heading": "Räume",
+                  "heading_style": "title",
+                  "icon": "mdi:home-thermometer",
+                  "badges": [
+                    {
+                      "type": "button",
+                      "icon": "mdi:chart-line",
+                      "text": "Vergleich",
+                      "tap_action": {
+                        "action": "navigate",
+                        "navigation_path": "/dashboard-beleuctung/klima-verlauf"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "area",
+                  "area": "wohnzimmer",
+                  "display_type": "compact",
+                  "sensor_classes": [
+                    "temperature",
+                    "humidity"
+                  ],
+                  "alert_classes": [
+                    "window",
+                    "door"
+                  ],
+                  "navigation_path": "/dashboard-beleuctung/klima-wohnzimmer",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "area",
+                  "area": "esszimmer",
+                  "display_type": "compact",
+                  "sensor_classes": [
+                    "temperature"
+                  ],
+                  "alert_classes": [
+                    "window",
+                    "door"
+                  ],
+                  "navigation_path": "/dashboard-beleuctung/klima-esszimmer",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "area",
+                  "area": "schlafzimmer",
+                  "display_type": "compact",
+                  "sensor_classes": [
+                    "temperature",
+                    "humidity",
+                    "carbon_dioxide"
+                  ],
+                  "alert_classes": [
+                    "window",
+                    "door"
+                  ],
+                  "navigation_path": "/dashboard-beleuctung/klima-schlafzimmer",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "area",
+                  "area": "badezimmer",
+                  "display_type": "compact",
+                  "sensor_classes": [
+                    "temperature"
+                  ],
+                  "alert_classes": [
+                    "window",
+                    "door"
+                  ],
+                  "navigation_path": "/dashboard-beleuctung/klima-bad",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.draeger_schlafzimmer_co2",
+                  "name": "Schlafzimmer lüften (CO₂)",
+                  "icon": "mdi:window-open-variant",
+                  "color": "red",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-beleuctung/klima-schlafzimmer"
+                  },
+                  "visibility": [
+                    {
+                      "condition": "numeric_state",
+                      "entity": "sensor.draeger_schlafzimmer_co2",
+                      "above": 1200
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit",
+                  "name": "Schlafzimmer zu feucht",
+                  "icon": "mdi:water-alert",
+                  "color": "orange",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-beleuctung/klima-schlafzimmer"
+                  },
+                  "visibility": [
+                    {
+                      "condition": "numeric_state",
+                      "entity": "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit",
+                      "above": 65
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmerthermostat_humidity",
+                  "name": "Wohnzimmer zu feucht",
+                  "icon": "mdi:water-alert",
+                  "color": "orange",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-beleuctung/klima-wohnzimmer"
+                  },
+                  "visibility": [
+                    {
+                      "condition": "numeric_state",
+                      "entity": "sensor.wohnzimmerthermostat_humidity",
+                      "above": 65
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
                   "heading": "Heizung je Raum",
                   "heading_style": "title",
                   "icon": "mdi:radiator"
@@ -579,6 +763,91 @@
                     "columns": 6,
                     "rows": 1
                   }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Modus",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.heizung_anheizen",
+                  "name": "Vorheizen",
+                  "icon": "mdi:radiator",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.abwesenheit",
+                  "name": "Abwesenheit",
+                  "icon": "mdi:home-export-outline",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus",
+                  "name": "Heizautomatik",
+                  "icon": "mdi:robot",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  },
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "automation.toggle",
+                    "target": {
+                      "entity_id": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus"
+                    },
+                    "confirmation": {
+                      "text": "Achtung: Die Heizautomatik schickt die Heizung auf Urlaubsmodus (16 °C), sobald ihr beide weg seid und die Wohnungstür zu ist. Ausschalten: Kein Absenken mehr bei Abwesenheit. Einschalten: Absenken wieder aktiv. Wirklich umschalten?"
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "automation.toggle",
+                    "target": {
+                      "entity_id": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus"
+                    },
+                    "confirmation": {
+                      "text": "Achtung: Die Heizautomatik schickt die Heizung auf Urlaubsmodus (16 °C), sobald ihr beide weg seid und die Wohnungstür zu ist. Ausschalten: Kein Absenken mehr bei Abwesenheit. Einschalten: Absenken wieder aktiv. Wirklich umschalten?"
+                    }
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "entity": "climate.wohnzimmer",
+                  "primary": "{{ 'Urlaubsmodus aktiv' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'Heizprofile aktiv' }}",
+                  "secondary": "{% if is_state_attr('climate.wohnzimmer','preset_mode','away') %}{{ state_attr('climate.wohnzimmer','temperature') }} °C bis {{ as_timestamp(state_attr('climate.wohnzimmer','preset_end_time')) | timestamp_custom('%d.%m. %H:%M') }}{% else %}Automatik nach Zeitprofil{% endif %}",
+                  "icon": "{{ 'mdi:airplane' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'mdi:calendar-clock' }}",
+                  "icon_color": "{{ 'blue' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'green' }}",
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "rows": "auto",
+                    "columns": 12
+                  },
+                  "visibility": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ is_state_attr('climate.wohnzimmer', 'preset_mode', 'away') }}"
+                    }
+                  ]
                 }
               ]
             },
@@ -658,282 +927,6 @@
                   "grid_options": {
                     "columns": 12,
                     "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.wohnzimmerthermostat_humidity",
-                  "name": "Feuchte WZ",
-                  "icon": "mdi:water-percent",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.0x348d13fffe52a975_humidity",
-                  "name": "Feuchte SZ",
-                  "icon": "mdi:water-percent",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.ac1715_cloud_pm2_5",
-                  "name": "PM2,5 WZ",
-                  "icon": "mdi:blur",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.ac1715_cloud_innenraumluftindex",
-                  "name": "Luftindex WZ",
-                  "icon": "mdi:gauge",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.0x348d13fffe52a975_pm25",
-                  "name": "PM2,5 SZ",
-                  "icon": "mdi:blur",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.0x348d13fffe52a975_voc_index",
-                  "name": "VOC SZ",
-                  "icon": "mdi:molecule",
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "markdown",
-                  "content": "CO₂ (ppm) folgt mit einem Sensor.",
-                  "text_only": true,
-                  "grid_options": {
-                    "columns": 12,
-                    "rows": "auto"
-                  }
-                }
-              ]
-            },
-            {
-              "type": "grid",
-              "column_span": 1,
-              "cards": [
-                {
-                  "type": "heading",
-                  "heading": "Heizmodus",
-                  "heading_style": "title",
-                  "icon": "mdi:home-thermometer"
-                },
-                {
-                  "type": "tile",
-                  "entity": "input_boolean.heizung_anheizen",
-                  "name": "Vorheizen",
-                  "icon": "mdi:radiator",
-                  "tap_action": {
-                    "action": "toggle"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "input_boolean.abwesenheit",
-                  "name": "Abwesenheit",
-                  "icon": "mdi:home-export-outline",
-                  "tap_action": {
-                    "action": "toggle"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 1
-                  }
-                },
-                {
-                  "type": "custom:mushroom-template-card",
-                  "entity": "climate.wohnzimmer",
-                  "primary": "{{ 'Urlaubsmodus aktiv' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'Heizprofile aktiv' }}",
-                  "secondary": "{% if is_state_attr('climate.wohnzimmer','preset_mode','away') %}{{ state_attr('climate.wohnzimmer','temperature') }} °C bis {{ as_timestamp(state_attr('climate.wohnzimmer','preset_end_time')) | timestamp_custom('%d.%m. %H:%M') }}{% else %}Automatik nach Zeitprofil{% endif %}",
-                  "icon": "{{ 'mdi:airplane' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'mdi:calendar-clock' }}",
-                  "icon_color": "{{ 'blue' if is_state_attr('climate.wohnzimmer','preset_mode','away') else 'green' }}",
-                  "tap_action": {
-                    "action": "more-info"
-                  },
-                  "grid_options": {
-                    "rows": "auto",
-                    "columns": 12
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus",
-                  "name": "Heizautomatik",
-                  "icon": "mdi:robot",
-                  "grid_options": {
-                    "columns": 12,
-                    "rows": 1
-                  },
-                  "tap_action": {
-                    "action": "perform-action",
-                    "perform_action": "automation.toggle",
-                    "target": {
-                      "entity_id": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus"
-                    },
-                    "confirmation": {
-                      "text": "Achtung: Die Heizautomatik schickt die Heizung auf Urlaubsmodus (16 °C), sobald ihr beide weg seid und die Wohnungstür zu ist. Ausschalten: Kein Absenken mehr bei Abwesenheit. Einschalten: Absenken wieder aktiv. Wirklich umschalten?"
-                    }
-                  },
-                  "icon_tap_action": {
-                    "action": "perform-action",
-                    "perform_action": "automation.toggle",
-                    "target": {
-                      "entity_id": "automation.heizung_nach_anwesenheit_hmip_urlaubsmodus"
-                    },
-                    "confirmation": {
-                      "text": "Achtung: Die Heizautomatik schickt die Heizung auf Urlaubsmodus (16 °C), sobald ihr beide weg seid und die Wohnungstür zu ist. Ausschalten: Kein Absenken mehr bei Abwesenheit. Einschalten: Absenken wieder aktiv. Wirklich umschalten?"
-                    }
-                  },
-                  "hold_action": {
-                    "action": "more-info"
-                  }
-                },
-                {
-                  "type": "heading",
-                  "heading": "Verlauf 24 h",
-                  "heading_style": "title",
-                  "icon": "mdi:chart-timeline-variant",
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "badges": [
-                    {
-                      "type": "button",
-                      "icon": "mdi:arrow-right",
-                      "text": "alle Kurven",
-                      "tap_action": {
-                        "action": "navigate",
-                        "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.wohnzimmerthermostat_temperature",
-                  "name": "Temp. WZ",
-                  "icon": "mdi:thermometer",
-                  "color": "deep-orange",
-                  "features": [
-                    {
-                      "type": "trend-graph",
-                      "hours_to_show": 24
-                    }
-                  ],
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "icon_tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 2
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.heizkorperthermostat_schlafzimmer_temperature",
-                  "name": "Temp. SZ",
-                  "icon": "mdi:thermometer",
-                  "color": "deep-orange",
-                  "features": [
-                    {
-                      "type": "trend-graph",
-                      "hours_to_show": 24
-                    }
-                  ],
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "icon_tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 2
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.wohnzimmerthermostat_humidity",
-                  "name": "Feuchte WZ",
-                  "icon": "mdi:water-percent",
-                  "color": "blue",
-                  "features": [
-                    {
-                      "type": "trend-graph",
-                      "hours_to_show": 24
-                    }
-                  ],
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "icon_tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 2
-                  }
-                },
-                {
-                  "type": "tile",
-                  "entity": "sensor.0x348d13fffe52a975_pm25",
-                  "name": "PM2,5 SZ",
-                  "icon": "mdi:blur",
-                  "color": "teal",
-                  "features": [
-                    {
-                      "type": "trend-graph",
-                      "hours_to_show": 24
-                    }
-                  ],
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "icon_tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-beleuctung/klima-verlauf"
-                  },
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 2
                   }
                 }
               ]
@@ -1295,7 +1288,12 @@
                     },
                     {
                       "entity": "light.nachttischlampe",
-                      "name": "Nachttischlampe",
+                      "name": "Linke Nachttischlampe",
+                      "icon": "mdi:lamp"
+                    },
+                    {
+                      "entity": "light.nachttischlampe_rechts",
+                      "name": "Rechte Nachttischlampe",
                       "icon": "mdi:lamp"
                     },
                     {
@@ -1312,6 +1310,65 @@
                       "state": "on"
                     }
                   ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Bilderrahmen",
+                  "heading_style": "title",
+                  "icon": "mdi:image-frame",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-beleuctung/bilderrahmen"
+                  },
+                  "badges": [
+                    {
+                      "type": "button",
+                      "icon": "mdi:brightness-6",
+                      "text": "Helligkeit",
+                      "tap_action": {
+                        "action": "navigate",
+                        "navigation_path": "/dashboard-beleuctung/bilderrahmen"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_screen",
+                  "name": "Display",
+                  "icon": "mdi:image-frame",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_screensaver",
+                  "name": "Diashow",
+                  "icon": "mdi:image-multiple",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
                 }
               ]
             }
@@ -1678,8 +1735,12 @@
                       "name": "Esszimmer"
                     },
                     {
+                      "entity": "sensor.schlafzimmer_timmerflotte_3_temperatur",
+                      "name": "Schlafzimmer (Raum)"
+                    },
+                    {
                       "entity": "sensor.heizkorperthermostat_schlafzimmer_temperature",
-                      "name": "Schlafzimmer"
+                      "name": "Schlafzimmer (Thermostat)"
                     },
                     {
                       "entity": "sensor.heizkorperthermostat_badezimmer_temperature",
@@ -1697,6 +1758,7 @@
                   "entities": [
                     "sensor.wohnzimmerthermostat_temperature",
                     "sensor.heizkorperthermostat_esszimmer_temperature",
+                    "sensor.schlafzimmer_timmerflotte_3_temperatur",
                     "sensor.heizkorperthermostat_schlafzimmer_temperature",
                     "sensor.heizkorperthermostat_badezimmer_temperature"
                   ],
@@ -1717,6 +1779,7 @@
                   "entities": [
                     "sensor.wohnzimmerthermostat_temperature",
                     "sensor.heizkorperthermostat_esszimmer_temperature",
+                    "sensor.schlafzimmer_timmerflotte_3_temperatur",
                     "sensor.heizkorperthermostat_schlafzimmer_temperature",
                     "sensor.heizkorperthermostat_badezimmer_temperature"
                   ],
@@ -1754,7 +1817,11 @@
                     },
                     {
                       "entity": "sensor.0x348d13fffe52a975_humidity",
-                      "name": "Schlafzimmer"
+                      "name": "Schlafzimmer (Luftsensor)"
+                    },
+                    {
+                      "entity": "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit",
+                      "name": "Schlafzimmer (Raum)"
                     }
                   ],
                   "grid_options": {
@@ -1767,7 +1834,8 @@
                   "title": "Letzte 7 Tage",
                   "entities": [
                     "sensor.wohnzimmerthermostat_humidity",
-                    "sensor.0x348d13fffe52a975_humidity"
+                    "sensor.0x348d13fffe52a975_humidity",
+                    "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit"
                   ],
                   "days_to_show": 7,
                   "period": "hour",
@@ -1785,7 +1853,8 @@
                   "title": "Letzte 30 Tage",
                   "entities": [
                     "sensor.wohnzimmerthermostat_humidity",
-                    "sensor.0x348d13fffe52a975_humidity"
+                    "sensor.0x348d13fffe52a975_humidity",
+                    "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit"
                   ],
                   "days_to_show": 30,
                   "period": "day",
@@ -1880,9 +1949,33 @@
                   }
                 },
                 {
-                  "type": "markdown",
-                  "content": "CO₂ in ppm erscheint hier, sobald ein CO₂-Sensor eingebunden ist.",
-                  "text_only": true,
+                  "type": "history-graph",
+                  "title": "CO₂ · 24 Stunden",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.draeger_schlafzimmer_co2",
+                      "name": "CO₂ Schlafzimmer"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "CO₂ · 7 Tage",
+                  "entities": [
+                    "sensor.draeger_schlafzimmer_co2"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "max"
+                  ],
+                  "chart_type": "line",
                   "grid_options": {
                     "columns": 12,
                     "rows": "auto"
@@ -3282,6 +3375,1151 @@
                   "type": "markdown",
                   "text_only": true,
                   "content": "Abends schaltet der Zeitplan einen laufenden Reiniger in den leisesten Modus, morgens zurück auf Auto, aber nur wenn er noch im Nachtmodus steht. Ein ausgeschalteter Reiniger bleibt aus.",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Wecker",
+          "path": "wecker",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/uebersicht",
+          "type": "panel",
+          "cards": [
+            {
+              "type": "custom:wecker-card"
+            }
+          ]
+        },
+        {
+          "title": "Bilderrahmen",
+          "path": "bilderrahmen",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/media-control",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Dashboard",
+                  "heading_style": "title",
+                  "icon": "mdi:view-dashboard"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_auto_brightness_dashboard",
+                  "name": "Automatik (Lichtsensor)",
+                  "icon": "mdi:brightness-auto",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "number.bilderrahmen_brightness_dashboard_offset",
+                  "name": "Versatz zur Automatik (−50 … +50)",
+                  "icon": "mdi:tune-vertical",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "switch.bilderrahmen_auto_brightness_dashboard",
+                      "state": "on"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "number.bilderrahmen_brightness",
+                  "name": "Helligkeit fest (%)",
+                  "icon": "mdi:brightness-6",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "switch.bilderrahmen_auto_brightness_dashboard",
+                      "state": "off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Fotos",
+                  "heading_style": "title",
+                  "icon": "mdi:image-multiple"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_auto_brightness_photos",
+                  "name": "Automatik (Lichtsensor)",
+                  "icon": "mdi:brightness-auto",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "number.bilderrahmen_brightness_photos_offset",
+                  "name": "Versatz zur Automatik (−50 … +50)",
+                  "icon": "mdi:tune-vertical",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "switch.bilderrahmen_auto_brightness_photos",
+                      "state": "on"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "number.bilderrahmen_brightness_photos",
+                  "name": "Helligkeit fest (%)",
+                  "icon": "mdi:brightness-6",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "switch.bilderrahmen_auto_brightness_photos",
+                      "state": "off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Status",
+                  "heading_style": "title",
+                  "icon": "mdi:information-outline"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.bilderrahmen_display_brightness",
+                  "name": "Helligkeit jetzt",
+                  "icon": "mdi:brightness-percent",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.bilderrahmen_illuminance",
+                  "name": "Raumlicht",
+                  "icon": "mdi:white-balance-sunny",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_screen",
+                  "name": "Display",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.bilderrahmen_screensaver",
+                  "name": "Diashow",
+                  "icon": "mdi:image-multiple",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Klima Wohnzimmer",
+          "path": "klima-wohnzimmer",
+          "icon": "mdi:sofa",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/klima",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Wohnzimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:sofa"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.wohnzimmer",
+                  "name": "Heizung",
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmerthermostat_temperature",
+                  "name": "Temperatur",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmerthermostat_humidity",
+                  "name": "Luftfeuchte",
+                  "icon": "mdi:water-percent",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmerfenster",
+                  "name": "Fenster",
+                  "icon": "mdi:window-closed-variant",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_wohnzimmer_heating",
+                  "name": "Ventil",
+                  "icon": "mdi:radiator",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.ac1715_cloud_pm2_5",
+                  "name": "PM2,5",
+                  "icon": "mdi:blur",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.ac1715_cloud_innenraumluftindex",
+                  "name": "Luftindex",
+                  "icon": "mdi:gauge",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.luftreiniger_wz_modus",
+                  "name": "Luftreiniger",
+                  "icon": "mdi:air-purifier",
+                  "color": "indigo",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Verlauf",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-line"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Temperatur · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "climate.wohnzimmer",
+                      "name": "Heizung (Ist/Soll)"
+                    },
+                    {
+                      "entity": "sensor.heizkorperthermostat_wohnzimmer_temperature",
+                      "name": "am Heizkörper"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Luftfeuchte · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmerthermostat_humidity",
+                      "name": "Luftfeuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 7 Tage",
+                  "entities": [
+                    "sensor.wohnzimmerthermostat_temperature"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Luftfeuchte · 7 Tage",
+                  "entities": [
+                    "sensor.wohnzimmerthermostat_humidity"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Ventil · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.heizkorperthermostat_wohnzimmer_heating",
+                      "name": "Ventil"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "PM2,5 · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.ac1715_cloud_pm2_5",
+                      "name": "PM2,5"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 30 Tage",
+                  "entities": [
+                    "sensor.wohnzimmerthermostat_temperature"
+                  ],
+                  "days_to_show": 30,
+                  "period": "day",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Klima Esszimmer",
+          "path": "klima-esszimmer",
+          "icon": "mdi:meditation",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/klima",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Esszimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:meditation"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_esszimmer_temperature",
+                  "name": "Temperatur",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.echo_dot_esszimmer_temperatur",
+                  "name": "Echo Dot",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.esszimmerfenster",
+                  "name": "Fenster",
+                  "icon": "mdi:window-closed-variant",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_esszimmer_heating",
+                  "name": "Ventil",
+                  "icon": "mdi:radiator",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "text_only": true,
+                  "content": "Für das Esszimmer gibt es in Home Assistant keinen eigenen Sollwert, nur Messwerte und Ventil.",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Verlauf",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-line"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Temperatur · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.heizkorperthermostat_esszimmer_temperature",
+                      "name": "am Heizkörper"
+                    },
+                    {
+                      "entity": "sensor.echo_dot_esszimmer_temperatur",
+                      "name": "Echo Dot"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Ventil · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.heizkorperthermostat_esszimmer_heating",
+                      "name": "Ventil"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 7 Tage",
+                  "entities": [
+                    "sensor.heizkorperthermostat_esszimmer_temperature"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 30 Tage",
+                  "entities": [
+                    "sensor.heizkorperthermostat_esszimmer_temperature"
+                  ],
+                  "days_to_show": 30,
+                  "period": "day",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Klima Schlafzimmer",
+          "path": "klima-schlafzimmer",
+          "icon": "mdi:bed",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/klima",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Schlafzimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:bed"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.schlafzimmer",
+                  "name": "Heizung",
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.schlafzimmer_timmerflotte_3_temperatur",
+                  "name": "Temperatur",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit",
+                  "name": "Luftfeuchte",
+                  "icon": "mdi:water-percent",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.draeger_schlafzimmer_co2",
+                  "name": "CO₂",
+                  "icon": "mdi:molecule-co2",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.schlafzimmerfenster",
+                  "name": "Fenster",
+                  "icon": "mdi:window-closed-variant",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.0x348d13fffe52a975_pm25",
+                  "name": "PM2,5",
+                  "icon": "mdi:blur",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.0x348d13fffe52a975_voc_index",
+                  "name": "VOC",
+                  "icon": "mdi:molecule",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_schlafzimmer_heating",
+                  "name": "Ventil",
+                  "icon": "mdi:radiator",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_schlafzimmer_temperature",
+                  "name": "am Heizkörper",
+                  "icon": "mdi:thermometer-low",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.luftreiniger_sz_stufe",
+                  "name": "Luftreiniger",
+                  "icon": "mdi:air-purifier",
+                  "color": "indigo",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Verlauf",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-line"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Temperatur · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.schlafzimmer_timmerflotte_3_temperatur",
+                      "name": "Raum"
+                    },
+                    {
+                      "entity": "climate.schlafzimmer",
+                      "name": "Heizung (Ist/Soll)"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Luftfeuchte · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit",
+                      "name": "Luftfeuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "CO₂ · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.draeger_schlafzimmer_co2",
+                      "name": "CO₂"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "PM2,5 · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.0x348d13fffe52a975_pm25",
+                      "name": "PM2,5"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "VOC-Index · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.0x348d13fffe52a975_voc_index",
+                      "name": "VOC"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 7 Tage",
+                  "entities": [
+                    "sensor.schlafzimmer_timmerflotte_3_temperatur"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "CO₂ · 7 Tage",
+                  "entities": [
+                    "sensor.draeger_schlafzimmer_co2"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Luftfeuchte · 7 Tage",
+                  "entities": [
+                    "sensor.schlafzimmer_timmerflotte_3_luftfeuchtigkeit"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 30 Tage",
+                  "entities": [
+                    "sensor.schlafzimmer_timmerflotte_3_temperatur",
+                    "sensor.heizkorperthermostat_schlafzimmer_temperature"
+                  ],
+                  "days_to_show": 30,
+                  "period": "day",
+                  "stat_types": [
+                    "mean"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Klima Bad",
+          "path": "klima-bad",
+          "icon": "mdi:shower",
+          "subview": true,
+          "back_path": "/dashboard-beleuctung/klima",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Bad",
+                  "heading_style": "title",
+                  "icon": "mdi:shower"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.badezimmer",
+                  "name": "Heizung",
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown"
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_badezimmer_temperature",
+                  "name": "Temperatur",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.echo_dot_badezimmer_temperatur",
+                  "name": "Echo Dot",
+                  "icon": "mdi:thermometer",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.badezimmerfenster",
+                  "name": "Fenster",
+                  "icon": "mdi:window-closed-variant",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.heizkorperthermostat_badezimmer_heating",
+                  "name": "Ventil",
+                  "icon": "mdi:radiator",
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.badezimmerlufter",
+                  "name": "Badlüfter",
+                  "icon": "mdi:fan",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Verlauf",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-line"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Temperatur · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "climate.badezimmer",
+                      "name": "Heizung (Ist/Soll)"
+                    },
+                    {
+                      "entity": "sensor.echo_dot_badezimmer_temperatur",
+                      "name": "Echo Dot"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Ventil und Lüfter · 24 h",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.heizkorperthermostat_badezimmer_heating",
+                      "name": "Ventil"
+                    },
+                    {
+                      "entity": "switch.badezimmerlufter",
+                      "name": "Badlüfter"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 7 Tage",
+                  "entities": [
+                    "sensor.heizkorperthermostat_badezimmer_temperature"
+                  ],
+                  "days_to_show": 7,
+                  "period": "hour",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": "auto"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Temperatur · 30 Tage",
+                  "entities": [
+                    "sensor.heizkorperthermostat_badezimmer_temperature"
+                  ],
+                  "days_to_show": 30,
+                  "period": "day",
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "chart_type": "line",
                   "grid_options": {
                     "columns": 12,
                     "rows": "auto"

@@ -16,38 +16,11 @@
       {
         "id": "dashboard_beleuctung",
         "show_in_sidebar": true,
-        "title": "Home",
+        "title": "Zuhause",
         "require_admin": false,
         "mode": "storage",
         "url_path": "dashboard-beleuctung",
         "icon": "mdi:home-analytics"
-      },
-      {
-        "id": "dashboard_tools",
-        "show_in_sidebar": true,
-        "icon": "mdi:progress-wrench",
-        "title": "Tools",
-        "require_admin": false,
-        "mode": "storage",
-        "url_path": "dashboard-tools"
-      },
-      {
-        "id": "dashboard_listen",
-        "require_admin": false,
-        "show_in_sidebar": true,
-        "icon": "mdi:list-box",
-        "title": "Listen",
-        "url_path": "dashboard-listen",
-        "mode": "storage"
-      },
-      {
-        "id": "dashboard_mova",
-        "url_path": "dashboard-mova",
-        "title": "Mova",
-        "icon": "mdi:robot-vacuum",
-        "show_in_sidebar": true,
-        "require_admin": false,
-        "mode": "storage"
       },
       {
         "id": "dashboard_pflanzen",
@@ -61,26 +34,8 @@
       {
         "id": "dashboard_fabrication",
         "url_path": "dashboard-fabrication",
-        "title": "Fabrication",
+        "title": "Werkstatt",
         "icon": "mdi:printer-3d-nozzle",
-        "show_in_sidebar": true,
-        "require_admin": false,
-        "mode": "storage"
-      },
-      {
-        "id": "dashboard_briefing",
-        "url_path": "dashboard-briefing",
-        "title": "Briefing",
-        "icon": "mdi:newspaper-variant-outline",
-        "require_admin": false,
-        "show_in_sidebar": true,
-        "mode": "storage"
-      },
-      {
-        "id": "dashboard_infobereich",
-        "url_path": "dashboard-infobereich",
-        "title": "Infobereich",
-        "icon": "mdi:mirror-rectangle",
         "show_in_sidebar": true,
         "require_admin": false,
         "mode": "storage"
@@ -110,6 +65,24 @@
         "icon": "mdi:hand-wave",
         "show_in_sidebar": true,
         "require_admin": false,
+        "mode": "storage"
+      },
+      {
+        "id": "dashboard_bodyos",
+        "url_path": "dashboard-bodyos",
+        "title": "BodyOS",
+        "icon": "mdi:heart-pulse",
+        "require_admin": false,
+        "show_in_sidebar": true,
+        "mode": "storage"
+      },
+      {
+        "id": "dashboard_spiegel",
+        "url_path": "dashboard-spiegel",
+        "title": "Spiegel",
+        "icon": "mdi:mirror",
+        "require_admin": false,
+        "show_in_sidebar": false,
         "mode": "storage"
       }
     ]

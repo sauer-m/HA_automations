@@ -1710,24 +1710,24 @@
 - id: '1795455237737'
   alias: 'Waage: Marcel an openScale sync'
   description: Schickt jede neue Messung aus input_number.marcel_gewicht (und Körperfett,
-    wenn frisch gesetzt) retained an openScale sync auf Marcels Handy. Ein Topic pro Messung,
-    damit Messungen erhalten bleiben, wenn das Handy nicht zu Hause ist. openScale sync importiert
-    sie und exportiert nach Health Connect. Wird auch per Event waage_marcel_messung_unveraendert
-    ausgelöst (gleiches Gewicht wie zuvor). Danach Push an Marcels Handy, ein Tipp öffnet
-    openScale sync.
+    wenn frisch gesetzt) retained an openScale sync auf Marcels Handy. Ein Topic pro
+    Messung, damit Messungen erhalten bleiben, wenn das Handy nicht zu Hause ist.
+    openScale sync importiert sie und exportiert nach Health Connect. Wird auch per
+    Event waage_marcel_messung_unveraendert ausgelöst (gleiches Gewicht wie zuvor).
+    Danach Push an Marcels Handy, ein Tipp öffnet openScale sync.
   triggers:
   - trigger: state
     entity_id: input_number.marcel_gewicht
-    to: null
+    to:
     not_from:
     - unknown
     - unavailable
-    note: 'to: null = nur Zustandswechsel, keine Attributänderungen; not_from verhindert Senden
-      nach Neustart.'
+    note: 'to: null = nur Zustandswechsel, keine Attributänderungen; not_from verhindert
+      Senden nach Neustart.'
   - trigger: event
     event_type: waage_marcel_messung_unveraendert
-    note: Von der Filter-Automation gefeuert, wenn das neue Gewicht gleich dem alten ist (dann
-      gibt es keinen Zustandswechsel).
+    note: Von der Filter-Automation gefeuert, wenn das neue Gewicht gleich dem alten
+      ist (dann gibt es keinen Zustandswechsel).
   conditions: []
   actions:
   - variables:
@@ -1736,32 +1736,32 @@
       fett: '{{ states(''input_number.marcel_koerperfett'') }}'
       fett_ok: '{{ is_number(fett) and fett | float > 3 and (now() - states.input_number.marcel_koerperfett.last_updated).total_seconds()
         < 600 }}'
-    note: Körperfett zählt nur, wenn > Minimum (3 = Platzhalter) und in den letzten 10 min
-      gesetzt; die Filter-Automation setzt Körperfett vor dem Gewicht.
+    note: Körperfett zählt nur, wenn > Minimum (3 = Platzhalter) und in den letzten
+      10 min gesetzt; die Filter-Automation setzt Körperfett vor dem Gewicht.
   - action: mqtt.publish
     data:
       topic: openScaleSync/inbound/1/{{ ts }}
       retain: true
       qos: 1
-      payload: '{% if fett_ok %}{{ {''date'': ts, ''weight'': weight, ''body_fat'': fett |
-        float} | to_json }}{% else %}{{ {''date'': ts, ''weight'': weight} | to_json }}{%
-        endif %}'
-    note: 'Payload laut openScale-sync-Wiki MQTT support: date in epoch ms, weight kg, body_fat
-      %. userId 1 = Marcel in openScale.'
+      payload: '{% if fett_ok %}{{ {''date'': ts, ''weight'': weight, ''body_fat'':
+        fett | float} | to_json }}{% else %}{{ {''date'': ts, ''weight'': weight}
+        | to_json }}{% endif %}'
+    note: 'Payload laut openScale-sync-Wiki MQTT support: date in epoch ms, weight
+      kg, body_fat %. userId 1 = Marcel in openScale.'
   - action: notify.mobile_app_sm_f741b
     continue_on_error: true
     data:
       title: Waage
-      message: '{{ weight | round(1) | string | replace(''.'', '','') }} kg{% if fett_ok %}
-        · {{ fett | float | round(1) | string | replace(''.'', '','') }} % Fett{% endif %}
-        – tippen zum Sync'
+      message: '{{ weight | round(1) | string | replace(''.'', '','') }} kg{% if fett_ok
+        %} · {{ fett | float | round(1) | string | replace(''.'', '','') }} % Fett{%
+        endif %} – tippen zum Sync'
       data:
         clickAction: app://com.health.openscale.sync.oss
         tag: waage_sync
         channel: Waage
         notification_icon: mdi:scale-bathroom
-    note: Ein Tipp öffnet openScale sync; dort Sync auslösen, damit die Messung nach openScale
-      und Health Connect kommt. tag ersetzt die vorige Nachricht.
+    note: Ein Tipp öffnet openScale sync; dort Sync auslösen, damit die Messung nach
+      openScale und Health Connect kommt. tag ersetzt die vorige Nachricht.
   mode: queued
   max: 10
 - id: '1795456254372'
@@ -2117,18 +2117,18 @@
   mode: single
 - id: '1796051295743'
   alias: 'Waage: S400 Messung Marcel übernehmen'
-  description: 'Übernimmt eine Messung der Xiaomi S400 (Zuordnung durch die Waage: Profil
-    1 = Marcel) in input_number.marcel_koerperfett und input_number.marcel_gewicht. Körperfett
-    kommt aus bodymiscale (Dual-frequency S400, Xiaomi-Home-Formel). Das Setzen des Gewichts
-    löst ''Waage: Marcel an openScale sync'' aus; bei gleichem Gewicht wird stattdessen das
-    Event waage_marcel_messung_unveraendert gefeuert.'
+  description: 'Übernimmt eine Messung der Xiaomi S400 (Zuordnung durch die Waage:
+    Profil 1 = Marcel) in input_number.marcel_koerperfett und input_number.marcel_gewicht.
+    Körperfett kommt aus bodymiscale (Dual-frequency S400, Xiaomi-Home-Formel). Das
+    Setzen des Gewichts löst ''Waage: Marcel an openScale sync'' aus; bei gleichem
+    Gewicht wird stattdessen das Event waage_marcel_messung_unveraendert gefeuert.'
   triggers:
   - trigger: state
     entity_id:
     - sensor.badezimmer_body_composition_scale_6e49_impedance_low
     - sensor.marcel_gewicht
     - sensor.marcel_korperfett
-    to: null
+    to:
     not_from:
     - unknown
     - unavailable
@@ -2137,15 +2137,15 @@
   actions:
   - delay:
       seconds: 20
-    note: 'Entprellen: Die S400 schickt mehrere Pakete; bodymiscale rechnet nach. mode: restart
-      wartet bis Ruhe ist.'
+    note: 'Entprellen: Die S400 schickt mehrere Pakete; bodymiscale rechnet nach.
+      mode: restart wartet bis Ruhe ist.'
   - condition: state
     entity_id: sensor.badezimmer_body_composition_scale_6e49_profile_id
     state: '1'
     note: 'Zuordnung macht die Waage: Profil 1 in Xiaomi Home = Marcel.'
   - variables:
-      neu: '{{ (states(''sensor.badezimmer_body_composition_scale_6e49_gewicht'') | float
-        / 0.05) | round(0) * 0.05 }}'
+      neu: '{{ (states(''sensor.badezimmer_body_composition_scale_6e49_gewicht'')
+        | float / 0.05) | round(0) * 0.05 }}'
       alt: '{{ states(''input_number.marcel_gewicht'') | float(0) }}'
   - if:
     - condition: numeric_state
@@ -2175,8 +2175,6 @@
   description: Shelly BLU Button1 ZB (BTHome) im Flur. Kurz drücken = Wohnungstür
     (LOQED lock.open), lang drücken = Haustür (Türsummer über lock.haustur). hold_press
     wird ignoriert, es kommt vor jedem Druck.
-  mode: queued
-  max: 3
   triggers:
   - trigger: event.received
     target:
@@ -2211,3 +2209,283 @@
         action: lock.unlock
         target:
           entity_id: lock.haustur
+  mode: queued
+  max: 3
+- id: '1796339550398'
+  alias: Nachttischlampe rechts – BILRESA-Drehregler
+  description: 'IKEA BILRESA scroll wheel SZ-NTL (Matter). Kanal 1: rechte Nachttischlampe
+    Helligkeit (Druck 1× an/aus, 2× 1↔100 %, 3× Standardlicht, lang: Schlafzimmer
+    alles aus). Kanal 2: Lichtfarbe der rechten Lampe (Drehen Farbtemperatur, Druck
+    1× warm, 2× neutral, 3× Nachtlicht rot). Kanal 3: Schlafzimmerlicht (Drehen dimmen,
+    Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen meldet die Rasten als
+    multi_press_N; Richtung je Kanal: erste Entität = heller/kälter.'
+  triggers:
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_1
+    not_to:
+    - unavailable
+    - unknown
+    id: k1_hoch
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_2
+    not_to:
+    - unavailable
+    - unknown
+    id: k1_runter
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
+    not_to:
+    - unavailable
+    - unknown
+    id: k1_taste
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_4
+    not_to:
+    - unavailable
+    - unknown
+    id: k2_hoch
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_5
+    not_to:
+    - unavailable
+    - unknown
+    id: k2_runter
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
+    not_to:
+    - unavailable
+    - unknown
+    id: k2_taste
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_7
+    not_to:
+    - unavailable
+    - unknown
+    id: k3_hoch
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_8
+    not_to:
+    - unavailable
+    - unknown
+    id: k3_runter
+  - trigger: state
+    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
+    not_to:
+    - unavailable
+    - unknown
+    id: k3_taste
+  actions:
+  - variables:
+      ereignis: '{{ trigger.to_state.attributes.event_type }}'
+      rasten: '{{ trigger.to_state.attributes.event_type | replace(''multi_press_'',
+        '''') | int(1) }}'
+  - alias: Klick-Stapel ignorieren (Fernbedienung liefert gepufferte Klicks gesammelt)
+    condition: template
+    value_template: '{{ not trigger.id.endswith(''_taste'') or (as_timestamp(trigger.to_state.last_changed)
+      - as_timestamp(trigger.from_state.last_changed)) >= 1 }}'
+  - choose:
+    - alias: 'Kanal 1 drehen: rechte Lampe dimmen'
+      conditions:
+      - condition: trigger
+        id:
+        - k1_hoch
+        - k1_runter
+      sequence:
+      - action: script.drehregler_dimmen
+        data:
+          lampe: light.nachttischlampe_rechts
+          schritt: '{{ (5 if trigger.id == ''k1_hoch'' else -5) * rasten }}'
+    - alias: 'Kanal 1 Druck 1×: an/aus'
+      conditions:
+      - condition: trigger
+        id: k1_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
+        attribute: event_type
+        state: multi_press_1
+      sequence:
+      - action: light.toggle
+        target:
+          entity_id: light.nachttischlampe_rechts
+    - alias: 'Kanal 1 Druck 2×: 1 % ↔ 100 %'
+      conditions:
+      - condition: trigger
+        id: k1_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
+        attribute: event_type
+        state: multi_press_2
+      sequence:
+      - if:
+        - condition: numeric_state
+          entity_id: light.nachttischlampe_rechts
+          attribute: brightness
+          above: 127
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.nachttischlampe_rechts
+          data:
+            brightness_pct: 1
+        else:
+        - action: light.turn_on
+          target:
+            entity_id: light.nachttischlampe_rechts
+          data:
+            brightness_pct: 100
+    - alias: 'Kanal 1 Druck 3×: Standardlicht warmweiß 60 %'
+      conditions:
+      - condition: trigger
+        id: k1_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
+        attribute: event_type
+        state: multi_press_3
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
+        data:
+          color_temp_kelvin: 2700
+          brightness_pct: 60
+    - alias: 'Kanal 1 lang: Schlafzimmer alles aus'
+      conditions:
+      - condition: trigger
+        id: k1_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
+        attribute: event_type
+        state: long_press
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.nachttischlampe_rechts
+          - light.nachttischlampe
+          - light.schlafzimmerlicht
+          - light.teelichter_schlafzimmer
+        continue_on_error: true
+    - alias: 'Kanal 2 drehen: Farbtemperatur'
+      conditions:
+      - condition: trigger
+        id:
+        - k2_hoch
+        - k2_runter
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
+        data:
+          color_temp_kelvin: '{{ [[(state_attr(''light.nachttischlampe_rechts'', ''color_temp_kelvin'')
+            | int(2700)) + (200 if trigger.id == ''k2_hoch'' else -200) * rasten,
+            2700] | max, 6500] | min }}'
+    - alias: 'Kanal 2 Druck 1×: warmweiß'
+      conditions:
+      - condition: trigger
+        id: k2_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
+        attribute: event_type
+        state: multi_press_1
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
+        data:
+          color_temp_kelvin: 2700
+    - alias: 'Kanal 2 Druck 2×: neutralweiß (Lesen)'
+      conditions:
+      - condition: trigger
+        id: k2_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
+        attribute: event_type
+        state: multi_press_2
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
+        data:
+          color_temp_kelvin: 4000
+          brightness_pct: 80
+    - alias: 'Kanal 2 Druck 3×: Nachtlicht rot 1 %'
+      conditions:
+      - condition: trigger
+        id: k2_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
+        attribute: event_type
+        state: multi_press_3
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
+        data:
+          rgb_color:
+          - 255
+          - 40
+          - 0
+          brightness_pct: 1
+    - alias: 'Kanal 3 drehen: Schlafzimmerlicht dimmen'
+      conditions:
+      - condition: trigger
+        id:
+        - k3_hoch
+        - k3_runter
+      sequence:
+      - action: script.drehregler_dimmen
+        data:
+          lampe: light.schlafzimmerlicht
+          schritt: '{{ (5 if trigger.id == ''k3_hoch'' else -5) * rasten }}'
+    - alias: 'Kanal 3 Druck 1×: Schlafzimmerlicht an/aus'
+      conditions:
+      - condition: trigger
+        id: k3_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
+        attribute: event_type
+        state: multi_press_1
+      sequence:
+      - action: light.toggle
+        target:
+          entity_id: light.schlafzimmerlicht
+    - alias: 'Kanal 3 Druck 2×: Schlafzimmerlicht 1 % ↔ 100 %'
+      conditions:
+      - condition: trigger
+        id: k3_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
+        attribute: event_type
+        state: multi_press_2
+      sequence:
+      - if:
+        - condition: numeric_state
+          entity_id: light.schlafzimmerlicht
+          attribute: brightness
+          above: 127
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: light.schlafzimmerlicht
+          data:
+            brightness_pct: 1
+        else:
+        - action: light.turn_on
+          target:
+            entity_id: light.schlafzimmerlicht
+          data:
+            brightness_pct: 100
+    - alias: 'Kanal 3 lang: Rollo auf/zu'
+      conditions:
+      - condition: trigger
+        id: k3_taste
+      - condition: state
+        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
+        attribute: event_type
+        state: long_press
+      sequence:
+      - action: cover.toggle
+        target:
+          entity_id: cover.rollo_schlafzimmer
+  mode: queued
+  max: 10

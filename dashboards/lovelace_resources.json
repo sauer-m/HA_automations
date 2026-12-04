@@ -11,7 +11,7 @@
       },
       {
         "id": "77c2d5eb4ee64d01914fcd1c73930852",
-        "url": "/ha_washdata/ha-washdata-card.js?v=2a403ba2a5",
+        "url": "/ha_washdata/ha-washdata-card.js?v=d91e727e4c",
         "type": "module"
       },
       {
@@ -21,7 +21,7 @@
       },
       {
         "id": "7b6a5872db5f48bab077fc408e61b882",
-        "url": "/local/community/toothbrush-card/toothbrush-card.js?v=10880526890380",
+        "url": "/local/community/toothbrush-card/toothbrush-card.js?v=1088052689-v0.39.0",
         "type": "module"
       },
       {
@@ -37,16 +37,6 @@
       {
         "id": "6653dffecc9e4283b1d25e271472b31e",
         "url": "/plant/flower-card.js?v=2026.11.3",
-        "type": "module"
-      },
-      {
-        "id": "c053dbc18d8b4908ae77af5ab5a3f428",
-        "url": "/bambu_lab/ha-bambulab-cards.js?v=0.8.5",
-        "type": "module"
-      },
-      {
-        "id": "031f82ed79794fe2bbbe0560748508fa",
-        "url": "/dreame_vacuum/frontend.js?v=da9f7c2bf8d2d9d72f168dfa9bf89de3",
         "type": "module"
       },
       {
@@ -66,7 +56,7 @@
       },
       {
         "id": "541480b6aea345a7be654c069049c4ab",
-        "url": "/local/willkommen-card.js?v=5",
+        "url": "/local/willkommen-card.js?v=10",
         "type": "module"
       },
       {
@@ -86,12 +76,32 @@
       },
       {
         "id": "9928a35baf1b4f4684a4475ca068beda",
-        "url": "/local/zuhause-card.js?v=4",
+        "url": "/local/zuhause-card.js?v=8",
         "type": "module"
       },
       {
         "id": "653a5e65d01e4d029e2019f5a86bfbec",
-        "url": "/local/haushalt-card.js?v=4",
+        "url": "/local/haushalt-card.js?v=5",
+        "type": "module"
+      },
+      {
+        "id": "7fe15b11ddcc4093a53ba59c8a2f3745",
+        "url": "/local/wecker-card.js?v=1",
+        "type": "module"
+      },
+      {
+        "id": "a99876f24ba3433aa664a9758b72143a",
+        "url": "/local/spiegel-card.js?v=4",
+        "type": "module"
+      },
+      {
+        "id": "079b301a060040239a95596567b13792",
+        "url": "/bambu_lab/ha-bambulab-cards.js?v=0.8.5",
+        "type": "module"
+      },
+      {
+        "id": "09ad2ffd3907403ead4cad34067d2975",
+        "url": "/dreame_vacuum/frontend.js?v=da9f7c2bf8d2d9d7872603db068fae11",
         "type": "module"
       }
     ]

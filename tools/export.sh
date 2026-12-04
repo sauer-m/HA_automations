@@ -17,7 +17,7 @@ done
 
 for f in lovelace.dashboard_beleuctung lovelace.dashboard_listen lovelace.dashboard_tools \
          lovelace.map lovelace_dashboards lovelace_resources; do
-  cp "$SRC/.storage/$f" "dashboards/$f.json"
+  if [ -f "$SRC/.storage/$f" ]; then cp "$SRC/.storage/$f" "dashboards/$f.json"; else echo "fehlt: $f" >&2; fi
 done
 for f in input_boolean input_number input_select; do
   cp "$SRC/.storage/$f" "helpers/$f.json"
