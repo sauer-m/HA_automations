@@ -2216,11 +2216,12 @@
   description: 'IKEA BILRESA scroll wheel SZ-NTL (Matter). Kanal 1: rechte Nachttischlampe
     Helligkeit (Druck 1× an/aus, 2× 1↔100 %, 3× Standardlicht, lang: Schlafzimmer
     alles aus). Kanal 2: Lichtfarbe der rechten Lampe (Drehen Farbtemperatur, Druck
-    1× warm, 2× neutral, 3× Nachtlicht rot). Kanal 3: Schlafzimmerlicht (Drehen dimmen,
-    Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen: Trigger auf die Sensoren
+    1× warm, 2× neutral, 3× Nachtlicht rot). Kanal 3: Drehen = Farbrad der rechten
+    Lampe (20° je Raste, volle Sättigung); Druck steuert weiter das Schlafzimmerlicht
+    (Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen: Trigger auf die Sensoren
     Aktuelle Schalterstellung (springen je Raste sofort 0→1), nicht auf die Events
     (die kommen erst nach ca. 2,5 s Mehrfachklick-Wartezeit). Je Raste ein Schritt.
-    Sensor 1/4/7 = Uhrzeigersinn = heller/kälter.'
+    Sensor 1/4/7 = Uhrzeigersinn = heller/kälter/Farbton vorwärts.'
   triggers:
   - trigger: state
     entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_1
@@ -2421,17 +2422,20 @@
           - 40
           - 0
           brightness_pct: 1
-    - alias: 'Kanal 3 drehen: Schlafzimmerlicht dimmen'
+    - alias: 'Kanal 3 drehen: Farbrad rechte Lampe'
       conditions:
       - condition: trigger
         id:
         - k3_hoch
         - k3_runter
       sequence:
-      - action: script.drehregler_dimmen
+      - action: light.turn_on
+        target:
+          entity_id: light.nachttischlampe_rechts
         data:
-          lampe: light.schlafzimmerlicht
-          schritt: '{{ (5 if trigger.id == ''k3_hoch'' else -5) * rasten }}'
+          hs_color: '{{ [((((state_attr(''light.nachttischlampe_rechts'', ''hs_color'')
+            or [0, 0])[0] | float(0)) + (20 if trigger.id == ''k3_hoch'' else -20)
+            * rasten) % 360) | round(0), 100] }}'
     - alias: 'Kanal 3 Druck 1×: Schlafzimmerlicht an/aus'
       conditions:
       - condition: trigger
