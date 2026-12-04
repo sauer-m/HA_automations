@@ -2488,3 +2488,81 @@
           entity_id: cover.rollo_schlafzimmer
   mode: queued
   max: 10
+- id: '1796410946564'
+  alias: 'Sicherheit: Rauchalarm Flur'
+  description: Kritische Push an Marcel (Android, Alarm-Kanal) und Sarah (iOS, Critical
+    Alert), wenn der Rauchmelder Flur (Trust ZSDR-850) Rauch meldet; Entwarnung, wenn
+    er 1 Minute frei ist. Die Testtaste löst ebenfalls aus (Z2M meldet dabei smoke,
+    nicht test).
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.rauchmelder_flur_smoke
+    to: 'on'
+    id: rauch
+    note: Ohne from:, damit auch ein Wechsel aus unavailable/unknown direkt auf Rauch
+      alarmiert.
+  - trigger: state
+    entity_id: binary_sensor.rauchmelder_flur_smoke
+    from: 'on'
+    to: 'off'
+    for: 00:01:00
+    id: frei
+    note: 'from: on, damit nach Z2M-Neustarts (unavailable -> off) keine falsche Entwarnung
+      kommt.'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: rauch
+      sequence:
+      - parallel:
+        - action: notify.mobile_app_sm_f741b
+          continue_on_error: true
+          data:
+            title: "\U0001F525 Rauchalarm Flur"
+            message: Der Rauchmelder im Flur meldet Rauch ({{ now().strftime('%H:%M')
+              }} Uhr).
+            data:
+              ttl: 0
+              priority: high
+              channel: alarm_stream
+              tag: rauchalarm_flur
+        - action: notify.mobile_app_iphone_17_pro
+          continue_on_error: true
+          data:
+            title: "\U0001F525 Rauchalarm Flur"
+            message: Der Rauchmelder im Flur meldet Rauch ({{ now().strftime('%H:%M')
+              }} Uhr).
+            data:
+              tag: rauchalarm_flur
+              push:
+                interruption-level: critical
+                sound:
+                  name: default
+                  critical: 1
+                  volume: 1
+      - delay: 00:00:30
+        note: 'Sperre: Der Melder schaltet beim Piepen im Sekundentakt an/aus; mode
+          single + max_exceeded silent verwirft die Wiederholungen.'
+    - conditions:
+      - condition: trigger
+        id: frei
+      sequence:
+      - parallel:
+        - action: notify.mobile_app_sm_f741b
+          continue_on_error: true
+          data:
+            title: 'Rauchmelder Flur: Entwarnung'
+            message: Der Rauchmelder im Flur meldet seit 1 Minute keinen Rauch mehr.
+            data:
+              tag: rauchalarm_flur
+        - action: notify.mobile_app_iphone_17_pro
+          continue_on_error: true
+          data:
+            title: 'Rauchmelder Flur: Entwarnung'
+            message: Der Rauchmelder im Flur meldet seit 1 Minute keinen Rauch mehr.
+            data:
+              tag: rauchalarm_flur
+  mode: single
+  max_exceeded: silent
