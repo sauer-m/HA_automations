@@ -2217,21 +2217,21 @@
     Helligkeit (Druck 1× an/aus, 2× 1↔100 %, 3× Standardlicht, lang: Schlafzimmer
     alles aus). Kanal 2: Lichtfarbe der rechten Lampe (Drehen Farbtemperatur, Druck
     1× warm, 2× neutral, 3× Nachtlicht rot). Kanal 3: Schlafzimmerlicht (Drehen dimmen,
-    Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen meldet die Rasten als
-    multi_press_N; Richtung je Kanal: erste Entität = heller/kälter.'
+    Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen: Trigger auf die Sensoren
+    Aktuelle Schalterstellung (springen je Raste sofort 0→1), nicht auf die Events
+    (die kommen erst nach ca. 2,5 s Mehrfachklick-Wartezeit). Je Raste ein Schritt.
+    Sensor 1/4/7 = Uhrzeigersinn = heller/kälter.'
   triggers:
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_1
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_1
     id: k1_hoch
+    from: '0'
+    to: '1'
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_2
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_2
     id: k1_runter
+    from: '0'
+    to: '1'
   - trigger: state
     entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
     not_to:
@@ -2239,17 +2239,15 @@
     - unknown
     id: k1_taste
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_4
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_4
     id: k2_hoch
+    from: '0'
+    to: '1'
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_5
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_5
     id: k2_runter
+    from: '0'
+    to: '1'
   - trigger: state
     entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
     not_to:
@@ -2257,17 +2255,15 @@
     - unknown
     id: k2_taste
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_7
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_7
     id: k3_hoch
+    from: '0'
+    to: '1'
   - trigger: state
-    entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_8
-    not_to:
-    - unavailable
-    - unknown
+    entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_8
     id: k3_runter
+    from: '0'
+    to: '1'
   - trigger: state
     entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
     not_to:
@@ -2276,9 +2272,8 @@
     id: k3_taste
   actions:
   - variables:
-      ereignis: '{{ trigger.to_state.attributes.event_type }}'
-      rasten: '{{ trigger.to_state.attributes.event_type | replace(''multi_press_'',
-        '''') | int(1) }}'
+      ereignis: '{{ trigger.to_state.attributes.event_type | default('''') }}'
+      rasten: 1
   - alias: Klick-Stapel ignorieren (Fernbedienung liefert gepufferte Klicks gesammelt)
     condition: template
     value_template: '{{ not trigger.id.endswith(''_taste'') or (as_timestamp(trigger.to_state.last_changed)
