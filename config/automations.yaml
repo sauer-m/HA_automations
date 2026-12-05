@@ -2566,3 +2566,24 @@
               tag: rauchalarm_flur
   mode: single
   max_exceeded: silent
+- id: '1796487398887'
+  alias: Prusa XL per TRADFRI Taster (mit Drucksperre)
+  description: Kurzdruck auf den Taster 'Schalter Prusa XL' schaltet die Steckdose
+    des Prusa XL (switch.prusa_xl_keller) um. Einschalten geht immer. Ausschalten
+    ist gesperrt, solange der Drucker druckt, pausiert, beschäftigt ist oder Aufmerksamkeit
+    braucht, oder mehr als 60 W zieht (Aufheizen). Logik im Skript drucker_steckdose_schalten,
+    gleiche Werte wie im Fabrication-Dashboard.
+  triggers:
+  - trigger: mqtt
+    topic: zigbee2mqtt/Schalter Prusa XL/action
+    payload: 'on'
+  actions:
+  - action: script.drucker_steckdose_schalten
+    continue_on_error: true
+    data:
+      steckdose: switch.prusa_xl_keller
+      status: sensor.prusa_xl
+      leistung: sensor.prusa_xl_keller_leistung
+      max_watt: 60
+      aktion: umschalten
+  mode: single
