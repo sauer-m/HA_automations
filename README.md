@@ -11,6 +11,7 @@ Spiegel der Home-Assistant-Konfiguration von Marcel (HA OS 2026.10 als VM auf Pr
 | `helpers/` | `input_boolean`, `input_number` aus der UI | `.storage/input_*` |
 | `www/` | Eigene Karten (Willkommen, Briefing, Energie, Status-Glow) und Custom-Sidebar-Config | `/config/www` |
 | `docs/` | Doku je Komponente (Fabrication-Dashboard, Willkommen/Briefing/Seitenleiste) | – |
+| `unraid/` | Selbst gehostete Dienste auf Unraid mit lokalen Anpassungen (phomymo-Etikettendruck) | Unraid Compose Manager |
 | `tools/export.sh` | Aktualisiert den Spiegel vom Samba-Share und schwärzt Secrets | – |
 
 Nicht im Repo: `secrets.yaml`, Zigbee2MQTT-Konfiguration (enthält den Netzwerkschlüssel), Datenbank, eigene Blueprints in `blueprints/automation/sauer-m` (ein Dateiname mit `<>` lässt sich unter Windows nicht kopieren).

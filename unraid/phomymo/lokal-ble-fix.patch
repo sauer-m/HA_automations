@@ -1,0 +1,195 @@
+From c886f16979ff011945a01b9044d4a66c42b8b357 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 17:11:16 +0100
+Subject: [PATCH] =?UTF-8?q?lokal:=20BLE-Schreibzugriffe=20serialisieren,?=
+ =?UTF-8?q?=20keine=20Statusabfragen=20w=C3=A4hrend=20des=20Drucks?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Statusabfrage (queryAll) lief 500 ms nach dem Verbinden parallel zum Druck:
+Abfrage-Bytes landeten im Rasterstrom, GATT busy schaltete dauerhaft auf
+langsames writeValue. Vgl. Upstream-Issue #51.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/web/app.js     |  4 +--
+ src/web/ble.js     | 80 ++++++++++++++++++++++++++++++++++++++--------
+ src/web/index.html |  2 +-
+ src/web/printer.js | 14 ++++++++
+ 4 files changed, 83 insertions(+), 17 deletions(-)
+
+diff --git a/src/web/app.js b/src/web/app.js
+index 1ef485d..308e982 100644
+--- a/src/web/app.js
++++ b/src/web/app.js
+@@ -5,9 +5,9 @@
+  */
+ 
+ import { CanvasRenderer } from './canvas.js?v=115';
+-import { BLETransport } from './ble.js?v=103';
++import { BLETransport } from './ble.js?v=103l1';
+ import { USBTransport } from './usb.js?v=101';
+-import { print, printDensityTest, isDSeriesPrinter, isP12Printer, isA30Printer, isTapePrinter, isPM241Printer, isTSPLPrinter, isRotatedPrinter, getPrinterWidthBytes, getPrinterDpi, getPrinterAlignment, getPrinterDescription, isDeviceRecognized, getMatchedPattern, loadPrinterDefinitions, getAllPrinterDefinitions, getPrinterDefinition, getCustomPrinterDefinitions, saveCustomPrinterDefinition, deleteCustomPrinterDefinition, isBuiltinPrinter, resetBuiltinPrinter, getAvailableProtocols, getAvailableLabelPresets, getDetectedDefinition } from './printer.js?v=128';
++import { print, printDensityTest, isDSeriesPrinter, isP12Printer, isA30Printer, isTapePrinter, isPM241Printer, isTSPLPrinter, isRotatedPrinter, getPrinterWidthBytes, getPrinterDpi, getPrinterAlignment, getPrinterDescription, isDeviceRecognized, getMatchedPattern, loadPrinterDefinitions, getAllPrinterDefinitions, getPrinterDefinition, getCustomPrinterDefinitions, saveCustomPrinterDefinition, deleteCustomPrinterDefinition, isBuiltinPrinter, resetBuiltinPrinter, getAvailableProtocols, getAvailableLabelPresets, getDetectedDefinition } from './printer.js?v=128l1';
+ import {
+   createTextElement,
+   createImageElement,
+diff --git a/src/web/ble.js b/src/web/ble.js
+index 1ae509e..12f70b6 100644
+--- a/src/web/ble.js
++++ b/src/web/ble.js
+@@ -37,6 +37,10 @@ export class BLETransport {
+     this.onDisconnect = null;
+     this.onPrinterInfo = null; // Callback for printer info updates
+     this._useWriteWithResponse = false; // Some devices need writeValue instead of writeValueWithoutResponse
++    // [lokal] GATT-Schreibzugriffe nacheinander, Statusabfragen nie während eines Drucks
++    this._writeQueue = Promise.resolve();
++    this.printing = false;
++    this._queryRun = null;
+     this.printerInfo = {
+       battery: null,
+       paper: null,
+@@ -370,19 +374,37 @@ export class BLETransport {
+       buffer = new Uint8Array(data).buffer;
+     }
+ 
+-    // Use the appropriate write method based on characteristic properties
++    // [lokal] Serialisieren: nie zwei GATT-Operationen gleichzeitig
++    const run = this._writeQueue.then(() => this._writeNow(buffer));
++    this._writeQueue = run.catch(() => {});
++    return run;
++  }
++
++  /**
++   * [lokal] Einen Puffer schreiben. "Already in progress" ist ein Timing-Problem:
++   * kurz warten und gleich nochmal ohne Response, statt dauerhaft auf den
++   * langsamen writeValue-Modus umzuschalten.
++   */
++  async _writeNow(buffer) {
+     if (this._useWriteWithResponse) {
+       await this.writeChar.writeValue(buffer);
+-    } else {
++      return;
++    }
++    let lastError;
++    for (let attempt = 0; attempt < 5; attempt++) {
+       try {
+         await this.writeChar.writeValueWithoutResponse(buffer);
++        return;
+       } catch (e) {
+-        // Fallback to writeValue if writeValueWithoutResponse fails
+-        console.warn('writeValueWithoutResponse failed, trying writeValue:', e.message);
+-        this._useWriteWithResponse = true;
+-        await this.writeChar.writeValue(buffer);
++        lastError = e;
++        if (!/in progress/i.test(e.message || '')) break;
++        console.warn(`[lokal] GATT busy, Versuch ${attempt + 1}, warte...`);
++        await this.delay(30 * (attempt + 1));
+       }
+     }
++    // Fallback nur für dieses eine Paket, Modus bleibt
++    console.warn('writeValueWithoutResponse failed, trying writeValue once:', lastError?.message);
++    await this.writeChar.writeValue(buffer);
+   }
+ 
+   /**
+@@ -656,19 +678,49 @@ export class BLETransport {
+     if (!this.isConnected()) {
+       throw new Error('Not connected');
+     }
++    // [lokal] Statusabfrage-Bytes mitten im Rasterstrom verschieben das Bild
++    if (this.printing) {
++      console.log('[lokal] Druck läuft, Statusabfrage übersprungen');
++      return;
++    }
+ 
+     console.log('Querying all printer info...');
+ 
+-    // Query each type with a small delay between
+-    const queries = ['battery', 'paper', 'firmware', 'serial'];
+-    for (const q of queries) {
+-      try {
+-        await this.query(q);
+-        await this.delay(100);
+-      } catch (e) {
+-        console.warn(`Query ${q} failed:`, e.message);
++    const runQueries = async () => {
++      // Query each type with a small delay between
++      const queries = ['battery', 'paper', 'firmware', 'serial'];
++      for (const q of queries) {
++        if (this.printing) break;
++        try {
++          await this.query(q);
++          await this.delay(100);
++        } catch (e) {
++          console.warn(`Query ${q} failed:`, e.message);
++        }
+       }
++    };
++    this._queryRun = runQueries();
++    try {
++      await this._queryRun;
++    } finally {
++      this._queryRun = null;
++    }
++  }
++
++  /**
++   * [lokal] Druck beginnen: laufende Statusabfrage abwarten, neue sperren
++   */
++  async beginPrint() {
++    this.printing = true;
++    if (this._queryRun) {
++      try { await this._queryRun; } catch (e) { /* egal */ }
+     }
++    await this._writeQueue;
++    await this.delay(150); // letzte Antworten des Druckers abklingen lassen
++  }
++
++  endPrint() {
++    this.printing = false;
+   }
+ 
+   /**
+diff --git a/src/web/index.html b/src/web/index.html
+index d7351bb..b6ae5d5 100644
+--- a/src/web/index.html
++++ b/src/web/index.html
+@@ -2143,7 +2143,7 @@
+     pdfjsModule.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+     window.pdfjsLib = pdfjsModule;
+   </script>
+-  <script type="module" src="app.js?v=151"></script>
++  <script type="module" src="app.js?v=151l1"></script>
+   <script>
+     // Show body once styles are ready
+     requestAnimationFrame(() => {
+diff --git a/src/web/printer.js b/src/web/printer.js
+index 038d5de..acdee34 100644
+--- a/src/web/printer.js
++++ b/src/web/printer.js
+@@ -627,6 +627,20 @@ export async function print(transport, rasterData, options = {}) {
+   console.log(`Device: ${deviceName}, Model: ${printerModel}, Detected: ${printerDesc}`);
+   console.log(`Transport: ${isBLE ? 'BLE' : 'USB'}, Density: ${density}, Feed: ${feed}`);
+ 
++  // [lokal] Keine Statusabfragen während des Drucks
++  if (transport.beginPrint) await transport.beginPrint();
++  try {
++    await _printDispatch(transport, data, widthBytes, heightLines, {
++      isBLE, density, feed, continuous, onProgress,
++      isDSeries, isP12, isM02, isM04, isM110, isTSPL,
++    });
++  } finally {
++    if (transport.endPrint) transport.endPrint();
++  }
++}
++
++async function _printDispatch(transport, data, widthBytes, heightLines, o) {
++  const { isBLE, density, feed, continuous, onProgress, isDSeries, isP12, isM02, isM04, isM110, isTSPL } = o;
+   if (isTSPL) {
+     // TSPL protocol for shipping label printers (PM-241, etc.)
+     // Get label dimensions in mm from raster data
+-- 
+2.56.0
+
