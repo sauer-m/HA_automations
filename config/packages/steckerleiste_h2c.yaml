@@ -1,0 +1,54 @@
+# Steckerleiste H2C (Shelly Power Strip 4 Gen4, Büro)
+# Sperrt die vier Hardwaretasten, solange der Bambu Lab H2C druckt,
+# und gibt sie danach wieder frei. Schaltet selbst keine Steckdose.
+#   detached  = Taste schaltet nicht
+#   momentary = Taste schaltet die Steckdose (Werkseinstellung)
+
+rest_command:
+  steckerleiste_h2c_tasten:
+    url: "http://192.168.1.227/rpc"
+    method: POST
+    content_type: "application/json"
+    timeout: 10
+    payload: >-
+      {"id":1,"method":"PowerStrip_UI.SetConfig","params":{"config":{"controls":{
+      "switch:0":{"in_mode":"{{ modus }}"},
+      "switch:1":{"in_mode":"{{ modus }}"},
+      "switch:2":{"in_mode":"{{ modus }}"},
+      "switch:3":{"in_mode":"{{ modus }}"}}}}}
+
+automation:
+  - id: steckerleiste_h2c_tastensperre
+    alias: "Steckerleiste H2C: Tasten während Druck sperren"
+    description: >-
+      Sperrt die Tasten der Steckerleiste H2C (H2C, AMS 2 Pro 01/02, AMS HT),
+      solange der Drucker druckt, und gibt sie bei idle/finish/failed frei.
+      Bei offline/unavailable bleibt der letzte Zustand.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+        not_to:
+          - unavailable
+          - unknown
+          - offline
+      - trigger: homeassistant
+        event: start
+    actions:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+                state: [prepare, slicing, running, pause]
+            sequence:
+              - action: rest_command.steckerleiste_h2c_tasten
+                data:
+                  modus: detached
+          - conditions:
+              - condition: state
+                entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+                state: [idle, finish, failed]
+            sequence:
+              - action: rest_command.steckerleiste_h2c_tasten
+                data:
+                  modus: momentary
