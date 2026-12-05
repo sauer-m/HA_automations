@@ -29,6 +29,8 @@ Web Bluetooth braucht HTTPS. Über `http://192.168.1.10:8098` lädt die Seite, v
    - Fehlerbild vorher: Fortschritt läuft schnell auf 100 %, es kommt nichts; oder der Druck dauert sehr lange und bricht nach wenigen Zeilen ab.
    - Ursache: 500 ms nach dem Verbinden fragt phomymo Akku/Papier/Firmware/Seriennummer ab. Klickt man direkt „Print“ (verbindet automatisch), laufen Abfrage und Druck gleichzeitig. Abfrage-Bytes landen im Bilddatenstrom, und bei „GATT operation already in progress“ schaltet phomymo dauerhaft auf das langsame `writeValue` um. Vgl. Upstream-Issue #51.
    - Fix: alle Schreibzugriffe laufen nacheinander; während eines Drucks gibt es keine Statusabfragen; „busy“ wird kurz abgewartet statt auf den langsamen Modus zu wechseln. Cache-Versionen `?v=…l1` erzwingen das Neuladen.
+   - Am 05.12.2026 am Drucker bestätigt: druckt zuverlässig, auch direkt nach dem Verbinden.
+   - Upstream: Marcel hat Ursache und Fix am 05.12.2026 als Kommentar in Issue #51 gepostet (PR angeboten). Übernimmt Upstream den Fix, kann der Branch `lokal` beim nächsten Update entfallen (nur noch der nginx-Override bleibt).
 
 ## Update
 
