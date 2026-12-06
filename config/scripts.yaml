@@ -377,9 +377,11 @@ drucker_steckdose_schalten:
   alias: Drucker - Steckdose schalten (mit Drucksperre)
   description: Schaltet die Steckdose eines 3D-Druckers. Ausschalten wird verweigert,
     solange der Drucker druckt, pausiert, vorbereitet oder mehr als 'max_watt' zieht
-    (z. B. beim Aufheizen). Genutzt vom Fabrication-Dashboard.
+    (z. B. beim Aufheizen) oder ein AMS trocknet. Zubehör (AMS-Netzteile) schaltet
+    mit. Genutzt vom Fabrication-Dashboard und den Auto-Aus-Automationen.
   icon: mdi:power-plug
-  mode: single
+  mode: queued
+  max: 5
   fields:
     steckdose:
       name: Steckdose
@@ -407,6 +409,18 @@ drucker_steckdose_schalten:
           min: 10
           max: 500
           unit_of_measurement: W
+    trocknung:
+      name: Trocknungs-Sensoren (optional, sperren Ausschalten)
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    zubehoer:
+      name: Zubehör-Steckdosen (optional, z. B. AMS-Netzteile, schalten mit)
+      selector:
+        entity:
+          domain: switch
+          multiple: true
     aktion:
       name: Aktion
       default: umschalten
@@ -418,6 +432,9 @@ drucker_steckdose_schalten:
           - umschalten
   sequence:
   - variables:
+      zub: '{{ zubehoer if zubehoer is defined and zubehoer else [] }}'
+      trocknet: '{{ (trocknung if trocknung is defined and trocknung else []) | select(''is_state'',
+        ''on'') | list | count > 0 }}'
       soll: '{{ (aktion | default(''umschalten'')) if (aktion | default(''umschalten''))
         != ''umschalten'' else (''aus'' if is_state(steckdose, ''on'') else ''an'')
         }}'
@@ -430,6 +447,13 @@ drucker_steckdose_schalten:
     - condition: template
       value_template: '{{ soll == ''an'' }}'
     then:
+    - if:
+      - condition: template
+        value_template: '{{ zub | count > 0 }}'
+      then:
+      - action: switch.turn_on
+        target:
+          entity_id: '{{ zub }}'
     - action: switch.turn_on
       target:
         entity_id: '{{ steckdose }}'
@@ -442,6 +466,12 @@ drucker_steckdose_schalten:
       error: true
   - if:
     - condition: template
+      value_template: '{{ trocknet }}'
+    then:
+    - stop: 'Ausschalten gesperrt: ein AMS trocknet.'
+      error: true
+  - if:
+    - condition: template
       value_template: '{{ watt > grenze }}'
     then:
     - stop: 'Ausschalten gesperrt: Drucker zieht {{ watt | round(0) | int }} W (heizt
@@ -450,6 +480,13 @@ drucker_steckdose_schalten:
   - action: switch.turn_off
     target:
       entity_id: '{{ steckdose }}'
+  - if:
+    - condition: template
+      value_template: '{{ zub | count > 0 }}'
+    then:
+    - action: switch.turn_off
+      target:
+        entity_id: '{{ zub }}'
 turen_nacheinander_offnen:
   alias: Haustür und Wohnungstür nacheinander öffnen
   description: 'Willkommen-Karte, langer Druck auf Haustür: Haustür sofort, Wohnungstür

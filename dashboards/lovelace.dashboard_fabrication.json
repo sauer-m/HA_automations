@@ -14,6 +14,15 @@
           "sections": [
             {
               "type": "grid",
+              "column_span": 3,
+              "cards": [
+                {
+                  "type": "custom:drucker-power-card"
+                }
+              ]
+            },
+            {
+              "type": "grid",
               "cards": [
                 {
                   "type": "heading",
@@ -37,15 +46,43 @@
                   "content": "Werkstatt · Toolchanger mit 5 Köpfen"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "camera.tapo_c200c_prusa_xl_hd_stream",
+                  "type": "picture-elements",
+                  "camera_image": "camera.tapo_c200c_prusa_xl_hd_stream",
                   "camera_view": "live",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/prusa-xl"
-                  },
+                  "aspect_ratio": "14:9",
+                  "elements": [
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "camera.prusa_xl_vorschau",
+                          "state_not": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "type": "image",
+                          "camera_image": "camera.prusa_xl_vorschau",
+                          "tap_action": {
+                            "action": "navigate",
+                            "navigation_path": "/dashboard-fabrication/prusa-xl"
+                          },
+                          "style": {
+                            "left": "84%",
+                            "top": "76%",
+                            "width": "28%",
+                            "border-radius": "8px",
+                            "overflow": "hidden",
+                            "background": "rgba(0, 0, 0, 0.55)"
+                          }
+                        }
+                      ]
+                    }
+                  ],
                   "visibility": [
                     {
                       "condition": "state",
@@ -58,8 +95,7 @@
                   ],
                   "grid_options": {
                     "columns": "full"
-                  },
-                  "aspect_ratio": "14:9"
+                  }
                 },
                 {
                   "type": "picture",
@@ -132,31 +168,6 @@
                   "features_position": "inline"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "camera.prusa_xl_vorschau",
-                  "camera_view": "auto",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/prusa-xl"
-                  },
-                  "visibility": [
-                    {
-                      "condition": "state",
-                      "entity": "sensor.prusa_xl_fortschritt",
-                      "state_not": [
-                        "unavailable",
-                        "unknown"
-                      ]
-                    }
-                  ],
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 3
-                  }
-                },
-                {
                   "type": "custom:status-glow-card",
                   "entity": "sensor.prusa_xl",
                   "power": "switch.prusa_xl_keller",
@@ -184,7 +195,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -203,7 +215,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -253,15 +266,43 @@
                   "content": "Wohnung · mit AMS (4 Slots) und externer Spule"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "camera.a1mini_0309da442500462_kamera",
+                  "type": "picture-elements",
+                  "camera_image": "camera.a1mini_0309da442500462_kamera",
                   "camera_view": "live",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/a1-mini"
-                  },
+                  "aspect_ratio": "14:9",
+                  "elements": [
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "image.a1mini_0309da442500462_titelbild",
+                          "state_not": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "type": "image",
+                          "image_entity": "image.a1mini_0309da442500462_titelbild",
+                          "tap_action": {
+                            "action": "navigate",
+                            "navigation_path": "/dashboard-fabrication/a1-mini"
+                          },
+                          "style": {
+                            "left": "84%",
+                            "top": "76%",
+                            "width": "28%",
+                            "border-radius": "8px",
+                            "overflow": "hidden",
+                            "background": "rgba(0, 0, 0, 0.55)"
+                          }
+                        }
+                      ]
+                    }
+                  ],
                   "visibility": [
                     {
                       "condition": "state",
@@ -275,8 +316,7 @@
                   ],
                   "grid_options": {
                     "columns": "full"
-                  },
-                  "aspect_ratio": "14:9"
+                  }
                 },
                 {
                   "type": "picture",
@@ -352,31 +392,6 @@
                   "features_position": "inline"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "image.a1mini_0309da442500462_titelbild",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/a1-mini"
-                  },
-                  "visibility": [
-                    {
-                      "condition": "state",
-                      "entity": "sensor.a1mini_0309da442500462_druckstatus",
-                      "state": [
-                        "running",
-                        "pause",
-                        "prepare"
-                      ]
-                    }
-                  ],
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 3
-                  }
-                },
-                {
                   "type": "custom:status-glow-card",
                   "entity": "sensor.a1mini_0309da442500462_druckstatus",
                   "error": [
@@ -404,7 +419,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -423,7 +439,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -473,15 +490,43 @@
                   "content": "Wohnung (Büro) · 2× AMS 2 Pro, 2 externe Spulen, Düsenrack"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "camera.buro_h2c_31b8bp611801347_kamera",
+                  "type": "picture-elements",
+                  "camera_image": "camera.buro_h2c_31b8bp611801347_kamera",
                   "camera_view": "live",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/h2c"
-                  },
+                  "aspect_ratio": "14:9",
+                  "elements": [
+                    {
+                      "type": "conditional",
+                      "conditions": [
+                        {
+                          "condition": "state",
+                          "entity": "image.buro_h2c_31b8bp611801347_titelbild",
+                          "state_not": [
+                            "unavailable",
+                            "unknown"
+                          ]
+                        }
+                      ],
+                      "elements": [
+                        {
+                          "type": "image",
+                          "image_entity": "image.buro_h2c_31b8bp611801347_titelbild",
+                          "tap_action": {
+                            "action": "navigate",
+                            "navigation_path": "/dashboard-fabrication/h2c"
+                          },
+                          "style": {
+                            "left": "84%",
+                            "top": "76%",
+                            "width": "28%",
+                            "border-radius": "8px",
+                            "overflow": "hidden",
+                            "background": "rgba(0, 0, 0, 0.55)"
+                          }
+                        }
+                      ]
+                    }
+                  ],
                   "visibility": [
                     {
                       "condition": "state",
@@ -495,8 +540,7 @@
                   ],
                   "grid_options": {
                     "columns": "full"
-                  },
-                  "aspect_ratio": "14:9"
+                  }
                 },
                 {
                   "type": "picture",
@@ -572,31 +616,6 @@
                   "features_position": "inline"
                 },
                 {
-                  "type": "picture-entity",
-                  "entity": "image.buro_h2c_31b8bp611801347_titelbild",
-                  "show_name": false,
-                  "show_state": false,
-                  "tap_action": {
-                    "action": "navigate",
-                    "navigation_path": "/dashboard-fabrication/h2c"
-                  },
-                  "visibility": [
-                    {
-                      "condition": "state",
-                      "entity": "sensor.buro_h2c_31b8bp611801347_druckstatus",
-                      "state": [
-                        "running",
-                        "pause",
-                        "prepare"
-                      ]
-                    }
-                  ],
-                  "grid_options": {
-                    "columns": 6,
-                    "rows": 3
-                  }
-                },
-                {
                   "type": "custom:status-glow-card",
                   "entity": "sensor.buro_h2c_31b8bp611801347_druckstatus",
                   "error": [
@@ -624,7 +643,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -643,7 +663,8 @@
                     }
                   ],
                   "grid_options": {
-                    "columns": 6
+                    "columns": 6,
+                    "rows": 1
                   }
                 },
                 {
@@ -2543,6 +2564,124 @@
                   },
                   "grid_options": {
                     "columns": 3
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Trocknung",
+          "path": "trocknung",
+          "icon": "mdi:water-percent",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 3,
+              "cards": [
+                {
+                  "type": "custom:ams-trocknung-card"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Automatik",
+                  "icon": "mdi:robot"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.ams_auto_trocknung",
+                  "name": "Nachts trocknen (21–7 Uhr)",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.drucker_auto_aus",
+                  "name": "Drucker nach 30 min Leerlauf aus",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Einstellungen",
+                  "icon": "mdi:tune"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.ams_trocknung_schwelle",
+                  "name": "Trocknen ab (aus 5 % darunter)",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.ams_trocknung_dauer",
+                  "name": "Dauer (manueller Start)",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.ams_trocknung_temp",
+                  "name": "Temperatur AMS 2 Pro",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.ams_ht_trocknung_temp",
+                  "name": "Temperatur AMS HT",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
                   }
                 }
               ]

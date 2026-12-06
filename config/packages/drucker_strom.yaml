@@ -1,0 +1,339 @@
+# Drucker-Strom: Auto-Aus für H2C und A1 mini, Ausschalt-Sperre bei Druck/Trocknung,
+# nächtliche Auto-Trocknung der AMS am H2C nach Luftfeuchtigkeit (seit 06.12.2026).
+#
+# Fakten:
+# - AMS 2 Pro / AMS HT trocknen nur, solange der H2C an ist (kein Standalone-Trocknen).
+# - AMS 1 hat kein eigenes Netzteil, bekommt Strom vom H2C (6-Pin).
+# - Steckerleiste H2C (.227): Dose 1 H2C, 2 AMS 2 (switch.buro_ams_2_pro_01),
+#   3 AMS 3 (switch.buro_ams_2_pro_02), 4 AMS HT (switch.buro_ams_ht).
+# - AMS Heater und Elegoo H1 HT an der A1-Leiste sind manuelle Trockner; der A1 mini
+#   darf aus, auch wenn sie laufen.
+# Ein-/Ausschalten läuft immer über script.drucker_steckdose_schalten (Drucksperre).
+
+input_boolean:
+  drucker_auto_aus:
+    name: Drucker automatisch ausschalten
+    icon: mdi:power-sleep
+  ams_auto_trocknung:
+    name: AMS nachts automatisch trocknen
+    icon: mdi:weather-night
+
+input_number:
+  ams_trocknung_schwelle:
+    name: AMS Trocknen ab Luftfeuchte
+    min: 15
+    max: 45
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:water-percent
+    mode: slider
+  ams_trocknung_temp:
+    name: Trocknungstemperatur AMS 2 Pro
+    min: 45
+    max: 65
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+    mode: slider
+  ams_ht_trocknung_temp:
+    name: Trocknungstemperatur AMS HT
+    min: 45
+    max: 85
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-high
+    mode: slider
+  ams_trocknung_dauer:
+    name: Trocknungsdauer
+    min: 2
+    max: 12
+    step: 1
+    unit_of_measurement: h
+    icon: mdi:timer-outline
+    mode: slider
+
+template:
+  - binary_sensor:
+      # Hysterese: an ab Schwelle, aus erst 5 Punkte darunter; dazu 15 min Entprellung.
+      # Ist der H2C aus (Sensor unavailable), bleibt der letzte Zustand stehen.
+      - name: AMS 1 zu feucht
+        unique_id: ams_h2c_1_zu_feucht
+        device_class: moisture
+        delay_on: { minutes: 15 }
+        delay_off: { minutes: 15 }
+        state: >-
+          {% set h = states('sensor.buro_h2c_31b8bp611801347_ams_1_luftfeuchtigkeit') %}
+          {% set s = states('input_number.ams_trocknung_schwelle') | float(25) %}
+          {% if not is_number(h) %}{{ this.state == 'on' }}
+          {% elif h | float >= s %}true
+          {% elif h | float <= s - 5 %}false
+          {% else %}{{ this.state == 'on' }}{% endif %}
+      - name: AMS 2 zu feucht
+        unique_id: ams_h2c_2_zu_feucht
+        device_class: moisture
+        delay_on: { minutes: 15 }
+        delay_off: { minutes: 15 }
+        state: >-
+          {% set h = states('sensor.buro_h2c_31b8bp611801347_ams_2_luftfeuchtigkeit') %}
+          {% set s = states('input_number.ams_trocknung_schwelle') | float(25) %}
+          {% if not is_number(h) %}{{ this.state == 'on' }}
+          {% elif h | float >= s %}true
+          {% elif h | float <= s - 5 %}false
+          {% else %}{{ this.state == 'on' }}{% endif %}
+      - name: AMS 3 zu feucht
+        unique_id: ams_h2c_3_zu_feucht
+        device_class: moisture
+        delay_on: { minutes: 15 }
+        delay_off: { minutes: 15 }
+        state: >-
+          {% set h = states('sensor.h2c_31b8bp611801347_ams_3_luftfeuchtigkeit') %}
+          {% set s = states('input_number.ams_trocknung_schwelle') | float(25) %}
+          {% if not is_number(h) %}{{ this.state == 'on' }}
+          {% elif h | float >= s %}true
+          {% elif h | float <= s - 5 %}false
+          {% else %}{{ this.state == 'on' }}{% endif %}
+      - name: AMS HT zu feucht
+        unique_id: ams_h2c_ht_zu_feucht
+        device_class: moisture
+        delay_on: { minutes: 15 }
+        delay_off: { minutes: 15 }
+        state: >-
+          {% set h = states('sensor.h2c_31b8bp611801347_ams_128_luftfeuchtigkeit') %}
+          {% set s = states('input_number.ams_trocknung_schwelle') | float(25) %}
+          {% if not is_number(h) %}{{ this.state == 'on' }}
+          {% elif h | float >= s %}true
+          {% elif h | float <= s - 5 %}false
+          {% else %}{{ this.state == 'on' }}{% endif %}
+
+      - name: H2C AMS trocknet
+        unique_id: h2c_ams_trocknet
+        icon: mdi:fan-chevron-up
+        state: >-
+          {{ ['binary_sensor.buro_h2c_31b8bp611801347_ams_1_trocknen',
+              'binary_sensor.buro_h2c_31b8bp611801347_ams_2_trocknen',
+              'binary_sensor.h2c_31b8bp611801347_ams_3_trocknen',
+              'binary_sensor.h2c_31b8bp611801347_ams_128_trocknen']
+             | select('is_state', 'on') | list | count > 0 }}
+
+      # Darf aus: an, kein Druck, keine Trocknung, abgekühlt (wenig Leistung)
+      - name: H2C abschaltbereit
+        unique_id: h2c_abschaltbereit
+        icon: mdi:power-sleep
+        state: >-
+          {{ is_state('switch.buro_bambu_lab_h2c', 'on')
+             and states('sensor.buro_h2c_31b8bp611801347_druckstatus') in ['idle', 'finish', 'failed']
+             and is_state('binary_sensor.h2c_ams_trocknet', 'off')
+             and states('sensor.buro_bambu_lab_h2c_leistung') | float(999) < 60 }}
+      - name: A1 mini abschaltbereit
+        unique_id: a1_mini_abschaltbereit
+        icon: mdi:power-sleep
+        state: >-
+          {{ is_state('switch.buro_bambu_lab_a1_mini', 'on')
+             and states('sensor.a1mini_0309da442500462_druckstatus') in ['idle', 'finish', 'failed']
+             and states('sensor.buro_bambu_lab_a1_mini_leistung') | float(999) < 30 }}
+
+script:
+  ams_trocknung_starten:
+    alias: AMS - Trocknung starten
+    description: >-
+      Startet die Trocknung eines AMS am H2C. Schaltet den H2C (mit AMS-Netzteilen)
+      vorher ein, falls er aus ist. Temperatur und Dauer aus den Reglern der
+      Trocknungs-Seite, Dauer optional überschreibbar.
+    icon: mdi:fan-chevron-up
+    mode: queued
+    fields:
+      ams:
+        name: AMS
+        required: true
+        selector:
+          select:
+            options: ["1", "2", "3", "ht"]
+      dauer:
+        name: Dauer (h, optional)
+        selector:
+          number: { min: 1, max: 24, unit_of_measurement: h }
+    sequence:
+      - variables:
+          geraete:
+            "1": 2ebbe619fc9d99faabc4a92ec9901418
+            "2": 4e2fac0c77e18df692c686b8049f7870
+            "3": 08b9fb9a5e279714cefd629054e869de
+            "ht": 05b57156e30abe2eb589632272995a1b
+          temp: >-
+            {{ states('input_number.ams_ht_trocknung_temp' if ams == 'ht'
+                       else 'input_number.ams_trocknung_temp') | int(55) }}
+          stunden: >-
+            {{ (dauer if dauer is defined and dauer
+                else states('input_number.ams_trocknung_dauer')) | int(8) }}
+      - if:
+          - condition: state
+            entity_id: switch.buro_bambu_lab_h2c
+            state: "off"
+        then:
+          - action: script.drucker_steckdose_schalten
+            data:
+              steckdose: switch.buro_bambu_lab_h2c
+              status: sensor.buro_h2c_31b8bp611801347_druckstatus
+              zubehoer: [switch.buro_ams_2_pro_01, switch.buro_ams_2_pro_02, switch.buro_ams_ht]
+              aktion: an
+          - wait_template: >-
+              {{ states('sensor.buro_h2c_31b8bp611801347_druckstatus')
+                 not in ['unavailable', 'unknown', 'offline'] }}
+            timeout: "00:10:00"
+            continue_on_timeout: false
+          - delay: "00:02:00"
+      - action: bambu_lab.start_filament_drying
+        data:
+          device_id: "{{ geraete[ams | string] }}"
+          temp: "{{ temp }}"
+          duration: "{{ stunden }}"
+          rotate_tray: false
+
+  ams_trocknung_stoppen:
+    alias: AMS - Trocknung stoppen
+    icon: mdi:stop-circle-outline
+    mode: queued
+    fields:
+      ams:
+        name: AMS
+        required: true
+        selector:
+          select:
+            options: ["1", "2", "3", "ht"]
+    sequence:
+      - variables:
+          geraete:
+            "1": 2ebbe619fc9d99faabc4a92ec9901418
+            "2": 4e2fac0c77e18df692c686b8049f7870
+            "3": 08b9fb9a5e279714cefd629054e869de
+            "ht": 05b57156e30abe2eb589632272995a1b
+      - action: bambu_lab.stop_filament_drying
+        data:
+          device_id: "{{ geraete[ams | string] }}"
+
+automation:
+  - id: drucker_auto_aus_nach_leerlauf
+    alias: "Drucker: nach 30 min Leerlauf ausschalten (H2C, A1 mini)"
+    description: >-
+      Schaltet H2C (samt AMS-Netzteilen) bzw. A1 mini aus, wenn sie 30 min
+      abschaltbereit sind: kein Druck, keine AMS-Trocknung, unter 60 W bzw. 30 W.
+      Schalter: input_boolean.drucker_auto_aus. Prusa XL hat eine eigene Automation.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.h2c_abschaltbereit
+        to: "on"
+        for: { minutes: 30 }
+        id: h2c
+      - trigger: state
+        entity_id: binary_sensor.a1_mini_abschaltbereit
+        to: "on"
+        for: { minutes: 30 }
+        id: a1
+    conditions:
+      - condition: state
+        entity_id: input_boolean.drucker_auto_aus
+        state: "on"
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: h2c
+            sequence:
+              - action: script.drucker_steckdose_schalten
+                data:
+                  steckdose: switch.buro_bambu_lab_h2c
+                  status: sensor.buro_h2c_31b8bp611801347_druckstatus
+                  leistung: sensor.buro_bambu_lab_h2c_leistung
+                  max_watt: 60
+                  trocknung: [binary_sensor.h2c_ams_trocknet]
+                  zubehoer: [switch.buro_ams_2_pro_01, switch.buro_ams_2_pro_02, switch.buro_ams_ht]
+                  aktion: aus
+          - conditions:
+              - condition: trigger
+                id: a1
+            sequence:
+              - action: script.drucker_steckdose_schalten
+                data:
+                  steckdose: switch.buro_bambu_lab_a1_mini
+                  status: sensor.a1mini_0309da442500462_druckstatus
+                  leistung: sensor.buro_bambu_lab_a1_mini_leistung
+                  max_watt: 30
+                  aktion: aus
+
+  - id: ams_auto_trocknung_nachts
+    alias: "AMS: nachts automatisch trocknen (H2C)"
+    description: >-
+      Um 21:00 schaltet HA den H2C ein (falls aus), wartet 20 min auf stabile
+      Feuchtewerte und startet die Trocknung jedes AMS, das über der Schwelle liegt
+      (Hysterese 5 Punkte, 15 min entprellt). Steigt die Feuchte später in der Nacht,
+      startet die Trocknung ebenfalls. Nur 21-7 Uhr, nie während eines Drucks; die
+      Dauer wird so gekürzt, dass sie um 7 Uhr endet. Danach schaltet die
+      Auto-Aus-Automation den H2C ab.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time
+        at: "21:00:00"
+        id: check
+      - trigger: state
+        entity_id:
+          - binary_sensor.ams_1_zu_feucht
+          - binary_sensor.ams_2_zu_feucht
+          - binary_sensor.ams_3_zu_feucht
+          - binary_sensor.ams_ht_zu_feucht
+        to: "on"
+        id: feucht
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ams_auto_trocknung
+        state: "on"
+      - condition: time
+        after: "21:00:00"
+        before: "07:00:00"
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+            state: [prepare, slicing, running, pause]
+    actions:
+      - if:
+          - condition: state
+            entity_id: switch.buro_bambu_lab_h2c
+            state: "off"
+        then:
+          - action: script.drucker_steckdose_schalten
+            data:
+              steckdose: switch.buro_bambu_lab_h2c
+              status: sensor.buro_h2c_31b8bp611801347_druckstatus
+              zubehoer: [switch.buro_ams_2_pro_01, switch.buro_ams_2_pro_02, switch.buro_ams_ht]
+              aktion: an
+          - wait_template: >-
+              {{ states('sensor.buro_h2c_31b8bp611801347_druckstatus')
+                 not in ['unavailable', 'unknown', 'offline'] }}
+            timeout: "00:10:00"
+            continue_on_timeout: false
+          - delay: "00:20:00"
+      - variables:
+          bis7: >-
+            {% set ende = today_at('07:00') if now().hour < 7 else today_at('07:00') + timedelta(days=1) %}
+            {{ ((ende - now()).total_seconds() / 3600) | round(0, 'floor') | int }}
+          stunden: "{{ [states('input_number.ams_trocknung_dauer') | int(8), bis7] | min }}"
+          ams_liste:
+            - { key: "1", feucht: binary_sensor.ams_1_zu_feucht, trocknet: binary_sensor.buro_h2c_31b8bp611801347_ams_1_trocknen }
+            - { key: "2", feucht: binary_sensor.ams_2_zu_feucht, trocknet: binary_sensor.buro_h2c_31b8bp611801347_ams_2_trocknen }
+            - { key: "3", feucht: binary_sensor.ams_3_zu_feucht, trocknet: binary_sensor.h2c_31b8bp611801347_ams_3_trocknen }
+            - { key: "ht", feucht: binary_sensor.ams_ht_zu_feucht, trocknet: binary_sensor.h2c_31b8bp611801347_ams_128_trocknen }
+      - condition: template
+        value_template: "{{ stunden >= 2 }}"
+      - repeat:
+          for_each: "{{ ams_liste }}"
+          sequence:
+            - if:
+                - "{{ is_state(repeat.item.feucht, 'on') and not is_state(repeat.item.trocknet, 'on') }}"
+              then:
+                - action: script.ams_trocknung_starten
+                  data:
+                    ams: "{{ repeat.item.key }}"
+                    dauer: "{{ stunden }}"
+                - delay: "00:00:10"
