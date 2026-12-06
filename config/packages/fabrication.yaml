@@ -339,6 +339,11 @@ template:
           - sensor.buro_h2c_31b8bp611801347_ams_2_slot_2
           - sensor.buro_h2c_31b8bp611801347_ams_2_slot_3
           - sensor.buro_h2c_31b8bp611801347_ams_2_slot_4
+          - sensor.h2c_31b8bp611801347_ams_3_slot_1
+          - sensor.h2c_31b8bp611801347_ams_3_slot_2
+          - sensor.h2c_31b8bp611801347_ams_3_slot_3
+          - sensor.h2c_31b8bp611801347_ams_3_slot_4
+          - sensor.h2c_31b8bp611801347_ams_128_slot_1
           - sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule
           - sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule
         attribute: active
@@ -390,6 +395,11 @@ template:
               - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_2, AMS 2 Slot 2]
               - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_3, AMS 2 Slot 3]
               - [sensor.buro_h2c_31b8bp611801347_ams_2_slot_4, AMS 2 Slot 4]
+              - [sensor.h2c_31b8bp611801347_ams_3_slot_1, AMS 3 Slot 1]
+              - [sensor.h2c_31b8bp611801347_ams_3_slot_2, AMS 3 Slot 2]
+              - [sensor.h2c_31b8bp611801347_ams_3_slot_3, AMS 3 Slot 3]
+              - [sensor.h2c_31b8bp611801347_ams_3_slot_4, AMS 3 Slot 4]
+              - [sensor.h2c_31b8bp611801347_ams_128_slot_1, AMS HT Slot 1]
               - [sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule, Extern 1]
               - [sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule, Extern 2]
           art: "{{ trigger.id.split('|')[0] }}"

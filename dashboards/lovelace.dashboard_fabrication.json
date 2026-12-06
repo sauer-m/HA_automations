@@ -669,7 +669,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set sl = [['sensor.buro_h2c_31b8bp611801347_ams_1_slot_1', 'AMS 1 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_2', 'AMS 1 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_3', 'AMS 1 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_4', 'AMS 1 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_1', 'AMS 2 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_2', 'AMS 2 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_3', 'AMS 2 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_4', 'AMS 2 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule', 'Extern 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule', 'Extern 2']] %}**{{ sl | map(attribute='0') | select('is_state_attr', 'empty', false) | list | count }} von 10** Slots belegt (2 AMS + 2 extern)\n{% for g in ['AMS 1', 'AMS 2', 'Extern'] %}**{{ g }}:** {% for e in sl | selectattr('1', 'search', '^' ~ g) %}{% set a = states[e[0]].attributes if states[e[0]] is not none else {} %}{% set leer = a.get('empty', true) %}{{ '◯' if leer else \"<font color='\" ~ (a.get('color') or '#888888')[:7] ~ \"'>⬤</font>\" }}{{ '▶' if a.get('active') }} {% endfor %}{% set t = sl | selectattr('1', 'search', '^' ~ g) | map(attribute='0') | select('is_state_attr', 'empty', false) | map('states') | list %}{{ ' · ' ~ (t | join(', ')) if t }}\n{% endfor %}",
+                  "content": "{% set sl = [['sensor.buro_h2c_31b8bp611801347_ams_1_slot_1', 'AMS 1 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_2', 'AMS 1 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_3', 'AMS 1 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_4', 'AMS 1 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_1', 'AMS 2 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_2', 'AMS 2 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_3', 'AMS 2 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_4', 'AMS 2 Slot 4'], ['sensor.h2c_31b8bp611801347_ams_3_slot_1', 'AMS 3 Slot 1'], ['sensor.h2c_31b8bp611801347_ams_3_slot_2', 'AMS 3 Slot 2'], ['sensor.h2c_31b8bp611801347_ams_3_slot_3', 'AMS 3 Slot 3'], ['sensor.h2c_31b8bp611801347_ams_3_slot_4', 'AMS 3 Slot 4'], ['sensor.h2c_31b8bp611801347_ams_128_slot_1', 'AMS HT Slot 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule', 'Extern 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule', 'Extern 2']] %}**{{ sl | map(attribute='0') | select('is_state_attr', 'empty', false) | list | count }} von 15** Slots belegt (4 AMS + 2 extern)\n{% for g in ['AMS 1', 'AMS 2', 'AMS 3', 'AMS HT', 'Extern'] %}**{{ g }}:** {% for e in sl | selectattr('1', 'search', '^' ~ g ~ ' ') %}{% set a = states[e[0]].attributes if states[e[0]] is not none else {} %}{% set leer = a.get('empty', true) %}{{ '◯' if leer else \"<font color='\" ~ (a.get('color') or '#888888')[:7] ~ \"'>⬤</font>\" }}{{ '▶' if a.get('active') }} {% endfor %}{% set t = sl | selectattr('1', 'search', '^' ~ g ~ ' ') | map(attribute='0') | select('is_state_attr', 'empty', false) | map('states') | map('replace', 'Generic ', '') | unique | list %}{{ ' · ' ~ (t | join(', ')) if t }}\n{% endfor %}",
                   "grid_options": {
                     "columns": "full",
                     "rows": 3
@@ -2371,8 +2371,30 @@
                   }
                 },
                 {
+                  "type": "custom:ha-bambulab-ams-graphic-card",
+                  "ams": "08b9fb9a5e279714cefd629054e869de",
+                  "show_info_bar": true,
+                  "show_labels": true,
+                  "label_mode": "type",
+                  "subtitle": "AMS 3",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:ha-bambulab-ams-graphic-card",
+                  "ams": "05b57156e30abe2eb589632272995a1b",
+                  "show_info_bar": true,
+                  "show_labels": true,
+                  "label_mode": "type",
+                  "subtitle": "AMS HT",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
                   "type": "markdown",
-                  "content": "{% set fm = state_attr('sensor.filaman_spulen','spulen') or [] %}{% for e in [['sensor.buro_h2c_31b8bp611801347_ams_1_slot_1', 'AMS 1 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_2', 'AMS 1 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_3', 'AMS 1 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_4', 'AMS 1 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_1', 'AMS 2 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_2', 'AMS 2 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_3', 'AMS 2 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_4', 'AMS 2 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule', 'Extern 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule', 'Extern 2']] %}{% set n = e[1] %}{% set a = states[e[0]].attributes if states[e[0]] is not none else {} %}{% set leer = a.get('empty', true) %}{% set s = fm | selectattr('ort','eq','H2C - ' ~ n) | first | default(none) %}{{ '◯' if leer else \"<font color='\" ~ (a.get('color') or '#888888')[:7] ~ \"'>⬤</font>\" }} **{{ n }}**{{ ' ▶' if a.get('active') }}: {{ 'leer' if leer else states(e[0]) }}{% if s %} · FilaMan: {{ s.hersteller }} {{ s.name }}, {{ s.rest_g | int }} g{% elif not leer %} · *keine FilaMan-Spule zugeordnet*{% endif %}\n{% endfor %}"
+                  "content": "{% set fm = state_attr('sensor.filaman_spulen','spulen') or [] %}{% for e in [['sensor.buro_h2c_31b8bp611801347_ams_1_slot_1', 'AMS 1 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_2', 'AMS 1 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_3', 'AMS 1 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_1_slot_4', 'AMS 1 Slot 4'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_1', 'AMS 2 Slot 1'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_2', 'AMS 2 Slot 2'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_3', 'AMS 2 Slot 3'], ['sensor.buro_h2c_31b8bp611801347_ams_2_slot_4', 'AMS 2 Slot 4'], ['sensor.h2c_31b8bp611801347_ams_3_slot_1', 'AMS 3 Slot 1'], ['sensor.h2c_31b8bp611801347_ams_3_slot_2', 'AMS 3 Slot 2'], ['sensor.h2c_31b8bp611801347_ams_3_slot_3', 'AMS 3 Slot 3'], ['sensor.h2c_31b8bp611801347_ams_3_slot_4', 'AMS 3 Slot 4'], ['sensor.h2c_31b8bp611801347_ams_128_slot_1', 'AMS HT Slot 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule', 'Extern 1'], ['sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule', 'Extern 2']] %}{% set n = e[1] %}{% set a = states[e[0]].attributes if states[e[0]] is not none else {} %}{% set leer = a.get('empty', true) %}{% set s = fm | selectattr('ort','eq','H2C - ' ~ n) | first | default(none) %}{{ '◯' if leer else \"<font color='\" ~ (a.get('color') or '#888888')[:7] ~ \"'>⬤</font>\" }} **{{ n }}**{{ ' ▶' if a.get('active') }}: {{ 'leer' if leer else states(e[0]) }}{% if s %} · FilaMan: {{ s.hersteller }} {{ s.name }}, {{ s.rest_g | int }} g{% elif not leer %} · *keine FilaMan-Spule zugeordnet*{% endif %}\n{% endfor %}"
                 },
                 {
                   "type": "tile",
@@ -2402,6 +2424,38 @@
                   "type": "tile",
                   "entity": "sensor.buro_h2c_31b8bp611801347_ams_2_temperatur",
                   "name": "AMS 2 Temp.",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.h2c_31b8bp611801347_ams_3_luftfeuchtigkeit",
+                  "name": "AMS 3 Feuchte",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.h2c_31b8bp611801347_ams_3_temperatur",
+                  "name": "AMS 3 Temp.",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.h2c_31b8bp611801347_ams_128_luftfeuchtigkeit",
+                  "name": "AMS HT Feuchte",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.h2c_31b8bp611801347_ams_128_temperatur",
+                  "name": "AMS HT Temp.",
                   "grid_options": {
                     "columns": 6
                   }
