@@ -1,19 +1,49 @@
 // energie-dashboard-card: Energie-Übersicht nach Mockup v1 (17.11.2026), Live-Daten aus HA
+// 06.12.2026: alle 24 Messstellen, Live-Torte, Grundlast je Gerät, Info-Buttons
 const PRICE = 'input_number.energy_costs_electricity';
-const CATS = ['3D-Druck', 'Spülen', 'Waschen & Trocknen', 'Kaffee', 'Licht'];
+const CATS = ['3D-Druck', 'Haushalt', 'Kühlen', 'Licht', 'Medien & Büro', 'Server'];
+const LIGHT = 3, SERVER = 5;
 const S = (x) => 'sensor.' + x;
+// [Name, Raum, Kategorie, Sensor-Schlüssel (sensor.<k>_energie / _leistung), Miele-Zyklus]
 const DEV = [
   ['Prusa XL', 'Werkstatt', 0, 'prusa_xl_keller'],
+  ['Werkstatt-Peripherie', 'Werkstatt', 0, 'werkstatt_peripherie'],
+  ['Bambu Lab H2C', 'Büro', 0, 'buro_bambu_lab_h2c'],
+  ['AMS 2 Pro 01', 'Büro', 0, 'buro_ams_2_pro_01'],
+  ['AMS 2 Pro 02', 'Büro', 0, 'buro_ams_2_pro_02'],
+  ['AMS HT', 'Büro', 0, 'buro_ams_ht'],
+  ['Bambu Lab A1 mini', 'Büro', 0, 'buro_bambu_lab_a1_mini'],
+  ['AMS Heater', 'Büro', 0, 'buro_ams_heater'],
+  ['Elegoo H1 HT', 'Büro', 0, 'buro_elegoo_h1_ht'],
   ['Spülmaschine', 'Küche', 1, 'spuhlmaschine', 'kuche_spulmaschine'],
-  ['Waschmaschine', 'HWR', 2, 'waschmaschine', 'hwr_waschmaschine'],
-  ['Trockner', 'HWR', 2, 'trockner', 'hwr_trockner'],
-  ['Kaffeemaschine', 'Küche', 3, 'kaffeemaschine'],
-  ['Esszimmerlicht', 'Esszimmer', 4, 'schalter_wohnzimmerlicht'],
-  ['Wohnzimmerlicht', 'Wohnzimmer', 4, 'schalter_esszimmerlicht'],
-  ['Badezimmerlicht', 'Bad', 4, 'badezimmer_schaltausgang_badezimmerlicht'],
-  ['Flurlicht', 'Flur', 4, 'schalter_flurlicht'],
+  ['Waschmaschine', 'HWR', 1, 'waschmaschine', 'hwr_waschmaschine'],
+  ['Trockner', 'HWR', 1, 'trockner', 'hwr_trockner'],
+  ['Kaffeemaschine', 'Küche', 1, 'kaffeemaschine'],
+  ['Kühlschrank', 'Küche', 2, 'kuche_schaltausgang_kuhlschrank'],
+  ['Gefrierschrank', 'HWR', 2, 'hwr_schaltausgang_gefrierschrank'],
+  ['MealPrep-Kühlschrank', 'HWR', 2, 'hwr_schaltausgang_mealprep_kuhlschrank'],
+  ['Esszimmerlicht', 'Esszimmer', 3, 'schalter_wohnzimmerlicht'],
+  ['Wohnzimmerlicht', 'Wohnzimmer', 3, 'schalter_esszimmerlicht'],
+  ['Badezimmerlicht', 'Bad', 3, 'badezimmer_schaltausgang_badezimmerlicht'],
+  ['Flurlicht', 'Flur', 3, 'schalter_flurlicht'],
+  ['Beamer', 'Wohnzimmer', 4, 'wohnzimmer_schaltausgang_beamer_wohnzimmer'],
+  ['Steckerleiste WZ', 'Wohnzimmer', 4, 'wohnzimmer_schaltausgang_steckerleiste_wohnzimmer'],
+  ['Büro-Dock', 'Büro', 4, 'buro_schaltausgang_steckerleiste_dock_buro'],
+  ['Server (250 W geschätzt)', 'Server', 5, 'server'],
 ].map(([name, area, cat, k, cyc]) => ({ name, area, cat, e: S(k + '_energie'), p: S(k + '_leistung'), cyc }));
-const AREAS = [['Werkstatt', [0]], ['Küche', [1, 4]], ['HWR', [2, 3]], ['Licht', [5, 6, 7, 8], '4 Leuchten']];
+// Sankey-Gruppe: Lichter zusammengefasst, sonst Raum
+const GRP = (d) => (d.cat === LIGHT ? 'Licht' : d.area);
+const INFO = {
+  jetzt: 'Summe der aktuellen Leistung aller Messstellen: Shelly-Steckdosen, Lichtschalter, Drucker-Steckerleisten und die Server-Schätzung (250 W). Herd, Ofen und alles ohne Shelly fehlen. Klick öffnet den Verlauf.',
+  per: 'Kosten der erfassten Geräte im gewählten Zeitraum, gerechnet mit dem Strompreis oben. Ohne Hauszähler liegt die echte Stromrechnung höher.',
+  fc: 'Hochrechnung: bisherige Kosten geteilt durch die vergangene Zeit, auf den ganzen Monat (bzw. das Jahr) gestreckt. Der Balken zeigt, wie viel davon schon verbraucht ist.',
+  base: 'Was immer läuft: je Gerät der niedrige Stundenmittelwert der letzten 7 Tage (10-%-Wert, damit Einrichtungs-Lücken nicht zählen), addiert. Typisch: Kühlgeräte, Server, Standby von Druckern und Docks. Euro-Wert = ein Jahr Dauerbetrieb.',
+  live: 'Wie sich die Leistung gerade auf die Geräte verteilt, alle 5 Sekunden neu. Kleine Verbraucher stehen gesammelt unter „weitere“. Klick auf die Karte wechselt zwischen Torte und Liste.',
+  sankey: 'Stromfluss dieses Monats: links die erfasste Summe, Mitte nach Raum, rechts nach Gerät. Die Breite eines Bands entspricht den kWh. Die Steckerleiste Werkstatt zählt ohne Prusa, weil der einen eigenen Zähler hat.',
+  rank: 'Geräte nach Verbrauch im laufenden Monat: die fünf größten plus Rest. Klick wechselt zwischen Diagramm und Liste.',
+  ins: 'Automatisch aus deinen Daten: größter Verbraucher, Kosten pro Waschgang (WashData), Grundlast und was noch nicht gemessen wird.',
+  days: 'Tageskosten nach Kategorie. Die meisten neuen Geräte messen erst seit 05.12., der Server seit 06.12.; frühere Tage wirken deshalb niedriger.',
+};
 const PRUSA_ST = { printing: 'druckt', paused: 'pausiert', finished: 'fertig', idle: 'bereit', ready: 'bereit', busy: 'beschäftigt', attention: 'Achtung', error: 'Fehler', stopped: 'gestoppt' };
 const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -21,7 +51,7 @@ const fmt = (v, d = 2) => (isFinite(v) ? v : 0).toLocaleString('de-DE', { minimu
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 class EnergieDashboardCard extends HTMLElement {
-  setConfig(c) { this._c = c || {}; this._per = 'tag'; this._rv = 'donut'; }
+  setConfig(c) { this._c = c || {}; this._per = 'tag'; this._rv = 'donut'; this._lv = 'donut'; this._tip = null; }
   getCardSize() { return 20; }
   getGridOptions() { return { columns: 'full' }; }
   connectedCallback() {
@@ -53,7 +83,7 @@ class EnergieDashboardCard extends HTMLElement {
       const [day, mon, hr] = await Promise.all([
         this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: d0.toISOString(), period: 'day', statistic_ids: ids, types: ['change'] }),
         this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: m0.toISOString(), period: 'month', statistic_ids: ids, types: ['change'] }),
-        this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - 7 * 864e5).toISOString(), period: 'hour', statistic_ids: [S('energie_leistung_erfasst')], types: ['mean'] }),
+        this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - 7 * 864e5).toISOString(), period: 'hour', statistic_ids: DEV.map((d) => d.p), types: ['mean'] }),
       ]);
       const days = [], months = [];
       for (let i = 0; i < 8; i++) days.push(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i));
@@ -66,8 +96,11 @@ class EnergieDashboardCard extends HTMLElement {
       this._months = months;
       this._dayK = pick(day, days, (a, b) => a.toDateString() === b.toDateString());
       this._monK = pick(mon, months, (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth());
-      const means = (hr[S('energie_leistung_erfasst')] || []).map((r) => r.mean).filter((v) => isFinite(v));
-      this._base = means.length >= 6 ? Math.min(...means) : null;
+      // Grundlast je Gerät: 10-%-Wert der Stundenmittel (null = noch keine Statistik)
+      this._baseDev = DEV.map((d) => {
+        const m = (hr[d.p] || []).map((r) => r.mean).filter((v) => isFinite(v)).sort((a, b) => a - b);
+        return m.length >= 3 ? Math.max(0, m[Math.floor(m.length * 0.1)]) : null;
+      });
       this._err = null;
     } catch (e) { this._err = String((e && e.message) || e); }
     this._last = 0; if (this._hass) this.hass = this._hass;
@@ -78,7 +111,7 @@ class EnergieDashboardCard extends HTMLElement {
     if (!h || !this.shadowRoot) return;
     const P = this._n(PRICE) || 0;
     const dark = h.themes && h.themes.darkMode;
-    const col = dark ? ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181'] : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+    const col = dark ? ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#8f7ee8'] : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#7b68d9'];
     const ok = !!this._dayK;
     const mi = 11; // aktueller Monat im Monats-Array
     const monDev = ok ? DEV.map((d, i) => this._monK[i][mi]) : DEV.map(() => 0);
@@ -90,9 +123,14 @@ class EnergieDashboardCard extends HTMLElement {
     const ytd = ok ? this._months.reduce((a, t, j) => a + (t.getFullYear() === now.getFullYear() ? this._monK.reduce((s, r) => s + r[j], 0) : 0), 0) : 0;
 
     // Live
-    const live = DEV.map((d) => ({ ...d, w: this._n(d.p) })).filter((d) => d.w >= 5).sort((a, b) => b.w - a.w);
-    const liveW = this._n(S('energie_leistung_erfasst')) || live.reduce((a, d) => a + d.w, 0);
-    const stateTxt = (d) => d.cat === 4 ? 'an' : d.name === 'Prusa XL' ? (PRUSA_ST[this._st(S('prusa_xl'))] || 'läuft') : 'läuft';
+    const all = DEV.map((d) => ({ ...d, w: this._n(d.p) })).filter((d) => d.w >= 0.5).sort((a, b) => b.w - a.w);
+    const live = all.filter((d) => d.w >= 5);
+    const allW = all.reduce((a, d) => a + d.w, 0);
+    const liveW = this._n(S('energie_leistung_erfasst')) || allW;
+    const stateTxt = (d) => d.cat === LIGHT ? 'an' : d.cat === SERVER ? 'Schätzwert' : d.name === 'Prusa XL' ? (PRUSA_ST[this._st(S('prusa_xl'))] || 'läuft') : d.w >= 5 ? 'läuft' : 'Standby';
+    const liveRows = all.slice(0, 7).map((d) => ({ n: d.name, k: d.w, c: col[d.cat] }));
+    const liveRest = all.slice(7);
+    if (liveRest.length) liveRows.push({ n: `${liveRest.length} weitere`, k: liveRest.reduce((a, d) => a + d.w, 0), c: 'var(--muted)' });
 
     // KPI je Zeitraum
     const todayK = this._n(S('energie_erfasst_heute')), monK = this._n(S('energie_erfasst_monat'));
@@ -112,7 +150,10 @@ class EnergieDashboardCard extends HTMLElement {
     const fcDone = isY ? ytd * P : this._n(S('stromkosten_monat'));
     const fcL = isY ? `Prognose ${now.getFullYear()}` : `Prognose ${MON[now.getMonth()]}`;
     const fcD = isY ? `${fmt(ytd * P)} € bis heute · nur erfasste Geräte` : `${fmt(fcDone)} € bis heute · ${MON[(now.getMonth() + 11) % 12]}: ${fmt(prevTot * P)} €`;
-    const base = this._base;
+    // Grundlast: Summe je Gerät; Server ohne Statistik zählt mit seinem festen Wert
+    const bd = this._baseDev ? DEV.map((d, i) => ({ n: d.name, w: this._baseDev[i] != null ? this._baseDev[i] : d.cat === SERVER ? this._n(d.p) : 0 })) : null;
+    const base = bd ? bd.reduce((a, x) => a + x.w, 0) : null;
+    const baseTop = bd ? bd.filter((x) => x.w >= 1).sort((a, b) => b.w - a.w).slice(0, 3).map((x) => `${esc(x.n.replace(/ \(.*\)/, ''))} ${Math.round(x.w)} W`).join(', ') : '';
 
     // Ranking
     const rank = DEV.map((d, i) => ({ n: d.name, k: monDev[i], c: col[d.cat] })).sort((a, b) => b.k - a.k);
@@ -127,9 +168,11 @@ class EnergieDashboardCard extends HTMLElement {
     const ins = [
       ['var(--s1)', 'M4 20V10M10 20V4M16 20v-7M22 20H2', monTot > 0 ? `${esc(top.n)} = ${Math.round(top.k / monTot * 100)} % deiner erfassten Kosten` : 'Noch keine Werte in diesem Monat', `${fmt(top.k * P)} € im ${MON[now.getMonth()]}, ${fmt(top.k, 1)} kWh.`],
       ['var(--s3)', 'M4 4h16v16H4zM12 7a6 6 0 1 0 0 12a6 6 0 1 0 0-12', 'Kosten pro Durchlauf', `Letzter Zyklus laut Miele: ${cyc}.`],
-      ['var(--serious)', 'M12 3v10M12 17v.5M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20', base != null ? `Grundlast ca. ${Math.round(base)} W` : 'Grundlast wird noch ermittelt', base != null ? `Das sind rund ${fmt(base * 8.76 * P, 0)} € im Jahr. Der Prusa XL schaltet sich 30 min nach Druckende ab.` : 'Braucht ein paar Stunden Messwerte.'],
-      ['var(--muted)', 'M3 12h4l3-8 4 16 3-8h4', 'Rund drei Viertel des Hauses fehlen', 'Ohne Hauszähler bleiben Kühlschrank, Herd und Server unsichtbar.'],
+      ['var(--serious)', 'M12 3v10M12 17v.5M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20', base != null ? `Grundlast ca. ${Math.round(base)} W` : 'Grundlast wird noch ermittelt', base != null ? `Rund ${fmt(base * 8.76 * P, 0)} € im Jahr. Größte Dauerlast: ${baseTop}.` : 'Braucht ein paar Stunden Messwerte.'],
+      ['var(--muted)', 'M3 12h4l3-8 4 16 3-8h4', 'Noch nicht gemessen', 'Herd, Ofen, Heißluftfritteuse und Medien Schlafzimmer fehlen; der Server ist nur geschätzt. Ein Hauszähler würde die Lücke schließen.'],
     ];
+
+    const ib = (k) => `<span class="info${this._tip === k ? ' open' : ''}" data-tip="${k}" tabindex="0" role="button" aria-label="Erklärung">i<span class="tip" role="tooltip">${esc(INFO[k])}</span></span>`;
 
     this.shadowRoot.innerHTML = `<style>${this._css(col, dark)}</style>
 <div class="wrap">
@@ -143,28 +186,29 @@ class EnergieDashboardCard extends HTMLElement {
     <span class="muted sm">${this._err ? 'Statistik nicht geladen: ' + esc(this._err) : 'Werte nur für erfasste Geräte, bis der Hauszähler da ist'}</span>
   </div>
   <div class="grid">
-    <div class="card c3 kpi" data-mi="${S('energie_leistung_erfasst')}"><div class="eb">Jetzt</div><div class="v">${Math.round(liveW)}<small>W</small></div><div class="d">${live.length} ${live.length === 1 ? 'Gerät läuft' : 'Geräte laufen'} · ca. <b>${fmt(liveW / 1000 * P)} €</b>/h</div></div>
-    <div class="card c3 kpi"><div class="eb">${per[0]}</div><div class="v">${fmt(per[1])}<small>€</small></div><div class="d">${per[2]}</div></div>
-    <div class="card c3 kpi" data-mi="${S('stromkosten_prognose_monat')}"><div class="eb">${fcL}</div><div class="v">${fmt(fcV)}<small>€</small></div>
+    <div class="card c3 kpi" data-mi="${S('energie_leistung_erfasst')}"><div class="eb">Jetzt${ib('jetzt')}</div><div class="v">${Math.round(liveW)}<small>W</small></div><div class="d">${live.length} ${live.length === 1 ? 'Gerät' : 'Geräte'} über 5 W · ca. <b>${fmt(liveW / 1000 * P)} €</b>/h</div></div>
+    <div class="card c3 kpi"><div class="eb">${per[0]}${ib('per')}</div><div class="v">${fmt(per[1])}<small>€</small></div><div class="d">${per[2]}</div></div>
+    <div class="card c3 kpi" data-mi="${S('stromkosten_prognose_monat')}"><div class="eb">${fcL}${ib('fc')}</div><div class="v">${fmt(fcV)}<small>€</small></div>
       <div class="fc"><em></em><span style="width:${fcV > 0 ? Math.min(100, fcDone / fcV * 100).toFixed(0) : 0}%"></span></div><div class="d">${fcD}</div></div>
-    <div class="card c3 kpi" data-mi="${S('energie_leistung_erfasst')}"><div class="eb">Grundlast (Standby)</div><div class="v">${base != null ? Math.round(base) : '–'}<small>W</small></div><div class="d">${base != null ? `Minimum der letzten 7 Tage · ≈ <b>${fmt(base * 8.76 * P, 0)} €</b> pro Jahr` : 'wird aus Stundenwerten ermittelt'}</div></div>
+    <div class="card c3 kpi"><div class="eb">Grundlast (Dauerlast)${ib('base')}</div><div class="v">${base != null ? Math.round(base) : '–'}<small>W</small></div><div class="d">${base != null ? `Summe je Gerät, 7 Tage · ≈ <b>${fmt(base * 8.76 * P, 0)} €</b> pro Jahr` : 'wird aus Stundenwerten ermittelt'}</div></div>
 
-    <div class="card c5"><div class="ch"><div class="h2">Läuft gerade</div><span class="sub">blendet sich unter 5 W aus</span></div>
-      <div class="stack">${live.map((d) => `<div style="width:${(d.w / Math.max(1, live.reduce((a, x) => a + x.w, 0)) * 100).toFixed(1)}%;background:${col[d.cat]}" title="${esc(d.name)}: ${Math.round(d.w)} W"></div>`).join('')}</div>
-      <div class="running">${live.length ? live.map((d) => `<div class="run" data-mi="${d.p}"><span class="sw" style="background:${col[d.cat]}"></span><div><b>${esc(d.name)}</b> <span class="muted sm">· ${esc(d.area)} · ${stateTxt(d)}</span></div><span class="w">${Math.round(d.w)} W</span></div>`).join('') : '<div class="muted">Gerade läuft nichts.</div>'}</div></div>
+    <div class="card c5 tgl" id="livecard" title="Klicken zum Umschalten"><div class="ch"><div class="h2">Jetzt im Haus${ib('live')}</div><span class="sub">${all.length} Geräte aktiv · <span class="sw2">${this._lv === 'list' ? '◔ Torte' : '☰ Liste'}</span></span></div>
+      ${this._lv === 'list'
+        ? `<div class="running">${all.length ? all.map((d) => `<div class="run" data-mi="${d.p}"><span class="sw" style="background:${col[d.cat]}"></span><div><b>${esc(d.name)}</b> <span class="muted sm">· ${esc(d.area)} · ${stateTxt(d)}</span></div><span class="w">${d.w < 10 ? fmt(d.w, 1) : Math.round(d.w)} W</span></div>`).join('') : '<div class="muted">Gerade läuft nichts.</div>'}</div>`
+        : this._donut(liveRows, allW, { c1: `${Math.round(allW)} W`, c2: `${fmt(allW / 1000 * P)} €/h`, k: (x) => `${x.k < 10 ? fmt(x.k, 1) : Math.round(x.k)} W`, t: (x) => `${x.n}: ${Math.round(x.k)} W`, empty: 'Gerade läuft nichts.' })}</div>
 
-    <div class="card c7"><div class="ch"><div class="h2">Wohin der Strom geht</div><span class="sub">${MON[now.getMonth()]} bis heute · ${fmt(monTot, 1)} kWh erfasst</span></div>
+    <div class="card c7"><div class="ch"><div class="h2">Wohin der Strom geht${ib('sankey')}</div><span class="sub">${MON[now.getMonth()]} bis heute · ${fmt(monTot, 1)} kWh erfasst</span></div>
       ${this._sankey(monDev, col, P)}</div>
 
-    <div class="card c7 tgl" id="rankcard" title="Klicken zum Umschalten"><div class="ch"><div class="h2">Größte Verbraucher</div><span class="sub">${MON[now.getMonth()]} · ${this._rv === 'list' ? 'kWh · Euro' : 'Anteil'} <span class="sw2">${this._rv === 'list' ? '◔ Diagramm' : '☰ Liste'}</span></span></div>
+    <div class="card c7 tgl" id="rankcard" title="Klicken zum Umschalten"><div class="ch"><div class="h2">Größte Verbraucher${ib('rank')}</div><span class="sub">${MON[now.getMonth()]} · ${this._rv === 'list' ? 'kWh · Euro' : 'Anteil'} <span class="sw2">${this._rv === 'list' ? '◔ Diagramm' : '☰ Liste'}</span></span></div>
       ${this._rv === 'list'
         ? `<div class="rank">${rows.map((r) => `<div class="rk"><span>${esc(r.n)}</span><div class="track"><div class="fill" style="width:${(r.k / maxK * 100).toFixed(1)}%;background:${r.c}"></div></div><span class="r">${fmt(r.k, 1)} kWh</span><span class="r e">${fmt(r.k * P)} €</span></div>`).join('')}</div>`
-        : this._donut(rows, monTot, P)}</div>
+        : this._donut(rows, monTot, { c1: `${fmt(monTot * P)} €`, c2: `${fmt(monTot, 1)} kWh`, k: (x) => `${fmt(x.k, 1)} kWh`, t: (x) => `${x.n}: ${fmt(x.k, 1)} kWh · ${fmt(x.k * P)} €`, empty: 'Noch keine Werte in diesem Monat.' })}</div>
 
-    <div class="card c5"><div class="ch"><div class="h2">Hinweise</div><span class="sub">aus deinen Daten abgeleitet</span></div>
+    <div class="card c5"><div class="ch"><div class="h2">Hinweise${ib('ins')}</div><span class="sub">aus deinen Daten abgeleitet</span></div>
       <div class="ins">${ins.map(([c, p, t, x]) => `<div class="insight"><div class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg></div><div><b>${t}</b><p>${x}</p></div></div>`).join('')}</div></div>
 
-    <div class="card c12"><div class="ch"><div class="h2">Letzte 8 Tage</div><span class="sub">Kosten pro Tag, gestapelt nach Kategorie</span></div>
+    <div class="card c12"><div class="ch"><div class="h2">Letzte 8 Tage${ib('days')}</div><span class="sub">Kosten pro Tag, gestapelt nach Kategorie</span></div>
       <div class="legend">${CATS.map((c, i) => `<span><i style="background:${col[i]}"></i>${c}</span>`).join('')}</div>
       ${ok ? this._days8(col, P) : '<div class="muted">Lade Statistik …</div>'}</div>
   </div>
@@ -172,15 +216,23 @@ class EnergieDashboardCard extends HTMLElement {
     this.shadowRoot.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { this._per = b.dataset.p; this._render(); }));
     const rc = this.shadowRoot.getElementById('rankcard');
     if (rc) rc.addEventListener('click', () => { this._rv = this._rv === 'list' ? 'donut' : 'list'; this._render(); });
-    this.shadowRoot.querySelectorAll('[data-mi]').forEach((el) => el.addEventListener('click', () => {
+    const lc = this.shadowRoot.getElementById('livecard');
+    if (lc) lc.addEventListener('click', () => { this._lv = this._lv === 'list' ? 'donut' : 'list'; this._render(); });
+    this.shadowRoot.querySelectorAll('.info').forEach((el) => {
+      const tg = (e) => { e.stopPropagation(); this._tip = this._tip === el.dataset.tip ? null : el.dataset.tip; this._render(); };
+      el.addEventListener('click', tg);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tg(e); } });
+    });
+    this.shadowRoot.querySelectorAll('[data-mi]').forEach((el) => el.addEventListener('click', (e) => {
+      e.stopPropagation();
       const ev = new Event('hass-more-info', { bubbles: true, composed: true });
       ev.detail = { entityId: el.dataset.mi };
       this.dispatchEvent(ev);
     }));
   }
 
-  _donut(rows, tot, P) {
-    if (!(tot > 0)) return '<div class="muted">Noch keine Werte in diesem Monat.</div>';
+  _donut(rows, tot, o) {
+    if (!(tot > 0)) return `<div class="muted">${o.empty}</div>`;
     const R = 80, r = 54, cx = 100, cy = 100, gapA = rows.length > 1 ? 0.025 : 0;
     let a = -Math.PI / 2, segs = '';
     const pt = (rad, ang) => `${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`;
@@ -190,36 +242,48 @@ class EnergieDashboardCard extends HTMLElement {
       const a0 = a + gapA / 2, a1 = a + sw - gapA / 2, big = a1 - a0 > Math.PI ? 1 : 0;
       segs += sw >= Math.PI * 2 - 1e-6
         ? `<circle cx="${cx}" cy="${cy}" r="${(R + r) / 2}" fill="none" stroke="${x.c}" stroke-width="${R - r}"><title>${esc(x.n)}</title></circle>`
-        : `<path d="M${pt(R, a0)} A${R},${R} 0 ${big} 1 ${pt(R, a1)} L${pt(r, a1)} A${r},${r} 0 ${big} 0 ${pt(r, a0)} Z" fill="${x.c}"><title>${esc(x.n)}: ${fmt(x.k, 1)} kWh · ${fmt(x.k * P)} €</title></path>`;
+        : `<path d="M${pt(R, a0)} A${R},${R} 0 ${big} 1 ${pt(R, a1)} L${pt(r, a1)} A${r},${r} 0 ${big} 0 ${pt(r, a0)} Z" fill="${x.c}"><title>${esc(o.t(x))}</title></path>`;
       a += sw;
     });
     return `<div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="Anteile der Verbraucher">${segs}
-      <text x="100" y="96" text-anchor="middle" class="dv">${fmt(tot * P)} €</text><text x="100" y="118" text-anchor="middle" class="lbl">${fmt(tot, 1)} kWh</text></svg>
-      <div class="dl">${rows.map((x) => `<div><i style="background:${x.c}"></i><span>${esc(x.n)}</span><span class="k">${fmt(x.k, 1)} kWh</span><b>${Math.round(x.k / tot * 100)} %</b></div>`).join('')}</div></div>`;
+      <text x="100" y="96" text-anchor="middle" class="dv">${o.c1}</text><text x="100" y="118" text-anchor="middle" class="lbl">${o.c2}</text></svg>
+      <div class="dl">${rows.map((x) => `<div><i style="background:${x.c}"></i><span>${esc(x.n)}</span><span class="k">${o.k(x)}</span><b>${Math.round(x.k / tot * 100)} %</b></div>`).join('')}</div></div>`;
   }
 
   _sankey(monDev, col, P) {
     const tot = monDev.reduce((a, b) => a + b, 0);
     if (!(tot > 0)) return '<div class="muted">Noch keine Werte in diesem Monat.</div>';
-    const H = 250, top0 = 24, gap = 10, nw = 10, x0 = 110, x1 = 310, x2 = 500;
+    // Gruppen dynamisch: nach kWh sortiert, je Gruppe max. 3 Geräte + „n weitere“, Licht zusammengefasst
+    const grp = {};
+    DEV.forEach((d, i) => { if (monDev[i] > 0) (grp[GRP(d)] = grp[GRP(d)] || []).push(i); });
+    const AREAS = Object.entries(grp).map(([an, idx]) => {
+      idx.sort((a, b) => monDev[b] - monDev[a]);
+      const v = idx.reduce((a, i) => a + monDev[i], 0);
+      let items = idx.map((i) => ({ name: DEV[i].name, v: monDev[i], c: col[DEV[i].cat] }));
+      if (an === 'Licht') items = [{ name: `${idx.length} Leuchten`, v, c: col[LIGHT] }];
+      else if (items.length > 4) items = [...items.slice(0, 3), { name: `${items.length - 3} weitere`, v: items.slice(3).reduce((a, x) => a + x.v, 0), c: 'var(--muted)' }];
+      return { an, v, c: col[DEV[idx[0]].cat], items };
+    }).sort((a, b) => b.v - a.v);
+    const nItems = AREAS.reduce((a, g) => a + g.items.length, 0);
+    const H = Math.max(250, nItems * 20), top0 = 24, gap = 10, nw = 10, x0 = 90, x1 = 260, x2 = 420;
     const k = (H - gap * (AREAS.length - 1)) / tot;
     let o = `<text x="0" y="12" class="lbl">Erfasst</text><text x="${x1}" y="12" class="lbl">Raum</text><text x="${x2}" y="12" class="lbl">Gerät</text>`;
     o += `<rect x="${x0}" y="${top0}" width="${nw}" height="${H}" rx="3" fill="var(--ink2)"/><text x="${x0 - 8}" y="${top0 + 14}" text-anchor="end" class="ls">Haus</text><text x="${x0 - 8}" y="${top0 + 34}" text-anchor="end" class="lbl">${fmt(tot, 1)} kWh</text>`;
     const band = (xa, ya, xb, yb, h) => `M${xa},${ya} C${(xa + xb) / 2},${ya} ${(xa + xb) / 2},${yb} ${xb},${yb} L${xb},${yb + h} C${(xa + xb) / 2},${yb + h} ${(xa + xb) / 2},${ya + h} ${xa},${ya + h} Z`;
     let ys = top0, ya = top0, yd = top0;
     const labels = [];
-    AREAS.forEach(([an, idx, collapse]) => {
-      const v = idx.reduce((a, i) => a + monDev[i], 0), h = v * k, c = col[DEV[idx[0]].cat];
+    AREAS.forEach(({ an, v, c, items }) => {
+      const h = v * k;
       o += `<path d="${band(x0 + nw, ys, x1, ya, h)}" fill="${c}" fill-opacity=".28"><title>${an}: ${fmt(v, 1)} kWh · ${fmt(v * P)} €</title></path>`;
       o += `<rect x="${x1}" y="${ya}" width="${nw}" height="${Math.max(h, 2)}" rx="2" fill="${c}"/><text x="${x1 + 16}" y="${ya + Math.max(h, 2) / 2 + 5}" class="lm">${an}</text>`;
       let yaa = ya;
-      const items = collapse ? [{ name: collapse, v, cat: 4 }] : idx.map((i) => ({ name: DEV[i].name, v: monDev[i], cat: DEV[i].cat }));
       items.forEach((d) => {
         const hh = d.v * k;
-        o += `<path d="${band(x1 + nw, yaa, x2, yd, hh)}" fill="${col[d.cat]}" fill-opacity=".28"><title>${d.name}: ${fmt(d.v)} kWh · ${fmt(d.v * P)} €</title></path>`;
-        o += `<rect x="${x2}" y="${yd}" width="${nw}" height="${Math.max(hh, 2)}" rx="2" fill="${col[d.cat]}"/>`;
-        labels.push([yd + Math.max(hh, 2) / 2, `${d.name} · ${fmt(d.v * P)} €`]);
-        yaa += hh; yd += hh + 4;
+        o += `<path d="${band(x1 + nw, yaa, x2, yd, hh)}" fill="${d.c}" fill-opacity=".28"><title>${esc(d.name)}: ${fmt(d.v)} kWh · ${fmt(d.v * P)} €</title></path>`;
+        const slot = Math.max(hh, 14);
+        o += `<rect x="${x2}" y="${yd}" width="${nw}" height="${Math.max(hh, 2)}" rx="2" fill="${d.c}"/>`;
+        labels.push([yd + slot / 2, `${esc(d.name.replace(/ \(.*\)/, ''))} · ${fmt(d.v * P)} €`]);
+        yaa += hh; yd += slot + 4;
       });
       ys += h; ya += h + gap; yd += gap - 4;
     });
@@ -232,7 +296,7 @@ class EnergieDashboardCard extends HTMLElement {
 
   _days8(col, P) {
     const W = 900, Hh = 230, m = { l: 48, r: 10, t: 18, b: 28 }, iw = W - m.l - m.r, ih = Hh - m.t - m.b;
-    const ser = this._days.map((_, j) => { const r = [0, 0, 0, 0, 0]; DEV.forEach((d, i) => { r[d.cat] += this._dayK[i][j] * P; }); return r; });
+    const ser = this._days.map((_, j) => { const r = CATS.map(() => 0); DEV.forEach((d, i) => { r[d.cat] += this._dayK[i][j] * P; }); return r; });
     const tots = ser.map((r) => r.reduce((a, b) => a + b, 0));
     const step = [0.25, 0.5, 1, 2, 5, 10].find((s) => Math.max(...tots) <= s * 5) || 20;
     const max = Math.max(step, Math.ceil(Math.max(...tots) / step) * step);
@@ -310,6 +374,12 @@ svg{display:block;width:100%;height:auto}
 .lbl{fill:var(--muted);font-size:11px;font-family:var(--fb)}.ls{fill:var(--ink);font-size:12px;font-weight:600;font-family:var(--fb)}.lm{fill:var(--ink2);font-size:11px;font-family:var(--fb)}
 .sankey .lbl,.sankey .lm{font-size:15px}.sankey .ls{font-size:16px}
 .gl{stroke:var(--line);stroke-width:1}.base{stroke:var(--ink2);stroke-width:1}
+.card{position:relative}
+.info{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;margin-left:7px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font:italic 600 11px/1 Georgia,serif;letter-spacing:0;text-transform:none;vertical-align:2px;cursor:help;user-select:none}
+.info:hover,.info:focus-visible,.info.open{color:var(--accent);border-color:var(--accent);outline:none}
+.tip{display:none;position:absolute;top:calc(100% + 8px);left:-12px;z-index:10;width:280px;max-width:78vw;padding:10px 12px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.22);font:400 12.5px/1.45 var(--fb);text-align:left;white-space:normal;cursor:default}
+.info:hover .tip,.info:focus-visible .tip,.info.open .tip{display:block}
+.c3:nth-child(4n) .tip{left:auto;right:-12px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 @media (max-width:980px){.c7,.c5{grid-column:span 12}.c3{grid-column:span 6}}
 @media (max-width:560px){.c3{grid-column:span 12}.wrap{padding:12px}.rk{grid-template-columns:minmax(80px,110px) minmax(0,1fr) 54px 50px;gap:8px}.v{font-size:26px}}`;
