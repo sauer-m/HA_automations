@@ -178,7 +178,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",
@@ -401,7 +408,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",
@@ -625,7 +639,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",
@@ -920,7 +941,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",
@@ -1494,7 +1522,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",
@@ -2099,7 +2134,14 @@
                   "skip": [
                     "picture-entity",
                     "picture"
-                  ]
+                  ],
+                  "colors": {
+                    "off": "#7d878f",
+                    "idle": "#a9b8c4",
+                    "running": "#ffd400",
+                    "error": "#ff4d6d"
+                  },
+                  "picture": true
                 },
                 {
                   "type": "tile",

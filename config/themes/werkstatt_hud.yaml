@@ -3,26 +3,26 @@
 # Schriften (Rajdhani, Share Tech Mono) lädt /local/werkstatt-hud.js.
 Werkstatt HUD:
   # Grundfarben
-  primary-color: "#22d3ee"
+  primary-color: "#a9b8c4"
   accent-color: "#ffd400"
-  primary-text-color: "#e6f6ff"
-  secondary-text-color: "#7fa3b3"
-  disabled-text-color: "#4a6470"
-  divider-color: "rgba(34, 211, 238, 0.18)"
-  primary-background-color: "#070b10"
-  secondary-background-color: "#0b1219"
-  card-background-color: "rgba(8, 14, 20, 0.9)"
+  primary-text-color: "#e6eaee"
+  secondary-text-color: "#8c979f"
+  disabled-text-color: "#535c63"
+  divider-color: "rgba(169, 184, 196, 0.18)"
+  primary-background-color: "#111315"
+  secondary-background-color: "#16191c"
+  card-background-color: "rgba(24, 27, 30, 0.92)"
   # Hintergrund: feines Raster
   lovelace-background: >-
-    linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(ellipse at top, #0c1822 0%, #070b10 70%)
-  # Karten: kantig, cyanfarbener Rahmen, leichter Glow
-  ha-card-background: "rgba(8, 14, 20, 0.9)"
+    linear-gradient(rgba(169,184,196,0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(169,184,196,0.03) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at top, #1b1f23 0%, #111315 70%)
+  # Karten: kantig, grau-stahlfarbener Rahmen, leichter Glow
+  ha-card-background: "rgba(24, 27, 30, 0.92)"
   ha-card-border-radius: "2px"
   ha-card-border-width: "1px"
-  ha-card-border-color: "rgba(34, 211, 238, 0.28)"
-  ha-card-box-shadow: "0 0 18px rgba(34, 211, 238, 0.06), inset 0 1px 0 rgba(34, 211, 238, 0.10)"
+  ha-card-border-color: "rgba(169, 184, 196, 0.28)"
+  ha-card-box-shadow: "0 0 18px rgba(169, 184, 196, 0.06), inset 0 1px 0 rgba(169, 184, 196, 0.10)"
   ha-tile-border-radius: "2px"
   # Schrift
   primary-font-family: "'Rajdhani', Roboto, system-ui, sans-serif"
@@ -31,30 +31,30 @@ Werkstatt HUD:
   ha-font-family-heading: "'Rajdhani', Roboto, system-ui, sans-serif"
   ha-font-family-code: "'Share Tech Mono', ui-monospace, monospace"
   # Icons und Zustände
-  state-icon-color: "#22d3ee"
+  state-icon-color: "#a9b8c4"
   state-active-color: "#ffd400"
   state-on-color: "#ffd400"
-  state-off-color: "#4a6470"
-  paper-item-icon-color: "#22d3ee"
+  state-off-color: "#535c63"
+  paper-item-icon-color: "#a9b8c4"
   paper-item-icon-active-color: "#ffd400"
   # Kopfzeile der Ansicht
-  app-header-background-color: "#070b10"
-  app-header-text-color: "#22d3ee"
+  app-header-background-color: "#111315"
+  app-header-text-color: "#a9b8c4"
   app-header-selection-bar-color: "#ffd400"
-  app-header-border-bottom: "1px solid rgba(34, 211, 238, 0.25)"
+  app-header-border-bottom: "1px solid rgba(169, 184, 196, 0.25)"
   # Regler, Schalter, Balken
   switch-checked-color: "#ffd400"
   switch-checked-button-color: "#ffd400"
   switch-checked-track-color: "rgba(255, 212, 0, 0.35)"
-  slider-color: "#22d3ee"
-  slider-bar-color: "rgba(34, 211, 238, 0.2)"
+  slider-color: "#a9b8c4"
+  slider-bar-color: "rgba(169, 184, 196, 0.2)"
   # Farben, die Tiles und Badges als Namen nutzen
   green-color: "#2ee6a6"
   yellow-color: "#ffd400"
   amber-color: "#ffb000"
   red-color: "#ff4d6d"
-  cyan-color: "#22d3ee"
+  cyan-color: "#7fc4d0"
   blue-color: "#3b9eff"
   # Codeblöcke/Markdown
-  markdown-code-background-color: "rgba(34, 211, 238, 0.08)"
+  markdown-code-background-color: "rgba(169, 184, 196, 0.08)"
   code-font-family: "'Share Tech Mono', ui-monospace, monospace"

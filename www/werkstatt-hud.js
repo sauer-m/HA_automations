@@ -8,9 +8,9 @@ const H2C = 'buro_h2c_31b8bp611801347';
 const DRUCKER = [
   { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
     extra: { name: 'Sunlu', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'Trockner läuft' } },
+  { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt' },
   { name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
     trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt` },
-  { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt' },
 ];
 const AMS = [
   { key: '1', name: 'AMS 1', typ: 'AMS 2 Pro · Strom vom H2C', p: `${H2C}_ams_1` },
@@ -30,7 +30,7 @@ function fonts() {
 fonts(); // früh laden: das Theme „Werkstatt HUD“ nutzt die Schriften auf allen Werkstatt-Ansichten
 
 const HUD_CSS = `
-:host{--y:#ffd400;--y2:rgba(255,212,0,.16);--c:#22d3ee;--c2:rgba(34,211,238,.14);--r:#ff4d6d;--bg:rgba(8,14,20,.92);--ink:#e6f6ff;--dim:#7fa3b3;--fh:'Rajdhani',var(--ha-font-family-body,system-ui),sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;display:block}
+:host{--y:#ffd400;--y2:rgba(255,212,0,.16);--c:#a9b8c4;--c2:rgba(169,184,196,.14);--r:#ff4d6d;--bg:rgba(22,25,28,.92);--ink:#e6eaee;--dim:#8c979f;--fh:'Rajdhani',var(--ha-font-family-body,system-ui),sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;display:block}
 *{box-sizing:border-box}
 .hud{position:relative;padding:14px 16px 16px;background:var(--bg);color:var(--ink);font-family:var(--fh);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));border-radius:0}
 .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--c),var(--c)) 0 0/34px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px 22px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/34px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px 22px no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);opacity:.9}
@@ -123,9 +123,9 @@ class DruckerPowerCard extends HTMLElement {
 .pw.arm .stripes{background:repeating-linear-gradient(-45deg,rgba(255,212,0,.45) 0 14px,rgba(0,0,0,.35) 14px 28px);-webkit-mask:none;mask:none;animation:mv 1s linear infinite;background-size:40px 40px}
 .pw.arm .big{color:#111;background:var(--y);padding:0 8px;justify-self:start;text-shadow:none}
 @keyframes mv{to{background-position:40px 0}}
-.pw.off{background:rgba(34,211,238,.05);box-shadow:inset 0 0 0 1px rgba(34,211,238,.55);}
-.pw.off .stripes{background:repeating-linear-gradient(-45deg,rgba(34,211,238,.10) 0 14px,transparent 14px 28px)}
-.pw.off .row,.pw.off .big{color:var(--c)}.pw.off .big{text-shadow:0 0 12px rgba(34,211,238,.45)}.pw.off .led{background:#24414d;box-shadow:none}
+.pw.off{background:rgba(169,184,196,.05);box-shadow:inset 0 0 0 1px rgba(169,184,196,.55);}
+.pw.off .stripes{background:repeating-linear-gradient(-45deg,rgba(169,184,196,.10) 0 14px,transparent 14px 28px)}
+.pw.off .row,.pw.off .big{color:var(--c)}.pw.off .big{text-shadow:0 0 12px rgba(169,184,196,.45)}.pw.off .led{background:#323a40;box-shadow:none}
 .pw.lock{cursor:not-allowed;background:rgba(255,77,109,.06);box-shadow:inset 0 0 0 2px rgba(255,77,109,.75),inset 0 0 22px rgba(255,77,109,.18)}
 .pw.lock .stripes{background:repeating-linear-gradient(-45deg,rgba(255,77,109,.16) 0 14px,transparent 14px 28px)}
 .pw.lock .row,.pw.lock .big{color:var(--r)}.pw.lock .big{text-shadow:0 0 12px rgba(255,77,109,.5)}.pw.lock .led{background:var(--r);box-shadow:0 0 10px var(--r);animation:bl 1.4s steps(2) infinite}
@@ -193,9 +193,9 @@ class AmsTrocknungCard extends HTMLElement {
   _css() {
     return `
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.ams{position:relative;padding:12px 14px;display:grid;gap:8px;background:rgba(34,211,238,.05);box-shadow:inset 0 0 0 1px rgba(34,211,238,.45);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.ams{position:relative;padding:12px 14px;display:grid;gap:8px;background:rgba(169,184,196,.05);box-shadow:inset 0 0 0 1px rgba(169,184,196,.45);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
 .ah{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.ah b{font-size:17px;letter-spacing:.1em}.ah i{font-style:normal;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.hv{display:flex;align-items:baseline;gap:6px}.hv span{font-size:38px;line-height:1;color:var(--c);text-shadow:0 0 12px rgba(34,211,238,.45)}.hv small{color:var(--dim);font-size:13px}.hv em{margin-left:auto;font-style:normal;color:var(--dim)}
+.hv{display:flex;align-items:baseline;gap:6px}.hv span{font-size:38px;line-height:1;color:var(--c);text-shadow:0 0 12px rgba(169,184,196,.45)}.hv small{color:var(--dim);font-size:13px}.hv em{margin-left:auto;font-style:normal;color:var(--dim)}
 .bar{position:relative;height:6px;background:rgba(255,255,255,.07)}.bar span{position:absolute;inset:0 auto 0 0;background:var(--c);box-shadow:0 0 8px var(--c)}.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--y)}
 .st{font-size:12.5px;color:var(--ink);opacity:.85;text-transform:uppercase;min-height:18px}
 .act{appearance:none;border:1px solid var(--c);background:var(--c2);color:var(--c);font:700 13px/1 var(--fh);letter-spacing:.18em;padding:9px 10px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}

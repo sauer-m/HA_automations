@@ -1,4 +1,4 @@
-// status-glow-card v2 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
+// status-glow-card v3 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
 // einen leuchtenden Rand je nach Gerätestatus gibt. Quelle: Smarthome\dashboards\status-glow-card.js
 //
 // type: custom:status-glow-card
@@ -7,6 +7,8 @@
 // skip: [picture-entity, picture]       # optional: diese Kartentypen beim Rückwärtssuchen überspringen
 // running / error / off: [...]          # optional: eigene Zustandslisten
 // colors: {off, idle, running, error}   # optional
+// picture: true                        # optional: auch das vorherige Bild (picture/picture-elements) einfärben,
+//                                       #   Rand wie die Karte, Bild je Status entsättigt (off grau+dunkel, idle leicht)
 const DEF_RUNNING = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init'];
 const DEF_ERROR = ['error', 'attention', 'failed'];
 const DEF_OFF = ['unavailable', 'unknown', 'offline', 'off', ''];
@@ -69,6 +71,27 @@ class StatusGlowCard extends HTMLElement {
     return null;
   }
 
+  _findPicture(wrap) {
+    const types = ['HUI-PICTURE-CARD', 'HUI-PICTURE-ELEMENTS-CARD', 'HUI-PICTURE-ENTITY-CARD'];
+    let w = wrap.previousElementSibling;
+    for (let i = 0; i < 30 && w; i++, w = w.previousElementSibling) {
+      if (w.classList.contains('hidden') || w.style.display === 'none') continue;
+      const hc = w.querySelector('hui-card');
+      const card = hc && hc.firstElementChild;
+      if (!card || hc.hidden || hc.style.display === 'none') continue;
+      if (types.includes(card.tagName)) return (card.shadowRoot && card.shadowRoot.querySelector('ha-card')) || card;
+    }
+    return null;
+  }
+
+  _glow(t, s, col) {
+    const strong = s === 'running' || s === 'error';
+    t.style.transition = 'box-shadow .6s ease';
+    t.style.boxShadow = strong
+      ? `0 0 0 2px ${col}, 0 0 18px 4px ${col}99`
+      : `0 0 0 2px ${col}${s === 'off' ? '66' : 'cc'}, 0 0 12px 2px ${col}${s === 'off' ? '22' : '55'}`;
+  }
+
   _apply() {
     const s = this._status();
     if (!s) return;
@@ -81,19 +104,25 @@ class StatusGlowCard extends HTMLElement {
     if (!hc || !wrap) return;
     if (!edit) { hc.style.display = 'none'; if (wrap.childElementCount === 1) wrap.style.display = 'none'; }
     const t = this._findTarget(wrap);
-    if (t !== this._target) this._clear();
-    if (!t) return;
-    this._target = t;
+    const pic = this._c.picture ? this._findPicture(wrap) : null;
+    if (t !== this._target || pic !== this._pic) this._clear();
     const col = Object.assign({}, DEF_COLORS, this._c.colors || {})[s];
-    const strong = s === 'running' || s === 'error';
-    t.style.transition = 'box-shadow .6s ease';
-    t.style.boxShadow = strong
-      ? `0 0 0 2px ${col}, 0 0 18px 4px ${col}99`
-      : `0 0 0 2px ${col}${s === 'off' ? '66' : 'cc'}, 0 0 12px 2px ${col}${s === 'off' ? '22' : '55'}`;
+    if (t) { this._target = t; this._glow(t, s, col); }
+    if (pic) {
+      this._pic = pic;
+      this._glow(pic, s, col);
+      const f = { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', running: 'none', error: 'none' }[s];
+      pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.transition = 'filter .6s ease'; i.style.filter = f; });
+    }
   }
 
   _clear() {
     if (this._target) { this._target.style.boxShadow = ''; this._target = null; }
+    if (this._pic) {
+      this._pic.style.boxShadow = '';
+      this._pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.filter = ''; });
+      this._pic = null;
+    }
   }
 }
 if (!customElements.get('status-glow-card')) customElements.define('status-glow-card', StatusGlowCard);
