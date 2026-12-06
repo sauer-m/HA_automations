@@ -263,7 +263,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "Wohnung · mit AMS (4 Slots) und externer Spule"
+                  "content": "Büro · AMS lite (4 Slots), externe Spule"
                 },
                 {
                   "type": "picture-elements",
@@ -487,7 +487,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "Wohnung (Büro) · 2× AMS 2 Pro, 2 externe Spulen, Düsenrack"
+                  "content": "Büro · 3× AMS 2 Pro, AMS HT, Düsenrack"
                 },
                 {
                   "type": "picture-elements",
@@ -814,7 +814,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "Prusa XL",
@@ -1380,7 +1381,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "A1 Mini",
@@ -1978,7 +1980,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "H2C",
@@ -2568,7 +2571,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "Trocknung",
@@ -2686,7 +2690,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "Filament",
@@ -2837,7 +2842,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         },
         {
           "title": "Laser",
@@ -2901,7 +2907,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "theme": "Werkstatt HUD"
         }
       ]
     }

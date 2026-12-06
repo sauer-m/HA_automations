@@ -6,7 +6,8 @@ const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'sli
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
 const DRUCKER = [
-  { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt' },
+  { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
+    extra: { name: 'Sunlu', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'Trockner läuft' } },
   { name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
     trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt` },
   { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt' },
@@ -26,6 +27,7 @@ function fonts() {
   l.href = 'https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap';
   document.head.appendChild(l);
 }
+fonts(); // früh laden: das Theme „Werkstatt HUD“ nutzt die Schriften auf allen Werkstatt-Ansichten
 
 const HUD_CSS = `
 :host{--y:#ffd400;--y2:rgba(255,212,0,.16);--c:#22d3ee;--c2:rgba(34,211,238,.14);--r:#ff4d6d;--bg:rgba(8,14,20,.92);--ink:#e6f6ff;--dim:#7fa3b3;--fh:'Rajdhani',var(--ha-font-family-body,system-ui),sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;display:block}
@@ -48,7 +50,7 @@ class DruckerPowerCard extends HTMLElement {
   set hass(h) {
     this._h = h;
     if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); }
-    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || [])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
+    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.extra ? [d.extra.an, d.extra.power] : [])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
@@ -76,7 +78,7 @@ class DruckerPowerCard extends HTMLElement {
         <span class="stripes"></span><span class="scan"></span>
         <span class="row"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>
           <span class="nm"><b>${esc(d.name)}</b><i>${esc(d.ort || '')}</i></span><span class="led"></span></span>
-        <span class="big">${big}</span><span class="sub mono">${esc(sub)}</span></button>`;
+        <span class="big">${big}</span><span class="sub mono">${esc(sub)}${this._extra(d)}</span></button>`;
     };
     this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
 <div class="hud"><div class="hd"><span class="tt">Drucker · Strom<small>Leerlauf kostet Geld</small></span>
@@ -84,6 +86,11 @@ class DruckerPowerCard extends HTMLElement {
   <div class="grid">${this._d.map(btn).join('')}</div></div>`;
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
+  }
+  _extra(d) {
+    if (!d.extra || this._s(d.extra.an) !== 'on') return '';
+    const w = this._n(d.extra.power);
+    return `<span class="xtra" title="${esc(d.extra.name)}: erkannt an der Leistung der Steckerleiste">${esc(d.extra.name)} · ${esc(d.extra.text)}${w > 0 ? ' · ' + Math.round(w) + ' W' : ''}</span>`;
   }
   async _click(i) {
     const d = this._d[i], x = this._info(d);
@@ -122,9 +129,10 @@ class DruckerPowerCard extends HTMLElement {
 .pw.lock{cursor:not-allowed;background:rgba(255,77,109,.06);box-shadow:inset 0 0 0 2px rgba(255,77,109,.75),inset 0 0 22px rgba(255,77,109,.18)}
 .pw.lock .stripes{background:repeating-linear-gradient(-45deg,rgba(255,77,109,.16) 0 14px,transparent 14px 28px)}
 .pw.lock .row,.pw.lock .big{color:var(--r)}.pw.lock .big{text-shadow:0 0 12px rgba(255,77,109,.5)}.pw.lock .led{background:var(--r);box-shadow:0 0 10px var(--r);animation:bl 1.4s steps(2) infinite}
+.xtra{display:inline-block;margin-left:8px;padding:1px 6px;font-size:11px;letter-spacing:.08em;color:#111;background:var(--y);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
 .pw.busy{filter:saturate(.4) brightness(.9);cursor:progress}
 @keyframes bl{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led,.xtra{animation:none}}`;
   }
 }
 

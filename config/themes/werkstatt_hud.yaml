@@ -1,0 +1,60 @@
+# Werkstatt HUD: Cyberpunk-Look für das Dashboard Werkstatt (dashboard-fabrication).
+# Gilt nur für die Ansichten, die `theme: Werkstatt HUD` gesetzt haben.
+# Schriften (Rajdhani, Share Tech Mono) lädt /local/werkstatt-hud.js.
+Werkstatt HUD:
+  # Grundfarben
+  primary-color: "#22d3ee"
+  accent-color: "#ffd400"
+  primary-text-color: "#e6f6ff"
+  secondary-text-color: "#7fa3b3"
+  disabled-text-color: "#4a6470"
+  divider-color: "rgba(34, 211, 238, 0.18)"
+  primary-background-color: "#070b10"
+  secondary-background-color: "#0b1219"
+  card-background-color: "rgba(8, 14, 20, 0.9)"
+  # Hintergrund: feines Raster
+  lovelace-background: >-
+    linear-gradient(rgba(34,211,238,0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(34,211,238,0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(ellipse at top, #0c1822 0%, #070b10 70%)
+  # Karten: kantig, cyanfarbener Rahmen, leichter Glow
+  ha-card-background: "rgba(8, 14, 20, 0.9)"
+  ha-card-border-radius: "2px"
+  ha-card-border-width: "1px"
+  ha-card-border-color: "rgba(34, 211, 238, 0.28)"
+  ha-card-box-shadow: "0 0 18px rgba(34, 211, 238, 0.06), inset 0 1px 0 rgba(34, 211, 238, 0.10)"
+  ha-tile-border-radius: "2px"
+  # Schrift
+  primary-font-family: "'Rajdhani', Roboto, system-ui, sans-serif"
+  paper-font-common-base_-_font-family: "'Rajdhani', Roboto, system-ui, sans-serif"
+  ha-font-family-body: "'Rajdhani', Roboto, system-ui, sans-serif"
+  ha-font-family-heading: "'Rajdhani', Roboto, system-ui, sans-serif"
+  ha-font-family-code: "'Share Tech Mono', ui-monospace, monospace"
+  # Icons und Zustände
+  state-icon-color: "#22d3ee"
+  state-active-color: "#ffd400"
+  state-on-color: "#ffd400"
+  state-off-color: "#4a6470"
+  paper-item-icon-color: "#22d3ee"
+  paper-item-icon-active-color: "#ffd400"
+  # Kopfzeile der Ansicht
+  app-header-background-color: "#070b10"
+  app-header-text-color: "#22d3ee"
+  app-header-selection-bar-color: "#ffd400"
+  app-header-border-bottom: "1px solid rgba(34, 211, 238, 0.25)"
+  # Regler, Schalter, Balken
+  switch-checked-color: "#ffd400"
+  switch-checked-button-color: "#ffd400"
+  switch-checked-track-color: "rgba(255, 212, 0, 0.35)"
+  slider-color: "#22d3ee"
+  slider-bar-color: "rgba(34, 211, 238, 0.2)"
+  # Farben, die Tiles und Badges als Namen nutzen
+  green-color: "#2ee6a6"
+  yellow-color: "#ffd400"
+  amber-color: "#ffb000"
+  red-color: "#ff4d6d"
+  cyan-color: "#22d3ee"
+  blue-color: "#3b9eff"
+  # Codeblöcke/Markdown
+  markdown-code-background-color: "rgba(34, 211, 238, 0.08)"
+  code-font-family: "'Share Tech Mono', ui-monospace, monospace"

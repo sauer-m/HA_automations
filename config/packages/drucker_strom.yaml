@@ -53,6 +53,38 @@ input_number:
     mode: slider
 
 template:
+  # Sunlu-Filamenttrockner an der Steckerleiste Werkstatt (ohne eigene Messung).
+  # Leiste minus Prusa = Plug S + Webcam + Trockner. Grundlast ~4 W, der Trockner
+  # heizt im Takt: ~4,5 min mit ~215 W, dann ~14 min Pause.
+  - sensor:
+      - name: Sunlu Trockner Leistung
+        unique_id: sunlu_trockner_leistung
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:printer-3d-nozzle-heat
+        availability: "{{ is_number(states('sensor.werkstatt_peripherie_leistung')) }}"
+        state: >-
+          {% set p = states('sensor.werkstatt_peripherie_leistung') | float(0) %}
+          {{ (p - 4) | round(1) if p > 50 else 0 }}
+      - name: Werkstatt Standby Leistung
+        unique_id: werkstatt_standby_leistung
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        icon: mdi:power-sleep
+        availability: "{{ is_number(states('sensor.werkstatt_peripherie_leistung')) }}"
+        state: >-
+          {% set p = states('sensor.werkstatt_peripherie_leistung') | float(0) %}
+          {{ ([p, 4] | min) | round(1) if p > 50 else p | round(1) }}
+  - binary_sensor:
+      # an, sobald er heizt; aus erst, wenn 25 min lang kein Heizimpuls kam (Takt ~18 min)
+      - name: Sunlu Trockner läuft
+        unique_id: sunlu_trockner_lauft
+        device_class: running
+        icon: mdi:printer-3d-nozzle-heat
+        delay_off: { minutes: 25 }
+        state: "{{ states('sensor.werkstatt_peripherie_leistung') | float(0) > 100 }}"
   - binary_sensor:
       # Hysterese: an ab Schwelle, aus erst 5 Punkte darunter; dazu 15 min Entprellung.
       # Ist der H2C aus (Sensor unavailable), bleibt der letzte Zustand stehen.
