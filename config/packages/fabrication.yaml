@@ -60,7 +60,7 @@ template:
           standort_liste: ["Werkstatt", "Wohnung"]
           drucker:
             - {name: "Prusa XL", standort: "Werkstatt", slots: 5}
-            - {name: "H2C", standort: "Wohnung", slots: 10}
+            - {name: "H2C", standort: "Wohnung", slots: 15}
             - {name: "A1 Mini", standort: "Wohnung", slots: 5}
           schwelle_g: 150
           # ----------------------------------------------------------------
