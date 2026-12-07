@@ -1,0 +1,16 @@
+# Recorder-Filter (07.12.2026, Claude)
+# Die rund 50 FRITZ!-Geraetetracker schrieben alle ~40 s einen neuen Zustand mit
+# eigenem Attributsatz (last_time_reachable) und belegten ~0,6 GB der Datenbank.
+# Aufgezeichnet werden nur noch die Tracker, die Personen, Automationen oder
+# Dashboards nutzen. Der Live-Zustand aller Tracker bleibt unveraendert.
+# Neuer Tracker mit Verlauf: unter include eintragen, danach HA-Neustart.
+recorder:
+  include:
+    entities:
+      - device_tracker.sm_f741b # Marcel, Companion App
+      - device_tracker.iphone_17_pro # Sarah, Companion App
+      - device_tracker.iphonesarah # Sarah, FRITZ!-Tracker fuer person.sarah
+      - device_tracker.pepperc1 # Pepper C1 Tueroeffner
+  exclude:
+    entity_globs:
+      - device_tracker.*
