@@ -5,7 +5,8 @@ substitutions:
   restore_mode: "ALWAYS_ON"
   
 esphome:
-  name: blitzwolf_bw-sph8_bz
+  # muss zum Geraet passen (mDNS bz-steckdose), sonst zeigt der Builder es offline
+  name: bz-steckdose
   friendly_name: Steckdose Badezimmer
   area: Badezimmer
 
@@ -22,7 +23,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret REDACTED_password
+    password: !secret bz_steckdose_ota_password
 
 wifi:
   ssid: !secret wifi_ssid
@@ -30,7 +31,7 @@ wifi:
 
   ap:
     ssid: "BZ-Steckdose Fallback"
-    password: !secret REDACTED_password
+    password: !secret bz_steckdose_fallback_password
 
 captive_portal:
 

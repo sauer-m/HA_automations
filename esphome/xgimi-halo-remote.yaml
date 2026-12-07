@@ -11,18 +11,18 @@ logger:
 
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret xgimi_halo_remote_encryption_key
 
 ota:
   - platform: esphome
-    password: !secret REDACTED_password
+    password: !secret xgimi_halo_remote_ota_password
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
     ssid: "XGIMI Halo Remote"
-    password: !secret REDACTED_password
+    password: !secret xgimi_halo_remote_fallback_password
 
 captive_portal:
 

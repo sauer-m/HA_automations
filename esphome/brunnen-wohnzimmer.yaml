@@ -15,18 +15,18 @@ logger:
 
 api:
   encryption:
-    key: !secret api_encryption_key
+    key: !secret brunnen_wohnzimmer_encryption_key
 
 ota:
   - platform: esphome
-    password: !secret REDACTED_password
+    password: !secret brunnen_wohnzimmer_ota_password
 
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   ap:
     ssid: Brunnen Wohnzim Fallback Hotspot
-    password: !secret REDACTED_password
+    password: !secret brunnen_wohnzimmer_fallback_password
 
 captive_portal:
 
