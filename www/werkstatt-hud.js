@@ -71,7 +71,7 @@ class DruckerPowerCard extends HTMLElement {
     const btn = (d, i) => {
       const x = this._info(d), arm = this._arm[i], busy = this._busy[i];
       const cls = busy ? 'busy' : !x.on ? 'off' : x.lock ? 'lock' : arm ? 'arm' : 'on';
-      const big = busy ? 'SCHALTET …' : !x.on ? 'STROM AN' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'STROM AUS';
+      const big = busy ? 'SCHALTET …' : !x.on ? 'EINSCHALTEN' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'AUSSCHALTEN';
       const sub = this._msg[i] || (!x.on ? 'aus · 0 W' : x.lock ? x.lock : `${ST_DE[x.st] || x.st} · ${Math.round(x.w)} W`);
       const ic = x.lock && x.on ? '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>' : '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>';
       return `<button class="pw ${cls}" data-i="${i}" ${x.lock && x.on ? 'aria-disabled="true"' : ''} title="${esc(d.name)}: ${x.on ? (x.lock ? 'Ausschalten gesperrt' : 'zweimal tippen zum Ausschalten') : 'Einschalten'}">
