@@ -1,0 +1,158 @@
+# Olimex ESP32-PoE (Serverschrank Keller), 192.168.1.214 per FRITZ!Box-Reservierung, ETH-MAC B0:B2:1C:91:10:DF
+# Vorher Tasmota 13.1.0 "Tasmota Zigbee Bridge" (TasmoCompiler esp32generic),
+# Template {"NAME":"Olimex ESP32-PoE","GPIO":[1,1,1,1,5472,1,0,0,5536,1,1,1,1,0,5600,0,0,0,0,5568,0,0,0,0,0,0,0,0,1,1,1,1,5504,0,0,1],"FLAG":0,"BASE":1}
+# = GPIO4 TCP Tx, GPIO36 TCP Rx (UEXT), Rule1 TCPStart 8888. Sicherung: Smarthome/backups/olimex-tasmota-2026-12-07.json
+#
+# Zigbee: TI LAUNCHXL-CC26X2R1 (CC2652R) am UEXT, Strom vom Olimex. Firmware bleibt Z-Stack ZNP 20230507,
+# per NV als Router konfiguriert (ZCD_NV_LOGICAL_TYPE=1) und ins Z2M-Netz eingetreten.
+# Ein ZNP startet nach jedem Reset im Zustand HOLD und braucht dann ZDO_STARTUP_FROM_APP vom Host.
+# Diesen Host-Teil uebernimmt der ESP: Zustand alle 60 s abfragen, bei HOLD das Netz fortsetzen.
+esphome:
+  name: olimex-esp32-poe
+  friendly_name: Olimex ESP32-PoE
+  area: Serverschrank
+  comment: "Zigbee-Router (LAUNCHXL-CC26X2R1, ZNP) im Serverschrank Keller"
+  on_boot:
+    priority: -100
+    then:
+      - lambda: 'id(zigbee_starts).publish_state(0);'
+      - delay: 5s
+      - script.execute: znp_poll
+      - delay: 4s
+      - script.execute: znp_poll
+
+# Board laut Builder-Katalog: OLIMEX ESP32-PoE (esp32-poe)
+esp32:
+  variant: esp32
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret olimex_esp32_poe_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret olimex_esp32_poe_ota_password
+
+# LAN8720 laut Olimex-Schaltplan und ESPHome-Doku (clk statt altem clk_mode)
+ethernet:
+  type: LAN8720
+  mdc_pin: GPIO23
+  mdio_pin: GPIO18
+  clk:
+    pin: GPIO17
+    mode: CLK_OUT
+  phy_addr: 0
+  power_pin:
+    number: GPIO12
+    ignore_strapping_warning: true
+
+# Zigbee-Modul am UEXT-Stecker, Pins aus dem Tasmota-Template
+uart:
+  id: zigbee_uart
+  tx_pin: GPIO4
+  rx_pin: GPIO36
+  baud_rate: 115200
+
+globals:
+  - id: znp_state
+    type: int
+    restore_value: no
+    initial_value: '-1'
+  - id: znp_starts
+    type: int
+    restore_value: no
+    initial_value: '0'
+
+script:
+  - id: znp_poll
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: 'return id(znp_state) == 0;'
+          then:
+            # ZDO_STARTUP_FROM_APP (StartDelay 100 ms): gespeichertes Netz fortsetzen
+            - uart.write:
+                id: zigbee_uart
+                data: [0xFE, 0x02, 0x25, 0x40, 0x64, 0x00, 0x03]
+            - lambda: |-
+                id(znp_starts) += 1;
+                id(zigbee_starts).publish_state(id(znp_starts));
+            - delay: 3s
+      # UTIL_GET_DEVICE_INFO: Antwort enthaelt den Zustand (7 = Router)
+      - uart.write:
+          id: zigbee_uart
+          data: [0xFE, 0x00, 0x27, 0x00, 0x27]
+
+interval:
+  - interval: 60s
+    then:
+      - script.execute: znp_poll
+  # ZNP-Rahmen lesen: FE len cmd0 cmd1 data[len] fcs
+  - interval: 200ms
+    then:
+      - lambda: |-
+          static std::vector<uint8_t> buf;
+          uint8_t b;
+          while (id(zigbee_uart).available()) {
+            id(zigbee_uart).read_byte(&b);
+            buf.push_back(b);
+          }
+          while (true) {
+            size_t i = 0;
+            while (i < buf.size() && buf[i] != 0xFE) i++;
+            if (i > 0) buf.erase(buf.begin(), buf.begin() + i);
+            if (buf.size() < 5) break;
+            uint8_t len = buf[1];
+            if (len > 250) { buf.erase(buf.begin()); continue; }
+            if (buf.size() < (size_t) len + 5) break;
+            uint8_t fcs = 0;
+            for (size_t k = 1; k < (size_t) len + 4; k++) fcs ^= buf[k];
+            if (fcs != buf[len + 4]) { buf.erase(buf.begin()); continue; }
+            uint8_t c0 = buf[2], c1 = buf[3];
+            const uint8_t *d = &buf[4];
+            int st = -1;
+            if (c0 == 0x67 && c1 == 0x00 && len >= 13 && d[0] == 0x00) st = d[12];  // UTIL_GET_DEVICE_INFO
+            if (c0 == 0x45 && c1 == 0xC0 && len >= 1) st = d[0];                     // ZDO_STATE_CHANGE_IND
+            if (c0 == 0x41 && c1 == 0x80) st = 0;                                      // SYS_RESET_IND: Modul neu gestartet
+            if (st >= 0 && st != id(znp_state)) {
+              id(znp_state) = st;
+              static const char *names[] = {"Wartet (HOLD)", "Start", "Netzsuche", "Beitritt", "Rejoin",
+                                            "Endgeraet ohne Auth", "Endgeraet", "Router", "Koordinator startet",
+                                            "Koordinator", "Verwaist"};
+              id(zigbee_status).publish_state(st <= 10 ? std::string(names[st]) : "Zustand " + std::to_string(st));
+            }
+            buf.erase(buf.begin(), buf.begin() + len + 5);
+          }
+          if (buf.size() > 512) buf.clear();
+
+binary_sensor:
+  - platform: status
+    name: "Status"
+
+sensor:
+  - platform: uptime
+    name: "Laufzeit"
+  - platform: template
+    id: zigbee_starts
+    name: "Zigbee-Neustarts"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    id: zigbee_status
+    name: "Zigbee-Status"
+    icon: mdi:zigbee
+  - platform: ethernet_info
+    ip_address:
+      name: "IP-Adresse"
+
+button:
+  - platform: restart
+    name: "Neustart"
