@@ -33,6 +33,8 @@ api:
 
 ota:
   - platform: esphome
+    # 07.12.: verschluesselt mit dem API-Schluessel; Passwort-OTA entfaellt mit ESPHome 2027.3
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
