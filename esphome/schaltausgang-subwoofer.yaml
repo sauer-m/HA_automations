@@ -26,7 +26,8 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret subwoofer_ota_password
+    # 07.12.: verschluesselt mit dem API-Schluessel; Passwort-OTA entfaellt mit ESPHome 2027.3
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
