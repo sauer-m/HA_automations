@@ -5,7 +5,8 @@
 # Abgleich gegen Tasmota-Messung 07.12. 10:53: 227 V, 0,150 A, 10 W.
 substitutions:
   current_resistor: "0.001"
-  voltage_divider: "1727"
+  # 07.12.: ESPHome zeigte mit 1727 rund 243,5 V gegen 227 V (Tasmota) -> 1727 * 227 / 243,5
+  voltage_divider: "1610"
 
 esphome:
   name: schaltausgang-subwoofer
@@ -100,6 +101,13 @@ sensor:
     power:
       name: "Leistung"
       accuracy_decimals: 1
+    # Zaehler seit Neustart; HA wertet den Ruecksprung als Zaehlerreset
+    energy:
+      name: "Energie"
+      unit_of_measurement: kWh
+      accuracy_decimals: 3
+      filters:
+        - multiply: 0.001
 
   - platform: wifi_signal
     name: "WLAN-Signal"

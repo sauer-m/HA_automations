@@ -103,6 +103,14 @@ sensor:
       id: power
       accuracy_decimals: 1
 
+    # Zaehler seit Neustart; HA wertet den Ruecksprung als Zaehlerreset
+    energy:
+      name: "Energie"
+      unit_of_measurement: kWh
+      accuracy_decimals: 3
+      filters:
+        - multiply: 0.001
+
   - platform: template
     name: "Scheinleistung"
     id: apparent_power
