@@ -2587,3 +2587,46 @@
       max_watt: 60
       aktion: umschalten
   mode: single
+- id: '1796637972050'
+  alias: Subwoofer folgt Denon AVR
+  description: 'Schaltausgang Subwoofer (Wohnzimmer) hat immer denselben Zustand wie
+    der Denon AVR: AVR an -> Subwoofer an, AVR aus -> Subwoofer aus. Gleicht zusätzlich
+    nach HA-Start und nach Wiederverbindung des Steckers ab. Angelegt 07.12.2026 (NetOps,
+    Wunsch Marcel).'
+  triggers:
+  - trigger: media_player.turned_on
+    target:
+      entity_id: media_player.denon_avr_x1200w
+  - trigger: media_player.turned_off
+    target:
+      entity_id: media_player.denon_avr_x1200w
+  - trigger: state
+    entity_id: switch.wohnzimmer_schaltausgang_subwoofer
+    from:
+    - unavailable
+    - unknown
+    not_to:
+    - unavailable
+    - unknown
+  - trigger: homeassistant
+    event: start
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: media_player.is_on
+        target:
+          entity_id: media_player.denon_avr_x1200w
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.wohnzimmer_schaltausgang_subwoofer
+    - conditions:
+      - condition: media_player.is_off
+        target:
+          entity_id: media_player.denon_avr_x1200w
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.wohnzimmer_schaltausgang_subwoofer
+  mode: restart

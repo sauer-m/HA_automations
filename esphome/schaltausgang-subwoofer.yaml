@@ -1,0 +1,110 @@
+# Schaltausgang Subwoofer (Wohnzimmer), 192.168.1.27, MAC 40:F5:20:EB:7C:54
+# Hardware: Nous A1 im Gosund-SP111-v1.1-Layout, ESP8285, 1 MB Flash.
+# Vorher Tasmota 9.2.0 "SP111_WZ_SUB", Template [320,1,321,1,2656,2720,0,0,2624,32,0,224,0,0] BASE 45.
+# Angelegt 07.12.2026 (NetOps). Kalibrierung: Startwerte wie BZ-Steckdose (BL0937),
+# Abgleich gegen Tasmota-Messung 07.12. 10:53: 227 V, 0,150 A, 10 W.
+substitutions:
+  current_resistor: "0.001"
+  voltage_divider: "1727"
+
+esphome:
+  name: schaltausgang-subwoofer
+  friendly_name: Schaltausgang Subwoofer
+  area: Wohnzimmer
+  comment: "Nous A1 (SP111-Layout), Subwoofer folgt dem Denon AVR"
+
+esp8266:
+  board: esp8285
+  restore_from_flash: true
+
+logger:
+
+api:
+  encryption:
+    key: !secret subwoofer_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret subwoofer_ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Subwoofer Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+# Taste am Gehaeuse schaltet das Relais
+binary_sensor:
+  - platform: gpio
+    id: taste
+    pin:
+      number: GPIO13
+      inverted: true
+      mode: INPUT_PULLUP
+    on_press:
+      - switch.toggle: relay
+
+# Relais, Entitaet heisst wie das Geraet (switch.schaltausgang_subwoofer)
+switch:
+  - platform: gpio
+    name: None
+    id: relay
+    pin: GPIO15
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - light.turn_on: red_led
+    on_turn_off:
+      - light.turn_off: red_led
+
+# Rote LED zeigt den Schaltzustand
+output:
+  - platform: gpio
+    id: red_led_output
+    pin:
+      number: GPIO0
+      inverted: true
+
+light:
+  - platform: binary
+    id: red_led
+    output: red_led_output
+    internal: true
+
+# Blaue LED zeigt den Verbindungsstatus
+status_led:
+  pin:
+    number: GPIO2
+    inverted: true
+
+sensor:
+  - platform: hlw8012
+    model: BL0937
+    sel_pin:
+      number: GPIO12
+      inverted: true
+    cf_pin: GPIO5
+    cf1_pin: GPIO4
+    current_resistor: ${current_resistor}
+    voltage_divider: ${voltage_divider}
+    change_mode_every: 4
+    update_interval: 10s
+    current:
+      name: "Strom"
+      accuracy_decimals: 3
+    voltage:
+      name: "Spannung"
+      accuracy_decimals: 1
+    power:
+      name: "Leistung"
+      accuracy_decimals: 1
+
+  - platform: wifi_signal
+    name: "WLAN-Signal"
+    update_interval: 60s
+
+button:
+  - platform: restart
+    name: "Neustart"
