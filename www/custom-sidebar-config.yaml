@@ -1,10 +1,10 @@
 # Custom Sidebar (elchininet/custom-sidebar) – Konfiguration
 # Liegt in HA unter /config/www/custom-sidebar-config.yaml
-# Stand 23.11.2026 (BodyOS ergänzt) – Konzept: Alltag | Themen | System (Info ist in Willkommen aufgegangen)
+# Stand 07.12.2026 – Konzept: Willkommen/Zuhause/BodyOS | Haushalt/To-do/Pflanzen | Werkstatt/Energie | System
 # divider: true zeichnet die Linie UNTER dem Eintrag.
 
 order:
-  # ---------- Alltag ----------
+  # ---------- Alltag: Start ----------
   - item: /dashboard-willkommen
     match: href
     order: 1
@@ -12,26 +12,29 @@ order:
     match: href
     name: Zuhause
     order: 2
-  - item: /dashboard-haushalt
+  - item: /dashboard-bodyos
     match: href
     order: 3
+    divider: true
+
+  # ---------- Alltag: Haushalt ----------
+  - item: /dashboard-haushalt
+    match: href
+    order: 4
   - item: /todo
     match: href
     name: To-do
-    order: 4
+    order: 5
   - item: /dashboard-pflanzen
     match: href
-    order: 5
+    order: 6
     divider: true
 
   # ---------- Themen ----------
   - item: /dashboard-fabrication
     match: href
-    order: 6
-  - item: /dashboard-energie
-    match: href
     order: 7
-  - item: /dashboard-bodyos
+  - item: /dashboard-energie
     match: href
     order: 8
     divider: true
@@ -75,6 +78,12 @@ exceptions:
       - item: /dashboard-bodyos
         match: href
         hide: true
+      # BodyOS ist ausgeblendet, also Trenner unter Zuhause
+      - item: /dashboard-beleuctung
+        match: href
+        name: Zuhause
+        order: 2
+        divider: true
       - item: /history
         match: href
         hide: true
