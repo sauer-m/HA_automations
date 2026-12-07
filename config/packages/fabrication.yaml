@@ -286,7 +286,9 @@ template:
   # gebucht auf die FilaMan-Spule mit Lagerort "A1 Mini - Slot N" bzw.
   # "A1 Mini - Extern" bzw. "H2C - AMS 1 Slot 1" … "H2C - Extern 2" (zuletzt
   # aktiver Slot im Druck, Zuordnung in slotmap). Mehrfarbdrucke werden
-  # komplett dieser Spule zugerechnet. Ohne Messsteckdose kein Strom.
+  # komplett dieser Spule zugerechnet. Strom: Zählerstand der Messsteckdose
+  # (zaehler) bei Start in laufend.e0, am Ende Differenz × Strompreis.
+  # Gesamt = Strom + Filament; fehlt eines, zählt nur das andere.
   - triggers:
       - trigger: state
         entity_id: sensor.prusa_xl
@@ -369,6 +371,7 @@ template:
               gewicht: sensor.a1mini_0309da442500462_gewicht_des_drucks
               fortschritt: sensor.a1mini_0309da442500462_druckfortschritt
               ort: A1 Mini
+              zaehler: sensor.buro_bambu_lab_a1_mini_energie
             H2C:
               typ: bambu
               datei: sensor.buro_h2c_31b8bp611801347_name_der_aufgabe
@@ -377,6 +380,7 @@ template:
               gewicht: sensor.buro_h2c_31b8bp611801347_gewicht_des_drucks
               fortschritt: sensor.buro_h2c_31b8bp611801347_druckfortschritt
               ort: H2C
+              zaehler: sensor.buro_bambu_lab_h2c_energie
           max_eintraege: 50
           # Slot-Entität -> Name im FilaMan-Lagerort "<Drucker> - <Name>"
           slotmap:
@@ -430,7 +434,12 @@ template:
                 {% set sp = (state_attr('sensor.filaman_spulen', 'spulen') or [])
                             | selectattr('ort', 'eq', ort) | first | default(none) %}
                 {% set fil = (g * (sp.eur_pro_g or 0)) if sp else none %}
-                {% set strom = none %}{% set kwh = none %}
+                {% set z1 = states(q.zaehler) if q.get('zaehler') else none %}
+                {% set z0 = l.get('e0') %}
+                {% if is_number(z1) and is_number(z0) and (z1 | float) >= (z0 | float) %}
+                  {% set kwh = ((z1 | float) - (z0 | float)) | round(3) %}
+                  {% set strom = kwh * states('input_number.energy_costs_electricity') | float(0) %}
+                {% else %}{% set strom = none %}{% set kwh = none %}{% endif %}
                 {% set spule_id = sp.id if sp else none %}
               {% else %}
                 {% set strom = states(q.strom) | float(0) %}
@@ -523,12 +532,13 @@ template:
               {{ rest + [{'drucker': drucker,
                           'datei': d,
                           'start': (trigger.to_state.last_changed | as_local).isoformat(),
-                          'slot': l.get('slot') or aktiv}] }}
+                          'slot': l.get('slot') or aktiv,
+                          'e0': (states(q.zaehler) | float(none)) if q.get('zaehler') else none}] }}
             {% elif art == 'slot' %}
               {% set s = slotmap.get(drucker, []) | selectattr('0', 'eq', trigger.entity_id)
                          | map(attribute='1') | first | default(none) %}
               {{ rest + [{'drucker': drucker, 'datei': l.get('datei'),
-                          'start': l.get('start'), 'slot': s}] }}
+                          'start': l.get('start'), 'slot': s, 'e0': l.get('e0')}] }}
             {% elif art == 'ende' %}{{ rest }}{% else %}{{ laufend_alt }}{% endif %}
           # Laufende Summe seit Beginn (bleibt, auch wenn alte Einträge rausfallen).
           summe: "{{ summe_neu }}"

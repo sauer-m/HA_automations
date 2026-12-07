@@ -756,6 +756,16 @@
                       "entity": "sensor.prusa_xl_keller_energie",
                       "name": "Prusa XL",
                       "color": "#ff6f00"
+                    },
+                    {
+                      "entity": "sensor.buro_bambu_lab_a1_mini_energie",
+                      "name": "A1 mini",
+                      "color": "#a9b8c4"
+                    },
+                    {
+                      "entity": "sensor.buro_bambu_lab_h2c_energie",
+                      "name": "H2C",
+                      "color": "#ffd400"
                     }
                   ],
                   "stat_types": [
@@ -772,7 +782,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "<sub>Nur der Prusa XL hängt an einer Messsteckdose. A1 Mini und H2C erscheinen hier, sobald sie eine bekommen.</sub>"
+                  "content": "<sub>Alle drei Drucker hängen an Messsteckdosen (A1 mini und H2C seit 05.12.2026). Stromkosten je Druck: Zählerdifferenz Start→Ende × Strompreis; Gesamt = Strom + Filament, fehlt der Filamentpreis, zählt nur der Strom.</sub>"
                 }
               ]
             },
