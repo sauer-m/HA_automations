@@ -1,11 +1,14 @@
 # Steckerleisten der 3D-Drucker im Büro (Shelly Power Strip 4 Gen4)
 #   Steckerleiste H2C     192.168.1.227  (H2C, AMS 2 Pro 01/02, AMS HT)
-#   Steckerleiste A1 mini 192.168.1.72   (A1 mini, AMS Heater, Elegoo H1 HT, Dose 4)
+#   Steckerleiste A1 mini 192.168.1.72   (A1 mini, AMS Heater, Elegoo H1 HT, Laptop-Dock 2)
 # Sperrt die vier Steckdosentasten einer Leiste, solange ihr Drucker druckt,
 # und gibt sie danach wieder frei. Schaltet selbst keine Steckdose.
 #   detached  = Taste schaltet nicht
 #   momentary = Taste schaltet die Steckdose (Werkseinstellung)
 # Die fünfte (globale) Taste lässt sich per Firmware nicht sperren.
+# Dauerhaft gesperrt (immer detached, auch ohne Druck), seit 08.12.2026:
+#   A1-Leiste Dose 4 (switch:3) = Laptop-Dock 2, darf nie aus. Zusätzlich hält das
+#   Shelly-Skript "dock-immer-an" auf der Leiste die Dose an (fängt die globale Taste ab).
 
 rest_command:
   drucker_leiste_tasten:
@@ -14,11 +17,11 @@ rest_command:
     content_type: "application/json"
     timeout: 10
     payload: >-
+      {% set fest = immer_gesperrt if immer_gesperrt is defined else [] %}
       {"id":1,"method":"PowerStrip_UI.SetConfig","params":{"config":{"controls":{
-      "switch:0":{"in_mode":"{{ modus }}"},
-      "switch:1":{"in_mode":"{{ modus }}"},
-      "switch:2":{"in_mode":"{{ modus }}"},
-      "switch:3":{"in_mode":"{{ modus }}"}}}}}
+      {%- for i in range(4) %}{% set k = 'switch:' ~ i %}
+      "{{ k }}":{"in_mode":"{{ 'detached' if k in fest else modus }}"}{{ ',' if not loop.last }}
+      {%- endfor %}}}}}
 
 automation:
   - id: steckerleiste_h2c_tastensperre
@@ -32,6 +35,8 @@ automation:
       leisten:
         sensor.buro_h2c_31b8bp611801347_druckstatus: "192.168.1.227"
         sensor.a1mini_0309da442500462_druckstatus: "192.168.1.72"
+      immer_gesperrt:
+        "192.168.1.72": ["switch:3"]
       sperren: [prepare, slicing, running, pause]
       freigeben: [idle, finish, failed]
     triggers:
@@ -57,3 +62,4 @@ automation:
                   data:
                     host: "{{ leisten[repeat.item] }}"
                     modus: "{{ 'detached' if status in sperren else 'momentary' }}"
+                    immer_gesperrt: "{{ immer_gesperrt.get(leisten[repeat.item], []) }}"

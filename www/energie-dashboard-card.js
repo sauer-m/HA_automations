@@ -1,5 +1,7 @@
 // energie-dashboard-card: Energie-Übersicht nach Mockup v1 (17.11.2026), Live-Daten aus HA
 // 06.12.2026: alle 24 Messstellen, Live-Torte, Grundlast je Gerät, Info-Buttons
+// 07.12.2026: 26 Messstellen (BZ-Steckdose und Subwoofer mit ESPHome-Zähler), Licht Ess-/Wohnzimmer korrigiert
+// 08.12.2026: 27 Messstellen, Laptop-Dock 2 (A1-Leiste Dose 4) unter Medien & Büro, nicht 3D-Druck
 const PRICE = 'input_number.energy_costs_electricity';
 const CATS = ['3D-Druck', 'Haushalt', 'Kühlen', 'Licht', 'Medien & Büro', 'Server'];
 const LIGHT = 3, SERVER = 5;
@@ -19,22 +21,25 @@ const DEV = [
   ['Waschmaschine', 'HWR', 1, 'waschmaschine', 'hwr_waschmaschine'],
   ['Trockner', 'HWR', 1, 'trockner', 'hwr_trockner'],
   ['Kaffeemaschine', 'Küche', 1, 'kaffeemaschine'],
+  ['Steckdose Bad', 'Bad', 1, 'bz_steckdose'],
   ['Kühlschrank', 'Küche', 2, 'kuche_schaltausgang_kuhlschrank'],
   ['Gefrierschrank', 'HWR', 2, 'hwr_schaltausgang_gefrierschrank'],
   ['MealPrep-Kühlschrank', 'HWR', 2, 'hwr_schaltausgang_mealprep_kuhlschrank'],
-  ['Esszimmerlicht', 'Esszimmer', 3, 'schalter_wohnzimmerlicht'],
-  ['Wohnzimmerlicht', 'Wohnzimmer', 3, 'schalter_esszimmerlicht'],
+  ['Esszimmerlicht', 'Esszimmer', 3, 'schalter_esszimmerlicht'],
+  ['Wohnzimmerlicht', 'Wohnzimmer', 3, 'schalter_wohnzimmerlicht'],
   ['Badezimmerlicht', 'Bad', 3, 'badezimmer_schaltausgang_badezimmerlicht'],
   ['Flurlicht', 'Flur', 3, 'schalter_flurlicht'],
   ['Beamer', 'Wohnzimmer', 4, 'wohnzimmer_schaltausgang_beamer_wohnzimmer'],
   ['Steckerleiste WZ', 'Wohnzimmer', 4, 'wohnzimmer_schaltausgang_steckerleiste_wohnzimmer'],
+  ['Subwoofer', 'Wohnzimmer', 4, 'wohnzimmer_schaltausgang_subwoofer'],
   ['Büro-Dock', 'Büro', 4, 'buro_schaltausgang_steckerleiste_dock_buro'],
+  ['Laptop-Dock 2', 'Büro', 4, 'buro_laptop_dock_2'],
   ['Server (250 W geschätzt)', 'Server', 5, 'server'],
 ].map(([name, area, cat, k, cyc]) => ({ name, area, cat, e: S(k + '_energie'), p: S(k + '_leistung'), cyc }));
 // Sankey-Gruppe: Lichter zusammengefasst, sonst Raum
 const GRP = (d) => (d.cat === LIGHT ? 'Licht' : d.area);
 const INFO = {
-  jetzt: 'Summe der aktuellen Leistung aller Messstellen: Shelly-Steckdosen, Lichtschalter, Drucker-Steckerleisten und die Server-Schätzung (250 W). Herd, Ofen und alles ohne Shelly fehlen. Klick öffnet den Verlauf.',
+  jetzt: 'Summe der aktuellen Leistung aller Messstellen: Shelly- und ESPHome-Steckdosen, Lichtschalter, Drucker-Steckerleisten und die Server-Schätzung (250 W). Herd, Ofen und alles ohne Messstecker fehlen. Klick öffnet den Verlauf.',
   per: 'Kosten der erfassten Geräte im gewählten Zeitraum, gerechnet mit dem Strompreis oben. Ohne Hauszähler liegt die echte Stromrechnung höher.',
   fc: 'Hochrechnung: bisherige Kosten geteilt durch die vergangene Zeit, auf den ganzen Monat (bzw. das Jahr) gestreckt. Der Balken zeigt, wie viel davon schon verbraucht ist.',
   base: 'Was immer läuft: je Gerät der niedrige Stundenmittelwert der letzten 7 Tage (10-%-Wert, damit Einrichtungs-Lücken nicht zählen), addiert. Typisch: Kühlgeräte, Server, Standby von Druckern und Docks. Euro-Wert = ein Jahr Dauerbetrieb.',

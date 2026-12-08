@@ -70,3 +70,13 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - Die AMS-1-Trocknung läuft über den H2C selbst und steckt in dessen Zähler, nicht im Trocknerbündel.
 - Kostenkarten: Zeile „Trockner“ unter der Kopfsumme (Übersicht mit Aufteilung XL/A1/H2C, Detailseiten nur das eigene Bündel), kWh aus `kwh_perioden` × `input_number.energy_costs_electricity`, ausdrücklich nicht in den Druckkosten.
 - Diagramm „Stromverbrauch pro Tag“ hat drei weitere Reihen (Trockner XL/A1/H2C). Daten erst ab 08.12.2026.
+
+## Laptop-Dock 2 an der A1-Leiste (08.12.2026)
+- Dose 4 der Steckerleiste A1 mini (192.168.1.72, `switch:3`) versorgt die zweite Laptop-Dockingstation. HA-Gerät „Laptop-Dock 2“, Entitäten `sensor.buro_laptop_dock_2_leistung` / `_energie` (vorher `*_steckerleiste_a1_mini_dose_4_*`).
+- Gehört nicht zum 3D-Druck: weder in den Druckkosten (die nutzen nur `sensor.buro_bambu_lab_a1_mini_energie`) noch im Trocknerbündel A1 (Dose 2+3). Eigener Punkt in den HA-Energie-Einstellungen (Netzquelle + Einzelgerät „Laptop-Dock 2“), in `sensor.energie_leistung_erfasst` / `sensor.energie_erfasst_gesamt` und in der Energie-Übersicht unter „Medien & Büro“.
+- Darf nie aus. Vier Sperren:
+  1. Shelly `initial_state: on` (nach Stromausfall immer an).
+  2. Taste 4 dauerhaft `detached`; `packages/drucker_steckerleisten.yaml` setzt sie über `immer_gesperrt` auch nach Druckende nicht zurück.
+  3. HA-Schalter `switch.buro_laptop_dock_2` deaktiviert (keine Szene, kein Bereichsbefehl, kein Dashboard kann sie schalten).
+  4. Shelly-Skript „dock-immer-an“ (Skript-ID 1 auf .72, Quelle `ha/shelly/dock-immer-an.js`) schaltet die Dose sofort wieder ein, auch nach der globalen Taste, App oder Cloud. Ausnahme: Schutzabschaltung (Überlast/Übertemperatur) bleibt aus.
+- Bewusst ausschalten: erst das Skript in der Shelly-Weboberfläche (http://192.168.1.72 → Scripts) stoppen.
