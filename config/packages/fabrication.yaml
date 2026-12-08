@@ -288,7 +288,14 @@ template:
   # aktiver Slot im Druck, Zuordnung in slotmap). Mehrfarbdrucke werden
   # komplett dieser Spule zugerechnet. Strom: Zählerstand der Messsteckdose
   # (zaehler) bei Start in laufend.e0, am Ende Differenz × Strompreis.
-  # Gesamt = Strom + Filament; fehlt eines, zählt nur das andere.
+  # Filament ohne FilaMan-Spule mit Preis (Bambu) bzw. mit 0 € (Prusa): Schätzung
+  # Gramm × input_number.filament_schatzpreis_pro_spule / 1000 g, Eintrag
+  # fil_geschaetzt: true (seit 08.12.2026). Ohne Gramm (H2C meldet kein Gewicht)
+  # bleibt Filament leer.
+  # Gesamt = Strom + Filament; fehlt eines, zählt nur das andere; fehlen beide: leer.
+  # Import-Extras: loeschen (Liste von ende-Zeiten), neu_schaetzen: true
+  # (Schätzung für alle Einträge mit Gramm, aber ohne echten Preis, neu rechnen),
+  # e0 ({Drucker: Zählerstand}) setzt den Startzählerstand eines laufenden Drucks.
   - triggers:
       - trigger: state
         entity_id: sensor.prusa_xl
@@ -310,6 +317,8 @@ template:
       - trigger: state
         entity_id: sensor.a1mini_0309da442500462_druckstatus
         to: [finish, failed]
+        # nach dem Einschalten meldet der Drucker den alten Endstatus erneut
+        not_from: [unavailable, unknown, offline]
         id: ende|A1 Mini
       - trigger: state
         entity_id:
@@ -330,6 +339,7 @@ template:
       - trigger: state
         entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
         to: [finish, failed]
+        not_from: [unavailable, unknown, offline]
         id: ende|H2C
       - trigger: state
         entity_id:
@@ -406,6 +416,8 @@ template:
               - [sensor.h2c_31b8bp611801347_ams_128_slot_1, AMS HT Slot 1]
               - [sensor.buro_h2c_31b8bp611801347_externalspool_externe_spule, Extern 1]
               - [sensor.buro_h2c_31b8bp611801347_externalspool2_externe_spule, Extern 2]
+          # Schätzpreis für Filament ohne FilaMan-Preis: € je 1-kg-Spule -> €/g
+          schaetz_eur_g: "{{ states('input_number.filament_schatzpreis_pro_spule') | float(15) / 1000 }}"
           art: "{{ trigger.id.split('|')[0] }}"
           drucker: "{{ trigger.id.split('|')[1] }}"
           aktiv: >-
@@ -433,7 +445,9 @@ template:
                 {% set ort = q.ort ~ ' - ' ~ (l.get('slot') or aktiv or 'Extern') %}
                 {% set sp = (state_attr('sensor.filaman_spulen', 'spulen') or [])
                             | selectattr('ort', 'eq', ort) | first | default(none) %}
-                {% set fil = (g * (sp.eur_pro_g or 0)) if sp else none %}
+                {% set preis = sp.eur_pro_g if sp and (sp.eur_pro_g or 0) > 0 else none %}
+                {% set geschaetzt = preis is none and g > 0 %}
+                {% set fil = (g * preis) if preis is not none else ((g * schaetz_eur_g) if geschaetzt else none) %}
                 {% set z1 = states(q.zaehler) if q.get('zaehler') else none %}
                 {% set z0 = l.get('e0') %}
                 {% if is_number(z1) and is_number(z0) and (z1 | float) >= (z0 | float) %}
@@ -446,6 +460,8 @@ template:
                 {% set kwh = states(q.energie) | float(0) | round(3) %}
                 {% set fil = states(q.filament) | float(0) %}
                 {% set g = state_attr(q.filament, 'gramm') | float(0) %}
+                {% set geschaetzt = fil == 0 and g > 0 %}
+                {% if geschaetzt %}{% set fil = g * schaetz_eur_g %}{% endif %}
                 {% set ort = none %}{% set spule_id = none %}
               {% endif %}
               {{ [{
@@ -460,14 +476,31 @@ template:
                 'strom': (strom | round(2)) if strom is not none else none,
                 'g': g | round(1),
                 'filament': (fil | round(2)) if fil is not none else none,
-                'gesamt': ((strom or 0) + (fil or 0)) | round(2),
+                'fil_geschaetzt': geschaetzt,
+                'gesamt': (((strom or 0) + (fil or 0)) | round(2)) if (strom is not none or fil is not none) else none,
                 'spule_id': spule_id,
                 'ort': ort
               }] }}
             {% elif art == 'import' %}
-              {{ trigger.event.data.get('drucke', []) }}
+              {% set dat = trigger.event.data %}
+              {% set ns = namespace(l=dat.get('drucke', [])) %}
+              {% if dat.get('neu_schaetzen') %}
+                {% set fest = (ns.l | map(attribute='ende') | list) + dat.get('loeschen', []) %}
+                {% for e in alt if e.ende not in fest %}
+                  {% set g = e.g | float(0) %}
+                  {% if g > 0 and (e.filament is none or e.get('fil_geschaetzt')) %}
+                    {% set f = (g * schaetz_eur_g) | round(2) %}
+                    {% set ns.l = ns.l + [dict(e, filament=f, fil_geschaetzt=true, gesamt=((e.strom or 0) + f) | round(2))] %}
+                  {% elif e.filament is none and e.strom is none and e.gesamt is not none %}
+                    {% set ns.l = ns.l + [dict(e, gesamt=none)] %}
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+              {{ ns.l }}
             {% else %}[]{% endif %}
-          ersetzt: "{{ neu | map(attribute='ende') | list }}"
+          ersetzt: >-
+            {{ (neu | map(attribute='ende') | list)
+               + (trigger.event.data.get('loeschen', []) if art == 'import' else []) }}
           weg: "{{ alt | selectattr('ende', 'in', ersetzt) | list }}"
           summe_neu: >-
             {{ {'anzahl': summe_alt.anzahl + (neu | count) - (weg | count),
@@ -539,6 +572,13 @@ template:
                          | map(attribute='1') | first | default(none) %}
               {{ rest + [{'drucker': drucker, 'datei': l.get('datei'),
                           'start': l.get('start'), 'slot': s, 'e0': l.get('e0')}] }}
+            {% elif art == 'import' %}
+              {% set e0 = trigger.event.data.get('e0', {}) %}
+              {% set ns2 = namespace(l=[]) %}
+              {% for x in laufend_alt %}
+                {% set ns2.l = ns2.l + [dict(x, e0=e0[x.drucker]) if x.drucker in e0 else x] %}
+              {% endfor %}
+              {{ ns2.l }}
             {% elif art == 'ende' %}{{ rest }}{% else %}{{ laufend_alt }}{% endif %}
           # Laufende Summe seit Beginn (bleibt, auch wenn alte Einträge rausfallen).
           summe: "{{ summe_neu }}"

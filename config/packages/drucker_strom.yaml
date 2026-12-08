@@ -85,6 +85,63 @@ template:
         icon: mdi:printer-3d-nozzle-heat
         delay_off: { minutes: 40 }
         state: "{{ states('sensor.werkstatt_peripherie_leistung') | float(0) > 100 }}"
+
+  # Trockner-Strom gebündelt je Drucker (seit 08.12.2026), für Stromdiagramm und
+  # Kostenliste der Drucker-Seite:
+  #   Prusa XL: Sunlu (sensor.sunlu_trockner_energie, Riemann-Helfer aus der Leistung)
+  #   A1 mini:  AMS Heater + Elegoo H1 HT (Dosen 2/3 der A1-Leiste)
+  #   H2C:      AMS 2 + AMS 3 + AMS HT (Dosen 2–4 der H2C-Leiste); AMS 1 hängt am
+  #             H2C selbst und ist im Druckerstrom enthalten.
+  # Zählt nur Zuwächse der Quellzähler gegen den zuletzt gesehenen Wert (Attribut
+  # letzte), damit Dosen-Neustarts oder unavailable-Lücken die Summe nicht verfälschen.
+  # kwh_perioden: {JJJJ, JJJJ-MM, JJJJ-MM-TT (40 Tage)} -> kWh.
+  - triggers:
+      - trigger: state
+        entity_id: sensor.sunlu_trockner_energie
+    sensor:
+      - name: Trockner Prusa XL Energie
+        unique_id: trockner_prusa_xl_energie
+        <<: &trockner_energie
+          device_class: energy
+          state_class: total_increasing
+          unit_of_measurement: kWh
+          icon: mdi:printer-3d-nozzle-heat-outline
+          state: >-
+            {% set l = this.attributes.get('letzte') or {} %}
+            {% set n = trigger.to_state.state if trigger.to_state else 'x' %}
+            {% set lv = l.get(trigger.entity_id) %}
+            {% set d = 0 if not is_number(n) or lv is none else (((n | float) - lv) if (n | float) >= lv else (n | float)) %}
+            {{ ((this.state | float(0)) + d) | round(4) }}
+          attributes:
+            letzte: >-
+              {% set l = this.attributes.get('letzte') or {} %}
+              {% set n = trigger.to_state.state if trigger.to_state else 'x' %}
+              {{ dict(l, **{trigger.entity_id: n | float}) if is_number(n) else l }}
+            kwh_perioden: >-
+              {% set l = this.attributes.get('letzte') or {} %}
+              {% set n = trigger.to_state.state if trigger.to_state else 'x' %}
+              {% set lv = l.get(trigger.entity_id) %}
+              {% set d = 0 if not is_number(n) or lv is none else (((n | float) - lv) if (n | float) >= lv else (n | float)) %}
+              {% set p = this.attributes.get('kwh_perioden') or {} %}
+              {% set t = now().strftime('%Y-%m-%d') %}
+              {% set p = dict(p, **{t: (p.get(t, 0) + d) | round(4), t[:7]: (p.get(t[:7], 0) + d) | round(4), t[:4]: (p.get(t[:4], 0) + d) | round(4)}) %}
+              {% set grenze = (now() - timedelta(days=40)).strftime('%Y-%m-%d') %}
+              {{ dict(p.items() | rejectattr('0', 'lt', grenze) | list
+                      + (p.items() | selectattr('0', 'lt', grenze) | rejectattr('0', 'search', '^\d{4}-\d{2}-\d{2}$') | list)) }}
+  - triggers:
+      - trigger: state
+        entity_id: [sensor.buro_ams_heater_energie, sensor.buro_elegoo_h1_ht_energie]
+    sensor:
+      - name: Trockner A1 mini Energie
+        unique_id: trockner_a1_mini_energie
+        <<: *trockner_energie
+  - triggers:
+      - trigger: state
+        entity_id: [sensor.buro_ams_2_pro_01_energie, sensor.buro_ams_2_pro_02_energie, sensor.buro_ams_ht_energie]
+    sensor:
+      - name: Trockner H2C Energie
+        unique_id: trockner_h2c_energie
+        <<: *trockner_energie
   - binary_sensor:
       # Hysterese: an ab Schwelle, aus erst 5 Punkte darunter; dazu 15 min Entprellung.
       # Ist der H2C aus (Sensor unavailable), bleibt der letzte Zustand stehen.

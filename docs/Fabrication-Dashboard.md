@@ -27,12 +27,13 @@ Statuskachel `rows: 2`, Köpfe-/Slot-Liste `rows: 3`. Der Prusa listet immer all
 - Das Skript verweigert das Ausschalten (Fehlermeldung im UI), wenn
   - der Status auf printing, busy, paused, prepare, running, pause, slicing, init oder attention steht, oder
   - der Leistungssensor mehr als `max_watt` (60 W) meldet. Das greift auch, wenn PrusaLink gerade nicht erreichbar ist.
-- Felder: `steckdose`, `status`, `leistung` (optional), `max_watt`, `aktion` (an/aus/umschalten). Für A1 Mini und H2C dieselbe Kachel mit deren Entitäten anlegen, sobald sie eine schaltbare Steckdose haben. Auf der A1-Mini-Seite steht dafür ein Platzhalter.
+- Felder: `steckdose`, `status`, `leistung` (optional), `max_watt`, `aktion` (an/aus/umschalten). Seit 08.12.2026 hat jede Detailseite (A1 Mini, H2C) dieselbe Kachel: A1 mit `max_watt` 30, H2C mit 60 plus `trocknung: [binary_sensor.h2c_ams_trocknet]` und `zubehoer` (AMS 2, AMS 3, AMS HT schalten mit). Werte wie in `werkstatt-hud.js` und der Auto-Aus-Automation.
 - Ungetestet im Echtbetrieb: Der Testaufruf wurde am 18.11. von der Berechtigungsprüfung blockiert; geprüft sind nur die Templates.
 - Unabhängig davon schaltet `automation.prusa_xl_steckdose_nach_druckende_aus` die Steckdose 30 Min. nach Druckende unter 30 W ab.
+- Seit 05.12.2026 auch per Taster: IKEA TRADFRI shortcut button „Schalter Prusa XL“ (E1812, Z2M). `automation.prusa_xl_per_tradfri_taster_mit_drucksperre` reagiert auf MQTT `zigbee2mqtt/Schalter Prusa XL/action` = `on` und ruft das Skript mit denselben Werten wie die Kachel. Gesperrt = keine Rückmeldung am Taster. Repo 33bb52c, Obsidian `CORTEX\Smarthome\Prusa-Taster.md`.
 
 ## Stromverbrauch (seit 17.11.2026)
-Ansicht Drucker, Abschnitt „Druckkosten“: `statistics-graph` „Stromverbrauch pro Tag (30 Tage)“ aus `sensor.prusa_xl_keller_energie` (change/Tag, Balken), darunter ein Hinweis. A1 Mini und H2C aufnehmen, sobald sie Messsteckdosen haben. Gleiches Diagramm wie auf `dashboard-haushalt`.
+Ansicht Drucker, Abschnitt „Druckkosten“: `statistics-graph` „Stromverbrauch pro Tag“ (change/Tag, Balken), darunter ein Hinweis. Seit 05.12. mit A1 Mini und H2C, seit 08.12. mit den drei Trocknerbündeln (siehe unten).
 
 ## Laser
 Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
@@ -49,4 +50,23 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - HMS `0500_0500_0001_0031` (Slicer-Version inkompatibel, blinkt ~2 s) löst keinen Push aus.
 - Benachrichtigungen (`automation.fabrication_druckerbenachrichtigungen`) seit 29.11. auch für den H2C: Fertig/Abbruch über die Druckhistorie, Warnung bei `pause`, HMS-Fehler und Druckfehler (Trigger-ID `h2c_problem`), Kamerabild und Tipp öffnet `/dashboard-fabrication/h2c`. Noch nicht mit echtem Ereignis getestet. AMS HT kommt Anfang Dezember, dann Slot-Liste erweitern. Kamera blieb im Test schwarz (beim A1 Mini gleichzeitig auch), beobachten.
 - Zugangscode ändert sich bei jedem Umschalten von LAN- oder Developer-Modus. Dann HA-Eintrag über *Konfigurieren* → `lan` neu setzen (am 29.11. beim A1 Mini nötig).
-- Schaltbare Messsteckdosen für A1 Mini und H2C, dann Einschalter wie beim Prusa XL.
+- ~~Schaltbare Messsteckdosen für A1 Mini und H2C, dann Einschalter wie beim Prusa XL.~~ Erledigt 05.–08.12.2026.
+
+## Fehleranzeige und Steuerung (08.12.2026)
+- Detailseiten A1 Mini und H2C: Markdown-Karte direkt hinter der Status-Glow-Karte, sichtbar wenn `binary_sensor.<präfix>_druckfehler` oder `_hms_fehler` an ist. Zeigt den Druckfehler (Text, Code, seit wann) und alle HMS-Meldungen aus den Attributen `N-Error`, `N-Severity`, `N-Wiki` (`Count` = Anzahl). Schweregrad: fatal/serious rot, common gelb.
+- Pause, Fortsetzen, Abbrechen und Geschwindigkeit bleiben immer sichtbar (Marcels Wunsch). Bietet ha-bambulab den Knopf nicht an (`unavailable`), steht an seiner Stelle ein gesperrter Zwilling: Kachel „<Name> · gesperrt“, `color: disabled`, alle Aktionen `none`. Echte Knöpfe ohne Zustandszeile (`hide_state`). Vorher zeigten sie gelbe „!“-Plaketten, die wie Druckerfehler aussahen.
+- Alle vier Kostenlisten zeigen über der Tabelle den laufenden Druck aus `sensor.druck_historie` → `laufend` (nur wenn der Drucker wirklich aktiv/pausiert ist). Grund: ein Druck kommt erst bei finish/failed in die Liste, Marcel suchte am 08.12. einen pausierten H2C-Druck.
+- Phantomeintrag: Beim Einschalten springt der H2C-Status `offline → failed`, das buchte am 06.12. 21:00 einen leeren „abgebrochenen“ Druck. Ende-Trigger A1/H2C haben jetzt `not_from: [unavailable, unknown, offline]`; der Eintrag wurde per Import-Event (`loeschen`) entfernt.
+- Backup-Notiz: `backups\dashboard-fabrication-2026-12-08-vorher.md`, Repo cfce88f; Stand vor Schätzung/Trockner: `backups\lovelace.dashboard_fabrication-2026-12-08-vor-schaetzung.json`.
+
+## Schätzpreis für Filament (08.12.2026)
+- Hat der Slot keine FilaMan-Spule mit Preis (Bambu) bzw. meldet der Prusa 0 € bei Gramm > 0, rechnet `sensor.druck_historie` das Filament mit `input_number.filament_schatzpreis_pro_spule` (15 € pro 1-kg-Spule, also 0,015 €/g). Eintrag bekommt `fil_geschaetzt: true`, Gesamt = Strom + Filament.
+- Dashboard markiert Schätzwerte mit „≈“: Filament- und Gesamtspalte, Kopfsumme, Summe je Drucker, „Seit Beginn“, „Letzter Druck“ in den Druckerspalten; Fußnote unter der Tabelle.
+- Import-Event `fabrication_druck_import` kann jetzt zusätzlich: `neu_schaetzen: true` (alte Einträge ohne Filamentpreis nachrechnen), `loeschen: [<ende>, …]` (Einträge entfernen), `e0: {Drucker: kWh}` (Startzählerstand für einen laufenden Druck nachtragen). Am 08.12. einmal ausgeführt: 26 A1-Drucke geschätzt, Summe seit Beginn 27,31 → 30,00 €.
+- H2C-Drucke melden 0 g (ha-bambulab liefert für den H2C kein Gewicht), daher dort weder Filament noch Schätzung. Strom erst ab Drucken mit Start nach dem 05.12.
+
+## Trockner im Stromverbrauch (08.12.2026)
+- `packages/drucker_strom.yaml`: drei Summensensoren `sensor.trockner_prusa_xl_energie` (Sunlu), `sensor.trockner_a1_mini_energie` (AMS-Heizung + Elegoo H1 HT), `sensor.trockner_h2c_energie` (AMS 2 Pro 01/02 + AMS HT). Trigger-Templates, zählen nur Zuwächse der Quellen (Zählerreset = neuer Startwert), Attribut `kwh_perioden` mit Jahr/Monat/Tag (Tage 40 Tage).
+- Die AMS-1-Trocknung läuft über den H2C selbst und steckt in dessen Zähler, nicht im Trocknerbündel.
+- Kostenkarten: Zeile „Trockner“ unter der Kopfsumme (Übersicht mit Aufteilung XL/A1/H2C, Detailseiten nur das eigene Bündel), kWh aus `kwh_perioden` × `input_number.energy_costs_electricity`, ausdrücklich nicht in den Druckkosten.
+- Diagramm „Stromverbrauch pro Tag“ hat drei weitere Reihen (Trockner XL/A1/H2C). Daten erst ab 08.12.2026.

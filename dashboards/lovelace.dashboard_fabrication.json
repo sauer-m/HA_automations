@@ -120,7 +120,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -349,7 +349,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -580,7 +580,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -743,14 +743,14 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set nur = '' %}{% set anz = 15 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ eur(e.filament) if e.filament is not none else '–' }} | **{{ eur(e.gesamt) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
+                  "content": "{% set nur = '' %}{% set anz = 15 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% set gs = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('ende','search','^' ~ key) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}{% set gs = (gs | selectattr('drucker','eq',nur) | list) if nur else gs %}{% set gz = '≈' if gs else '' %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ gz }}{{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ gz }}{{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% set tp = states('input_number.energy_costs_electricity') | float(0) %}{% set tr = [['Prusa XL', 'XL', 'sensor.trockner_prusa_xl_energie'], ['A1 Mini', 'A1', 'sensor.trockner_a1_mini_energie'], ['H2C', 'H2C', 'sensor.trockner_h2c_energie']] %}{% set tr = (tr | selectattr('0','eq',nur) | list) if nur else tr %}{% set ns = namespace(k=0, t=[]) %}{% for x in tr %}{% set kw = (state_attr(x[2], 'kwh_perioden') or {}).get(key, 0) | float(0) %}{% set ns.k = ns.k + kw %}{% set ns.t = ns.t + [x[1] ~ ' ' ~ eur(kw * tp)] %}{% endfor %}**Trockner** {{ eur(ns.k * tp) }} · {{ ('%.2f' | format(ns.k)) | replace('.', ',') }} kWh{{ ' (' ~ (ns.t | join(' · ')) ~ ')' if not nur }} · zusätzlich, nicht in den Druckkosten\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ '≈' if gs | selectattr('drucker','eq',r[1]) | list }}{{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ '≈' if (state_attr('sensor.druck_historie','drucke') or []) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list }}{{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}{% set sg = '≈' if e.get('fil_geschaetzt') else '' %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ (sg ~ eur(e.filament)) if e.filament is not none else '–' }} | **{{ (sg ~ eur(e.gesamt)) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% if d | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}\n<sub>≈ Schätzwert: Filament mit {{ states('input_number.filament_schatzpreis_pro_spule') | float(15) | round(0) | int }} € pro 1-kg-Spule gerechnet, weil keine FilaMan-Spule mit Preis zugeordnet ist</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
                   "grid_options": {
                     "columns": "full"
                   }
                 },
                 {
                   "type": "statistics-graph",
-                  "title": "Stromverbrauch pro Tag (30 Tage)",
+                  "title": "Stromverbrauch pro Tag (30 Tage, Drucker und Trockner)",
                   "entities": [
                     {
                       "entity": "sensor.prusa_xl_keller_energie",
@@ -766,6 +766,21 @@
                       "entity": "sensor.buro_bambu_lab_h2c_energie",
                       "name": "H2C",
                       "color": "#ffd400"
+                    },
+                    {
+                      "entity": "sensor.trockner_prusa_xl_energie",
+                      "name": "Trockner XL",
+                      "color": "#ffb070"
+                    },
+                    {
+                      "entity": "sensor.trockner_a1_mini_energie",
+                      "name": "Trockner A1",
+                      "color": "#5f6b75"
+                    },
+                    {
+                      "entity": "sensor.trockner_h2c_energie",
+                      "name": "Trockner H2C",
+                      "color": "#9c8400"
                     }
                   ],
                   "stat_types": [
@@ -782,7 +797,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "<sub>Alle drei Drucker hängen an Messsteckdosen (A1 mini und H2C seit 05.12.2026). Stromkosten je Druck: Zählerdifferenz Start→Ende × Strompreis; Gesamt = Strom + Filament, fehlt der Filamentpreis, zählt nur der Strom.</sub>"
+                  "content": "<sub>Alle drei Drucker hängen an Messsteckdosen (A1 mini und H2C seit 05.12.2026). Stromkosten je Druck: Zählerdifferenz Start→Ende × Strompreis; Gesamt = Strom + Filament. Ohne FilaMan-Spule mit Preis rechnet die Historie das Filament mit dem Schätzpreis (Helfer Filament-Schätzpreis pro Spule, 15 € pro 1-kg-Spule) und markiert den Betrag mit ≈. Trockner gebündelt je Drucker: XL = Sunlu, A1 = AMS-Heizung + Elegoo H1 HT, H2C = AMS 2 Pro 01/02 + AMS HT; die Trocknung im AMS 1 läuft über den H2C selbst und steckt in dessen Zähler. Trocknerstrom wird seit 08.12.2026 erfasst und zählt nicht zu den Druckkosten.</sub>"
                 }
               ]
             },
@@ -893,7 +908,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -1412,7 +1427,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set nur = 'Prusa XL' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ eur(e.filament) if e.filament is not none else '–' }} | **{{ eur(e.gesamt) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
+                  "content": "{% set nur = 'Prusa XL' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% set gs = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('ende','search','^' ~ key) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}{% set gs = (gs | selectattr('drucker','eq',nur) | list) if nur else gs %}{% set gz = '≈' if gs else '' %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ gz }}{{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ gz }}{{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% set tp = states('input_number.energy_costs_electricity') | float(0) %}{% set tr = [['Prusa XL', 'XL', 'sensor.trockner_prusa_xl_energie'], ['A1 Mini', 'A1', 'sensor.trockner_a1_mini_energie'], ['H2C', 'H2C', 'sensor.trockner_h2c_energie']] %}{% set tr = (tr | selectattr('0','eq',nur) | list) if nur else tr %}{% set ns = namespace(k=0, t=[]) %}{% for x in tr %}{% set kw = (state_attr(x[2], 'kwh_perioden') or {}).get(key, 0) | float(0) %}{% set ns.k = ns.k + kw %}{% set ns.t = ns.t + [x[1] ~ ' ' ~ eur(kw * tp)] %}{% endfor %}**Trockner** {{ eur(ns.k * tp) }} · {{ ('%.2f' | format(ns.k)) | replace('.', ',') }} kWh{{ ' (' ~ (ns.t | join(' · ')) ~ ')' if not nur }} · zusätzlich, nicht in den Druckkosten\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ '≈' if gs | selectattr('drucker','eq',r[1]) | list }}{{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ '≈' if (state_attr('sensor.druck_historie','drucke') or []) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list }}{{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}{% set sg = '≈' if e.get('fil_geschaetzt') else '' %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ (sg ~ eur(e.filament)) if e.filament is not none else '–' }} | **{{ (sg ~ eur(e.gesamt)) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% if d | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}\n<sub>≈ Schätzwert: Filament mit {{ states('input_number.filament_schatzpreis_pro_spule') | float(15) | round(0) | int }} € pro 1-kg-Spule gerechnet, weil keine FilaMan-Spule mit Preis zugeordnet ist</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
                   "grid_options": {
                     "columns": "full"
                   }
@@ -1473,7 +1488,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -1883,6 +1898,36 @@
                 },
                 {
                   "type": "tile",
+                  "entity": "switch.buro_bambu_lab_a1_mini",
+                  "name": "Pause · gesperrt",
+                  "icon": "mdi:pause",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.a1mini_0309da442500462_druckvorgang_anhalten",
+                      "state": "unavailable"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
                   "entity": "button.a1mini_0309da442500462_druckvorgang_fortsetzen",
                   "name": "Fortsetzen",
                   "icon": "mdi:play",
@@ -1904,6 +1949,36 @@
                       "state_not": [
                         "unavailable"
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.buro_bambu_lab_a1_mini",
+                  "name": "Fortsetzen · gesperrt",
+                  "icon": "mdi:play",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.a1mini_0309da442500462_druckvorgang_fortsetzen",
+                      "state": "unavailable"
                     }
                   ]
                 },
@@ -1934,6 +2009,36 @@
                       "state_not": [
                         "unavailable"
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.buro_bambu_lab_a1_mini",
+                  "name": "Abbrechen · gesperrt",
+                  "icon": "mdi:stop",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.a1mini_0309da442500462_druckvorgang_beenden",
+                      "state": "unavailable"
                     }
                   ]
                 },
@@ -2050,6 +2155,36 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.buro_bambu_lab_a1_mini",
+                  "name": "Geschwindigkeit · gesperrt",
+                  "icon": "mdi:speedometer",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.a1mini_0309da442500462_druckgeschwindigkeit",
+                      "state": "unavailable"
+                    }
+                  ]
                 }
               ]
             },
@@ -2079,7 +2214,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set nur = 'A1 Mini' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ eur(e.filament) if e.filament is not none else '–' }} | **{{ eur(e.gesamt) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
+                  "content": "{% set nur = 'A1 Mini' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% set gs = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('ende','search','^' ~ key) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}{% set gs = (gs | selectattr('drucker','eq',nur) | list) if nur else gs %}{% set gz = '≈' if gs else '' %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ gz }}{{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ gz }}{{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% set tp = states('input_number.energy_costs_electricity') | float(0) %}{% set tr = [['Prusa XL', 'XL', 'sensor.trockner_prusa_xl_energie'], ['A1 Mini', 'A1', 'sensor.trockner_a1_mini_energie'], ['H2C', 'H2C', 'sensor.trockner_h2c_energie']] %}{% set tr = (tr | selectattr('0','eq',nur) | list) if nur else tr %}{% set ns = namespace(k=0, t=[]) %}{% for x in tr %}{% set kw = (state_attr(x[2], 'kwh_perioden') or {}).get(key, 0) | float(0) %}{% set ns.k = ns.k + kw %}{% set ns.t = ns.t + [x[1] ~ ' ' ~ eur(kw * tp)] %}{% endfor %}**Trockner** {{ eur(ns.k * tp) }} · {{ ('%.2f' | format(ns.k)) | replace('.', ',') }} kWh{{ ' (' ~ (ns.t | join(' · ')) ~ ')' if not nur }} · zusätzlich, nicht in den Druckkosten\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ '≈' if gs | selectattr('drucker','eq',r[1]) | list }}{{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ '≈' if (state_attr('sensor.druck_historie','drucke') or []) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list }}{{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}{% set sg = '≈' if e.get('fil_geschaetzt') else '' %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ (sg ~ eur(e.filament)) if e.filament is not none else '–' }} | **{{ (sg ~ eur(e.gesamt)) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% if d | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}\n<sub>≈ Schätzwert: Filament mit {{ states('input_number.filament_schatzpreis_pro_spule') | float(15) | round(0) | int }} € pro 1-kg-Spule gerechnet, weil keine FilaMan-Spule mit Preis zugeordnet ist</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
                   "grid_options": {
                     "columns": "full"
                   }
@@ -2187,7 +2322,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -2737,6 +2872,36 @@
                 },
                 {
                   "type": "tile",
+                  "entity": "switch.buro_bambu_lab_h2c",
+                  "name": "Pause · gesperrt",
+                  "icon": "mdi:pause",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.buro_h2c_31b8bp611801347_druckvorgang_anhalten",
+                      "state": "unavailable"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
                   "entity": "button.buro_h2c_31b8bp611801347_druckvorgang_fortsetzen",
                   "name": "Fortsetzen",
                   "icon": "mdi:play",
@@ -2758,6 +2923,36 @@
                       "state_not": [
                         "unavailable"
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.buro_bambu_lab_h2c",
+                  "name": "Fortsetzen · gesperrt",
+                  "icon": "mdi:play",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.buro_h2c_31b8bp611801347_druckvorgang_fortsetzen",
+                      "state": "unavailable"
                     }
                   ]
                 },
@@ -2793,6 +2988,36 @@
                 },
                 {
                   "type": "tile",
+                  "entity": "switch.buro_bambu_lab_h2c",
+                  "name": "Abbrechen · gesperrt",
+                  "icon": "mdi:stop",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "button.buro_h2c_31b8bp611801347_druckvorgang_beenden",
+                      "state": "unavailable"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
                   "entity": "light.buro_h2c_31b8bp611801347_druckraumbeleuchtung",
                   "name": "Licht",
                   "grid_options": {
@@ -2818,6 +3043,36 @@
                       "state_not": [
                         "unavailable"
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.buro_bambu_lab_h2c",
+                  "name": "Geschwindigkeit · gesperrt",
+                  "icon": "mdi:speedometer",
+                  "color": "disabled",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "none"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "hold_action": {
+                    "action": "none"
+                  },
+                  "double_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.buro_h2c_31b8bp611801347_druckgeschwindigkeit",
+                      "state": "unavailable"
                     }
                   ]
                 }
@@ -2849,7 +3104,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set nur = 'H2C' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ eur(e.filament) if e.filament is not none else '–' }} | **{{ eur(e.gesamt) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
+                  "content": "{% set nur = 'H2C' %}{% set anz = 10 %}{% set z = states('input_select.fabrication_zeitraum') %}{% set mo = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] %}{% set key = now().strftime({'Tag': '%Y-%m-%d', 'Monat': '%Y-%m', 'Jahr': '%Y'}.get(z, '%Y-%m')) %}{% set titel = {'Tag': 'Heute, ' ~ now().strftime('%d.%m.%Y'), 'Monat': mo[now().month - 1] ~ ' ' ~ now().year, 'Jahr': 'Jahr ' ~ now().year}.get(z, '') %}{% set rows = (state_attr('sensor.druck_historie','perioden') or []) | selectattr('0','eq',key) | list %}{% set rows = (rows | selectattr('1','eq',nur) | list) if nur else rows %}{% set gs = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('ende','search','^' ~ key) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}{% set gs = (gs | selectattr('drucker','eq',nur) | list) if nur else gs %}{% set gz = '≈' if gs else '' %}{% macro eur(x) %}{{ ('%.2f' | format(x | float(0))) | replace('.', ',') }} €{% endmacro %}## {{ gz }}{{ eur(rows | map(attribute='3') | sum) }}\n**{{ titel }}** · {{ rows | map(attribute='2') | sum }} Drucke · Strom {{ eur(rows | map(attribute='4') | sum) }} · Filament {{ gz }}{{ eur(rows | map(attribute='5') | sum) }} · {{ rows | map(attribute='6') | sum | round(0) | int }} g\n{% set tp = states('input_number.energy_costs_electricity') | float(0) %}{% set tr = [['Prusa XL', 'XL', 'sensor.trockner_prusa_xl_energie'], ['A1 Mini', 'A1', 'sensor.trockner_a1_mini_energie'], ['H2C', 'H2C', 'sensor.trockner_h2c_energie']] %}{% set tr = (tr | selectattr('0','eq',nur) | list) if nur else tr %}{% set ns = namespace(k=0, t=[]) %}{% for x in tr %}{% set kw = (state_attr(x[2], 'kwh_perioden') or {}).get(key, 0) | float(0) %}{% set ns.k = ns.k + kw %}{% set ns.t = ns.t + [x[1] ~ ' ' ~ eur(kw * tp)] %}{% endfor %}**Trockner** {{ eur(ns.k * tp) }} · {{ ('%.2f' | format(ns.k)) | replace('.', ',') }} kWh{{ ' (' ~ (ns.t | join(' · ')) ~ ')' if not nur }} · zusätzlich, nicht in den Druckkosten\n{% if not nur and rows | count > 1 %}{% for r in rows | sort(attribute='3', reverse=true) %}- {{ r[1] }}: {{ r[2] }} Drucke · {{ '≈' if gs | selectattr('drucker','eq',r[1]) | list }}{{ eur(r[3]) }}\n{% endfor %}{% endif %}{% if not nur %}{% set su = state_attr('sensor.druck_historie','summe') or {} %}<sub>Seit Beginn: {{ su.get('anzahl', 0) }} Drucke · {{ '≈' if (state_attr('sensor.druck_historie','drucke') or []) | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list }}{{ eur(su.get('eur', 0)) }}</sub>\n{% endif %}{% set alle = state_attr('sensor.druck_historie','drucke') or [] %}{% set d = (alle | selectattr('drucker','eq',nur) | list) if nur else alle %}{% set d = d | selectattr('ende','search','^' ~ key) | list %}{% set lauf = (state_attr('sensor.druck_historie','laufend') or []) | selectattr('start') | list %}{% set lauf = (lauf | selectattr('drucker','eq',nur) | list) if nur else lauf %}{% set sx = {'Prusa XL': ['sensor.prusa_xl', 'sensor.prusa_xl_fortschritt'], 'A1 Mini': ['sensor.a1mini_0309da442500462_druckstatus', 'sensor.a1mini_0309da442500462_druckfortschritt'], 'H2C': ['sensor.buro_h2c_31b8bp611801347_druckstatus', 'sensor.buro_h2c_31b8bp611801347_druckfortschritt']} %}{% for l in lauf %}{% set q = sx.get(l.drucker, ['', '']) %}{% if states(q[0]) in ['running', 'printing', 'pause', 'paused', 'prepare', 'busy', 'attention'] %}<sub>▶ **{{ {'pause': 'pausiert', 'paused': 'pausiert', 'prepare': 'bereitet vor', 'attention': 'Achtung'}.get(states(q[0]), 'läuft') }}**{{ '' if nur else ' · ' ~ l.drucker }}: {{ l.datei }} · seit {{ (as_datetime(l.start) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ states(q[1]) ~ ' %' if is_number(states(q[1])) }} · erscheint nach Druckende in der Liste</sub>\n{% endif %}{% endfor %}\n{% if d %}| Datum | {% if not nur %}Drucker | {% endif %}Teil | Dauer | Gramm | Strom | Filament | Gesamt |\n|:--|{% if not nur %}:--|{% endif %}:--|--:|--:|--:|--:|--:|\n{% for e in d[:anz] %}{% set t = as_datetime(e.ende) | as_local %}{% set sg = '≈' if e.get('fil_geschaetzt') else '' %}| {{ t.strftime('%d.%m. %H:%M') }} | {% if not nur %}{{ e.drucker }} | {% endif %}{{ e.name }}{{ ' ✕' if e.status == 'abgebrochen' }}{{ '*' if e.get('nachgetragen') }} | {{ '%d:%02d' | format((e.min or 0) // 60, (e.min or 0) % 60) if e.min is not none else '–' }} | {{ (e.g | round(0) | int ~ ' g') if e.g is not none else '–' }} | {{ eur(e.strom) if e.strom is not none else '–' }} | {{ (sg ~ eur(e.filament)) if e.filament is not none else '–' }} | **{{ (sg ~ eur(e.gesamt)) if e.gesamt is not none else '–' }}** |\n{% endfor %}{% if d | count > anz %}<sub>{{ d | count - anz }} weitere Drucke im Zeitraum</sub>\n{% endif %}{% if d | selectattr('nachgetragen','defined') | list %}<sub>* nachgetragen, Filament mit 6 €/kg geschätzt · ✕ abgebrochen</sub>{% endif %}{% if d | selectattr('fil_geschaetzt','defined') | selectattr('fil_geschaetzt') | list %}\n<sub>≈ Schätzwert: Filament mit {{ states('input_number.filament_schatzpreis_pro_spule') | float(15) | round(0) | int }} € pro 1-kg-Spule gerechnet, weil keine FilaMan-Spule mit Preis zugeordnet ist</sub>{% endif %}{% else %}*Keine Drucke in diesem Zeitraum.*{% endif %}",
                   "grid_options": {
                     "columns": "full"
                   }
