@@ -2,15 +2,21 @@
 //   custom:drucker-power-card   Strom-Knöpfe der drei Drucker (Hazard-Stripes, Sperre bei Druck/Trocknung)
 //   custom:ams-trocknung-card   Feuchte und Trocknung der vier AMS am H2C
 // Schalten läuft über script.drucker_steckdose_schalten bzw. script.ams_trocknung_starten/_stoppen.
+// 09.12.2026: Trockner-Hinweise je Drucker (extras: Sunlu am Prusa, AMS Heater + Elegoo H1 am A1),
+//   H2C-Sperre nennt das trocknende AMS; Auto-Aus gilt jetzt auch für den Prusa XL.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
 const DRUCKER = [
   { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
-    extra: { name: 'Sunlu', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'Trockner läuft' } },
-  { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt' },
+    extras: [{ name: 'Sunlu', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'Trockner läuft' }] },
+  { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
+    extras: [{ name: 'AMS Heater', an: 'binary_sensor.ams_heater_trocknet', power: 'sensor.buro_ams_heater_leistung', text: 'trocknet' },
+             { name: 'Elegoo H1', an: 'binary_sensor.elegoo_h1_ht_trocknet', power: 'sensor.buro_elegoo_h1_ht_leistung', text: 'trocknet' }] },
   { name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
-    trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt` },
+    trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt`,
+    trockner: [{ name: 'AMS 1', an: `binary_sensor.${H2C}_ams_1_trocknen` }, { name: 'AMS 2', an: `binary_sensor.${H2C}_ams_2_trocknen` },
+               { name: 'AMS 3', an: 'binary_sensor.h2c_31b8bp611801347_ams_3_trocknen' }, { name: 'AMS HT', an: 'binary_sensor.h2c_31b8bp611801347_ams_128_trocknen' }] },
 ];
 const AMS = [
   { key: '1', name: 'AMS 1', typ: 'AMS 2 Pro · Strom vom H2C', p: `${H2C}_ams_1` },
@@ -43,14 +49,18 @@ const HUD_CSS = `
 `;
 
 class DruckerPowerCard extends HTMLElement {
-  setConfig(c) { this._c = c || {}; this._d = (c && c.drucker) || DRUCKER; this._arm = {}; this._busy = {}; this._msg = {}; }
+  setConfig(c) {
+    this._c = c || {}; this._arm = {}; this._busy = {}; this._msg = {};
+    // altes Feld extra (ein Trockner) weiter erlaubt, intern immer extras-Liste
+    this._d = ((c && c.drucker) || DRUCKER).map((d) => ({ ...d, extras: d.extras || (d.extra ? [d.extra] : []) }));
+  }
   getCardSize() { return 3; }
   getGridOptions() { return { columns: 'full', rows: 'auto' }; }
   connectedCallback() { fonts(); }
   set hass(h) {
     this._h = h;
     if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); }
-    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.extra ? [d.extra.an, d.extra.power] : [])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
+    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.trockner || []).map((t) => t.an), ...d.extras.flatMap((x) => [x.an, x.power])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
@@ -61,7 +71,10 @@ class DruckerPowerCard extends HTMLElement {
     const druckt = AKTIV.includes(st);
     let lock = null;
     if (on && druckt) { const p = this._n(d.progress); lock = `${ST_DE[st] || st}${p > 0 ? ' · ' + Math.round(p) + ' %' : ''}`; }
-    else if (on && dry) lock = 'AMS trocknet';
+    else if (on && dry) {
+      const wer = (d.trockner || []).filter((t) => this._s(t.an) === 'on').map((t) => t.name);
+      lock = wer.length ? `${wer.join(' + ')} ${wer.length > 1 ? 'trocknen' : 'trocknet'}` : 'AMS trocknet';
+    }
     else if (on && w > (d.max_watt || 60)) lock = `heizt · ${Math.round(w)} W`;
     return { on, st, w, lock, dry };
   }
@@ -82,15 +95,16 @@ class DruckerPowerCard extends HTMLElement {
     };
     this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
 <div class="hud"><div class="hd"><span class="tt">Drucker · Strom<small>Leerlauf kostet Geld</small></span>
-  <button class="chip ${auto ? '' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (H2C, A1 mini; Prusa eigene Regel)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
+  <button class="chip ${auto ? '' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (Prusa XL, A1 mini, H2C)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
   <div class="grid">${this._d.map(btn).join('')}</div></div>`;
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
   }
   _extra(d) {
-    if (!d.extra || this._s(d.extra.an) !== 'on') return '';
-    const w = this._n(d.extra.power);
-    return `<span class="xtra" title="${esc(d.extra.name)}: erkannt an der Leistung der Steckerleiste">${esc(d.extra.name)} · ${esc(d.extra.text)}${w > 0 ? ' · ' + Math.round(w) + ' W' : ''}</span>`;
+    return d.extras.filter((x) => this._s(x.an) === 'on').map((x) => {
+      const w = this._n(x.power);
+      return `<span class="xtra" title="${esc(x.name)}: erkannt an der Leistung der Steckdose">${esc(x.name)} · ${esc(x.text)}${w > 0 ? ' · ' + Math.round(w) + ' W' : ''}</span>`;
+    }).join('');
   }
   async _click(i) {
     const d = this._d[i], x = this._info(d);
