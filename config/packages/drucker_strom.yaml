@@ -56,9 +56,10 @@ input_number:
     mode: slider
 
 template:
-  # Sunlu-Filamenttrockner an der Steckerleiste Werkstatt (ohne eigene Messung).
+  # Sunlu FilaDryer S4 an der Steckerleiste Werkstatt (ohne eigene Messung).
   # Leiste minus Prusa = Plug S + Webcam + Trockner. Grundlast ~4 W, der Trockner
-  # heizt im Takt: ~4,5 min mit ~215 W, dann ~14 min Pause.
+  # heizt im Takt: ~4,5 min mit ~215 W, dann 14–30 min Pause. Er läuft dauerhaft
+  # (hält das Filament bei ~25 % rF) und hängt nicht am Prusa: der Prusa darf aus.
   - sensor:
       - name: Sunlu Trockner Leistung
         unique_id: sunlu_trockner_leistung
@@ -88,7 +89,16 @@ template:
         icon: mdi:printer-3d-nozzle-heat
         delay_off: { minutes: 40 }
         state: "{{ states('sensor.werkstatt_peripherie_leistung') | float(0) > 100 }}"
-      # Trockner an der A1-Leiste (Dosen 2/3), nur Anzeige auf der Drucker-Strom-Karte.
+      # Seit 09.12.2026: Der S4 soll immer laufen. 40 min ohne Heizimpuls
+      # (Sunlu Trockner läuft = aus) ist ein Fehler: aus, Stromausfall, defekt.
+      - name: Sunlu Trockner Störung
+        unique_id: sunlu_trockner_storung
+        device_class: problem
+        icon: mdi:alert-circle-outline
+        availability: "{{ states('binary_sensor.sunlu_trockner_lauft') in ['on', 'off'] }}"
+        state: "{{ is_state('binary_sensor.sunlu_trockner_lauft', 'off') }}"
+      # Trockner an der A1-Leiste (Dosen 2/3: Sunlu AMS Heater, Elegoo H1 HT), nur Anzeige
+      # auf der Drucker-Strom-Karte.
       # Standby ~1,5 W; ab 8 W gilt er als trocknend, 20 min Nachlauf für Heizpausen.
       # Schwelle geschätzt: beide liefen seit Einbau der Leiste noch nie.
       - name: AMS Heater trocknet

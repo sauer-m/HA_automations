@@ -4,14 +4,17 @@
 // Schalten läuft über script.drucker_steckdose_schalten bzw. script.ams_trocknung_starten/_stoppen.
 // 09.12.2026: Trockner-Hinweise je Drucker (extras: Sunlu am Prusa, AMS Heater + Elegoo H1 am A1),
 //   H2C-Sperre nennt das trocknende AMS; Auto-Aus gilt jetzt auch für den Prusa XL.
+//   Sunlu S4 läuft dauerhaft: 40 min ohne Heizen = roter Störungshinweis am Prusa-Knopf.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
 const DRUCKER = [
   { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
-    extras: [{ name: 'Sunlu', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'Trockner läuft' }] },
+    // Sunlu FilaDryer S4 läuft dauerhaft (hält ~25 % rF); 40 min ohne Heizen = Störung. Keine Sperre.
+    extras: [{ name: 'Sunlu S4', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'hält trocken',
+               stoerung: 'binary_sensor.sunlu_trockner_storung', nachlauf_min: 40, messung: 'sensor.werkstatt_peripherie_leistung' }] },
   { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
-    extras: [{ name: 'AMS Heater', an: 'binary_sensor.ams_heater_trocknet', power: 'sensor.buro_ams_heater_leistung', text: 'trocknet' },
+    extras: [{ name: 'Sunlu AMS Heater', an: 'binary_sensor.ams_heater_trocknet', power: 'sensor.buro_ams_heater_leistung', text: 'trocknet' },
              { name: 'Elegoo H1', an: 'binary_sensor.elegoo_h1_ht_trocknet', power: 'sensor.buro_elegoo_h1_ht_leistung', text: 'trocknet' }] },
   { name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
     trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt`,
@@ -60,7 +63,7 @@ class DruckerPowerCard extends HTMLElement {
   set hass(h) {
     this._h = h;
     if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); }
-    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.trockner || []).map((t) => t.an), ...d.extras.flatMap((x) => [x.an, x.power])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
+    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.trockner || []).map((t) => t.an), ...d.extras.flatMap((x) => [x.an, x.power, x.stoerung, x.messung])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
@@ -100,10 +103,25 @@ class DruckerPowerCard extends HTMLElement {
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
   }
+  // Trockner-Hinweise unter dem Knopf. Nur Anzeige, sperren nie das Ausschalten.
+  // x.stoerung: Trockner, die immer laufen sollen (Sunlu S4) -> roter Hinweis, wenn zu lange kein Heizen.
   _extra(d) {
-    return d.extras.filter((x) => this._s(x.an) === 'on').map((x) => {
+    return d.extras.map((x) => {
+      if (x.messung && ['unavailable', 'unknown'].includes(this._s(x.messung))) {
+        return `<span class="xtra err" title="${esc(x.name)}: Leistung der Steckerleiste nicht verfügbar">${esc(x.name)} · keine Messung</span>`;
+      }
+      if (x.stoerung && this._s(x.stoerung) === 'on') {
+        const lc = (this._h.states[x.an] || {}).last_changed;
+        const t = lc ? new Date(new Date(lc).getTime() - (x.nachlauf_min || 0) * 60000) : null;
+        const p = (n) => String(n).padStart(2, '0');
+        const seit = !t ? '' : (Date.now() - t > 20 * 3600000 ? `${p(t.getDate())}.${p(t.getMonth() + 1)}. ` : '') + `${p(t.getHours())}:${p(t.getMinutes())}`;
+        return `<span class="xtra err" title="${esc(x.name)} soll dauerhaft laufen, heizt aber seit über ${x.nachlauf_min || 40} min nicht mehr${seit ? ' (letzter Heizimpuls ' + seit + ')' : ''}: Gerät, Stecker und Display prüfen">⚠ ${esc(x.name)} · Störung${seit ? ' · seit ' + seit : ''}</span>`;
+      }
+      if (this._s(x.an) !== 'on') return '';
       const w = this._n(x.power);
-      return `<span class="xtra" title="${esc(x.name)}: erkannt an der Leistung der Steckdose">${esc(x.name)} · ${esc(x.text)}${w > 0 ? ' · ' + Math.round(w) + ' W' : ''}</span>`;
+      // Dauertrockner zeigt beim Heizen nur „heizt … W“ (passt in eine Zeile), sonst seinen Text
+      const txt = x.stoerung && w > 0 ? `heizt ${Math.round(w)} W` : `${x.text}${w > 0 ? ' · ' + Math.round(w) + ' W' : ''}`;
+      return `<span class="xtra" title="${esc(x.name)}: erkannt an der Leistung der Steckdose">${esc(x.name)} · ${esc(txt)}</span>`;
     }).join('');
   }
   async _click(i) {
@@ -144,6 +162,7 @@ class DruckerPowerCard extends HTMLElement {
 .pw.lock .stripes{background:repeating-linear-gradient(-45deg,rgba(255,77,109,.16) 0 14px,transparent 14px 28px)}
 .pw.lock .row,.pw.lock .big{color:var(--r)}.pw.lock .big{text-shadow:0 0 12px rgba(255,77,109,.5)}.pw.lock .led{background:var(--r);box-shadow:0 0 10px var(--r);animation:bl 1.4s steps(2) infinite}
 .xtra{display:inline-block;margin-left:8px;padding:1px 6px;font-size:11px;letter-spacing:.08em;color:#111;background:var(--y);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.xtra.err{background:var(--r);color:#fff;font-weight:700}
 .pw.busy{filter:saturate(.4) brightness(.9);cursor:progress}
 @keyframes bl{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led,.xtra{animation:none}}`;
