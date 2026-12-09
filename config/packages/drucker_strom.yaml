@@ -11,6 +11,8 @@
 # - Prusa XL (seit 09.12.2026 hier statt eigener UI-Automation): der alte Auslöser
 #   „Leistung unter 30 W“ feuerte nach erneutem Einschalten nie, weil der Prusa im
 #   Leerlauf (~14 W) die 30 W gar nicht überschreitet.
+# - Sunlu S4 (Werkstatt) läuft dauerhaft: 40 min ohne Heizimpuls = Störung, Push aufs
+#   Samsung (seit 09.12.2026).
 # Ein-/Ausschalten läuft immer über script.drucker_steckdose_schalten (Drucksperre).
 
 input_boolean:
@@ -477,3 +479,54 @@ automation:
                     ams: "{{ repeat.item.key }}"
                     dauer: "{{ stunden }}"
                 - delay: "00:00:10"
+
+  # Seit 09.12.2026: Push bei Sunlu-S4-Störung. Nur off → on, damit ein HA-Neustart
+  # (unavailable → on) keinen Push auslöst. Heizt er wieder, verschwindet die Meldung.
+  - id: sunlu_trockner_storung_push
+    alias: "Sunlu S4: Push bei Störung"
+    description: >-
+      Meldet auf Marcels Samsung, wenn der Sunlu FilaDryer S4 in der Werkstatt 40 min
+      nicht geheizt hat (binary_sensor.sunlu_trockner_storung). Heizt er wieder, nimmt
+      HA die Meldung vom Handy zurück. Tippen öffnet die Prusa-XL-Seite.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.sunlu_trockner_storung
+        from: "off"
+        to: "on"
+        id: storung
+      - trigger: state
+        entity_id: binary_sensor.sunlu_trockner_storung
+        from: "on"
+        to: "off"
+        id: behoben
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: storung
+            sequence:
+              - action: notify.mobile_app_sm_f741b
+                data:
+                  title: "⚠️ Sunlu S4: Störung"
+                  message: >-
+                    {%- set seit = (as_local(states.binary_sensor.sunlu_trockner_lauft.last_changed)
+                                    - timedelta(minutes=40)).strftime('%H:%M') -%}
+                    {%- if is_number(states('sensor.werkstatt_peripherie_leistung')) -%}
+                    Seit {{ seit }} kein Heizimpuls mehr (über 40 min). Trockner in der Werkstatt prüfen.
+                    {%- else -%}
+                    Die Werkstatt-Leiste liefert keine Messwerte. Letzter Heizimpuls {{ seit }}.
+                    {%- endif -%}
+                  data:
+                    tag: sunlu_s4_storung
+                    channel: 3D-Druck
+                    clickAction: /dashboard-fabrication/prusa-xl
+          - conditions:
+              - condition: trigger
+                id: behoben
+            sequence:
+              - action: notify.mobile_app_sm_f741b
+                data:
+                  message: clear_notification
+                  data:
+                    tag: sunlu_s4_storung
