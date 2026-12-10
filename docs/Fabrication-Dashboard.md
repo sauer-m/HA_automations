@@ -96,4 +96,5 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - Nicht verwechseln: Bambu selbst nennt AMS 2 Slot 1 „B1“, in FilaMan ist `AMS B1` = AMS 1 Slot 2.
 - Verbrauch von A1 Mini und H2C bucht jetzt das Plugin aus den Bambuddy-Daten. HA bucht dort nicht mehr (`bucht_plugin: true` in `quellen`), sonst würde jeder Druck doppelt abgezogen. Den Prusa XL bucht weiter FilaBridge.
 - Regal „Büro“ zählt über `standort_alias` zum Standort „Wohnung“.
+- Automation „Fabrication: FilaMan-Spule ans AMS (A1 Mini)“ ist seit 10.12.2026 ausgeschaltet (nicht gelöscht). Material und Farbe schreibt jetzt das Plugin in den Slot. Die Automation hätte genauere Profile auf Generic zurückgestellt.
 - Stand vorher: `backups\fabrication-package-2026-12-10\`, FilaMan `/app/data/backups/filaman-vor-slotnamen-20261210.db`.
