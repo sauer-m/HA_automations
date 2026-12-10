@@ -2213,15 +2213,17 @@
   max: 3
 - id: '1796339550398'
   alias: Nachttischlampe rechts – BILRESA-Drehregler
-  description: 'IKEA BILRESA scroll wheel SZ-NTL (Matter). Kanal 1: rechte Nachttischlampe
-    Helligkeit (Druck 1× an/aus, 2× 1↔100 %, 3× Standardlicht, lang: Schlafzimmer
-    alles aus). Kanal 2: Lichtfarbe der rechten Lampe (Drehen Farbtemperatur, Druck
-    1× warm, 2× neutral, 3× Nachtlicht rot). Kanal 3: Drehen = Farbrad der rechten
-    Lampe (20° je Raste, volle Sättigung); Druck steuert weiter das Schlafzimmerlicht
-    (Druck 1× an/aus, 2× 1↔100 %, lang: Rollo auf/zu). Drehen: Trigger auf die Sensoren
-    Aktuelle Schalterstellung (springen je Raste sofort 0→1), nicht auf die Events
-    (die kommen erst nach ca. 2,5 s Mehrfachklick-Wartezeit). Je Raste ein Schritt.
-    Sensor 1/4/7 = Uhrzeigersinn = heller/kälter/Farbton vorwärts.'
+  description: 'IKEA BILRESA scroll wheel SZ-NTL (Matter). Schaltet das Schlafzimmerlicht
+    bewusst nicht. Kanal 1: rechte Nachttischlampe Helligkeit (Druck 1× an/aus, 2×
+    1↔100 %, 3× Standardlicht, lang: beide Nachttischlampen und Teelichter aus). Kanal
+    2: Lichtfarbe der rechten Lampe (Drehen Farbtemperatur, Druck 1× warm, 2× neutral,
+    3× Nachtlicht rot). Kanal 3: Drehen = Farbrad der rechten Lampe (20° je Raste,
+    volle Sättigung), Druck 1×/2× ohne Funktion, lang: Rollo auf/zu. Drehen: Trigger
+    auf die Sensoren Aktuelle Schalterstellung (springen je Raste sofort 0→1), nicht
+    auf die Events (die kommen erst nach ca. 2,5 s Mehrfachklick-Wartezeit). Je Raste
+    ein Schritt. Sensor 1/4/7 = Uhrzeigersinn = heller/kälter/Farbton vorwärts. Tasten:
+    not_from unavailable, weil HA beim Zurückmelden des Drehreglers den letzten alten
+    Druck wiederherstellt (schaltete bis 10.12.2026 fünfmal das Licht).'
   triggers:
   - trigger: state
     entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_1
@@ -2239,6 +2241,8 @@
     - unavailable
     - unknown
     id: k1_taste
+    not_from:
+    - unavailable
   - trigger: state
     entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_4
     id: k2_hoch
@@ -2255,6 +2259,8 @@
     - unavailable
     - unknown
     id: k2_taste
+    not_from:
+    - unavailable
   - trigger: state
     entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_7
     id: k3_hoch
@@ -2271,6 +2277,8 @@
     - unavailable
     - unknown
     id: k3_taste
+    not_from:
+    - unavailable
   actions:
   - variables:
       ereignis: '{{ trigger.to_state.attributes.event_type | default('''') }}'
@@ -2344,7 +2352,7 @@
         data:
           color_temp_kelvin: 2700
           brightness_pct: 60
-    - alias: 'Kanal 1 lang: Schlafzimmer alles aus'
+    - alias: 'Kanal 1 lang: Nachttischlampen und Teelichter aus'
       conditions:
       - condition: trigger
         id: k1_taste
@@ -2358,7 +2366,6 @@
           entity_id:
           - light.nachttischlampe_rechts
           - light.nachttischlampe
-          - light.schlafzimmerlicht
           - light.teelichter_schlafzimmer
         continue_on_error: true
     - alias: 'Kanal 2 drehen: Farbtemperatur'
@@ -2436,44 +2443,6 @@
           hs_color: '{{ [((((state_attr(''light.nachttischlampe_rechts'', ''hs_color'')
             or [0, 0])[0] | float(0)) + (20 if trigger.id == ''k3_hoch'' else -20)
             * rasten) % 360) | round(0), 100] }}'
-    - alias: 'Kanal 3 Druck 1×: Schlafzimmerlicht an/aus'
-      conditions:
-      - condition: trigger
-        id: k3_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
-        attribute: event_type
-        state: multi_press_1
-      sequence:
-      - action: light.toggle
-        target:
-          entity_id: light.schlafzimmerlicht
-    - alias: 'Kanal 3 Druck 2×: Schlafzimmerlicht 1 % ↔ 100 %'
-      conditions:
-      - condition: trigger
-        id: k3_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
-        attribute: event_type
-        state: multi_press_2
-      sequence:
-      - if:
-        - condition: numeric_state
-          entity_id: light.schlafzimmerlicht
-          attribute: brightness
-          above: 127
-        then:
-        - action: light.turn_on
-          target:
-            entity_id: light.schlafzimmerlicht
-          data:
-            brightness_pct: 1
-        else:
-        - action: light.turn_on
-          target:
-            entity_id: light.schlafzimmerlicht
-          data:
-            brightness_pct: 100
     - alias: 'Kanal 3 lang: Rollo auf/zu'
       conditions:
       - condition: trigger
