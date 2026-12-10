@@ -62,6 +62,26 @@
         "step": 0.1,
         "unit_of_measurement": "%",
         "mode": "box"
+      },
+      {
+        "id": "nachttischlampe_rechts_farbton",
+        "name": "Nachttischlampe rechts Farbton",
+        "icon": "mdi:palette",
+        "min": 0.0,
+        "max": 360.0,
+        "step": 1.0,
+        "unit_of_measurement": "°",
+        "mode": "slider"
+      },
+      {
+        "id": "nachttischlampe_rechts_farbtemperatur",
+        "name": "Nachttischlampe rechts Farbtemperatur",
+        "icon": "mdi:thermometer-lines",
+        "min": 2700.0,
+        "max": 6500.0,
+        "step": 1.0,
+        "unit_of_measurement": "K",
+        "mode": "slider"
       }
     ]
   }
