@@ -2222,7 +2222,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "<sub>Strom = Energiezähler der Steckerleiste × Strompreis (ab 07.12.). Filament = Slicer-Gewicht × €/g der FilaMan-Spule im aktiven Slot (Lagerort „A1 Mini - Slot 1…4“ bzw. „A1 Mini - Extern“).</sub>"
+                  "content": "<sub>Strom = Energiezähler der Steckerleiste × Strompreis (ab 07.12.). Filament = Slicer-Gewicht × €/g der FilaMan-Spule im aktiven Slot (Standort in FilaMan „A1 Mini - AMS A1…D1“ = Slot 1…4, „A1 Mini - ext. Slot 1“ = Extern).</sub>"
                 },
                 {
                   "type": "shortcut",
@@ -3112,7 +3112,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "<sub>Strom = Energiezähler der Steckerleiste × Strompreis (ab 07.12.). Filament = Slicer-Gewicht × €/g der FilaMan-Spule im aktiven Slot (Lagerorte „H2C - AMS 1 Slot 1…“, „H2C - Extern 1/2“).</sub>"
+                  "content": "<sub>Strom = Energiezähler der Steckerleiste × Strompreis (ab 07.12.). Filament = Slicer-Gewicht × €/g der FilaMan-Spule im aktiven Slot (Standort in FilaMan „H2C - AMS B3“ = AMS 3 Slot 2, „H2C - AMS A129“ = AMS HT, „H2C - ext. Slot 1/2“ = Extern).</sub>"
                 },
                 {
                   "type": "shortcut",

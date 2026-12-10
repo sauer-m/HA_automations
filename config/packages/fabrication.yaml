@@ -12,6 +12,12 @@
 #     (z. B. "Werkstatt - Regal"), sonst zu "ohne Ort".
 # Neuer Drucker / neuer Standort = Eintrag in den Variablen drucker / standort_liste.
 # FilaBridge zählt Köpfe ab 0: Toolhead 0 = XL-Kopf 1, Toolhead 1 = XL-Kopf 2.
+#
+# Slot-Namen (seit 10.12.2026): In FilaMan heißen die Bambu-Slots so, wie das
+# Bambuddy-Plugin sie anlegt: "H2C - AMS B3" = AMS 3, Slot 2 (Buchstabe = Slot,
+# Zahl = AMS), "H2C - AMS A129" = AMS HT, "... - ext. Slot 1" = externe Spule.
+# Die Variable ort übersetzt das in die Namen, die slotmap, Dashboard und
+# Automationen nutzen ("H2C - AMS 3 Slot 2", "A1 Mini - Slot 2", "A1 Mini - Extern").
 
 rest_command:
   filaman_spulen:
@@ -58,10 +64,12 @@ template:
       - variables:
           # --- Konfiguration ---------------------------------------------
           standort_liste: ["Werkstatt", "Wohnung"]
+          # Regalname in FilaMan -> Standort hier ("Büro - Regal" steht in der Wohnung)
+          standort_alias: {"Büro": "Wohnung"}
           drucker:
             - {name: "Prusa XL", standort: "Werkstatt", slots: 5}
             - {name: "H2C", standort: "Wohnung", slots: 15}
-            - {name: "A1 Mini", standort: "Wohnung", slots: 5}
+            - {name: "A1 Mini", standort: "Wohnung", slots: 5, ein_ams: true}
           schwelle_g: 150
           # ----------------------------------------------------------------
           ok: "{{ fm is defined and fm.status == 200 and fm.content is list }}"
@@ -73,9 +81,20 @@ template:
               {% set w = s.get('initial_weight') or f.get('weight') or 0 %}
               {% set p = s.get('price') if s.get('price') is not none else f.get('price') %}
               {% set ort = s.get('location') or '' %}
-              {% set d = drucker | selectattr('name', 'in', [ort.split(' - ')[0]]) | first | default(none) %}
+              {% set vorn = ort.split(' - ')[0] %}
+              {% set d = drucker | selectattr('name', 'in', [vorn]) | first | default(none) %}
+              {% set ams = ort | regex_findall(' - AMS ([A-D])([0-9]+)$') %}
+              {% set ext = ort | regex_findall(' - ext[.] Slot ([0-9]+)$') %}
+              {% if d and ams %}
+                {% set nr = ams[0][1] | int %}
+                {% set slot = 'Slot ' ~ ('ABCD'.index(ams[0][0]) + 1) %}
+                {% set ort = vorn ~ ' - ' ~ (slot if d.get('ein_ams') else
+                   ('AMS HT Slot ' ~ (nr - 128) if nr > 128 else 'AMS ' ~ nr ~ ' ' ~ slot)) %}
+              {% elif d and ext %}
+                {% set ort = vorn ~ ' - Extern' ~ ('' if d.get('ein_ams') else ' ' ~ ext[0]) %}
+              {% endif %}
               {% set so = d.standort if d else
-                 (standort_liste | select('in', [ort.split(' - ')[0]]) | first | default('ohne Ort')) %}
+                 (standort_liste | select('in', [standort_alias.get(vorn, vorn)]) | first | default('ohne Ort')) %}
               {% set ns.l = ns.l + [{
                 'id': s.id,
                 'name': f.get('name', ''),
@@ -283,10 +302,12 @@ template:
   # (Liste von Einträgen im selben Format; gleiche ende-Zeit ersetzt).
   # Neuer Drucker: Trigger-Paar mit eigener id-Endung und Eintrag in quellen.
   # Bambu (typ bambu): Gramm = Slicer-Gewicht (bei Abbruch × Fortschritt),
-  # gebucht auf die FilaMan-Spule mit Lagerort "A1 Mini - Slot N" bzw.
+  # Preis von der FilaMan-Spule mit Lagerort "A1 Mini - Slot N" bzw.
   # "A1 Mini - Extern" bzw. "H2C - AMS 1 Slot 1" … "H2C - Extern 2" (zuletzt
   # aktiver Slot im Druck, Zuordnung in slotmap). Mehrfarbdrucke werden
-  # komplett dieser Spule zugerechnet. Strom: Zählerstand der Messsteckdose
+  # komplett dieser Spule zugerechnet. Den Verbrauch bucht seit 10.12.2026 das
+  # Bambuddy-Plugin in FilaMan (bucht_plugin: true), HA bucht dann nicht, sonst
+  # würde jeder Druck doppelt abgezogen. Strom: Zählerstand der Messsteckdose
   # (zaehler) bei Start in laufend.e0, am Ende Differenz × Strompreis.
   # Filament ohne FilaMan-Spule mit Preis (Bambu) bzw. mit 0 € (Prusa): Schätzung
   # Gramm × input_number.filament_schatzpreis_pro_spule / 1000 g, Eintrag
@@ -382,6 +403,7 @@ template:
               fortschritt: sensor.a1mini_0309da442500462_druckfortschritt
               ort: A1 Mini
               zaehler: sensor.buro_bambu_lab_a1_mini_energie
+              bucht_plugin: true
             H2C:
               typ: bambu
               datei: sensor.buro_h2c_31b8bp611801347_name_der_aufgabe
@@ -391,6 +413,7 @@ template:
               fortschritt: sensor.buro_h2c_31b8bp611801347_druckfortschritt
               ort: H2C
               zaehler: sensor.buro_bambu_lab_h2c_energie
+              bucht_plugin: true
           max_eintraege: 50
           # Slot-Entität -> Name im FilaMan-Lagerort "<Drucker> - <Name>"
           slotmap:
@@ -538,7 +561,8 @@ template:
             {% set grenze = (now() - timedelta(days=40)).strftime('%Y-%m-%d') %}
             {{ ns.rows | rejectattr('0', 'lt', grenze) | list
                + (ns.rows | selectattr('0', 'lt', grenze) | rejectattr('0', 'search', '^\d{4}-\d{2}-\d{2}$') | list) }}
-      - if: "{{ art == 'ende' and neu | count > 0 and neu[0].spule_id and neu[0].g > 0 }}"
+      - if: "{{ art == 'ende' and neu | count > 0 and neu[0].spule_id and neu[0].g > 0
+                and not quellen[drucker].get('bucht_plugin') }}"
         then:
           - action: rest_command.filaman_verbrauch_buchen
             data:

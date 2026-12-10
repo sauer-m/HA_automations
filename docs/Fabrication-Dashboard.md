@@ -89,3 +89,11 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - Störung: `binary_sensor.sunlu_trockner_storung` (device_class problem) = `binary_sensor.sunlu_trockner_lauft` aus, also 40 min kein Heizimpuls. Die Karte zeigt am Prusa-Knopf normal „Sunlu S4 · hält trocken“ bzw. „heizt … W“, bei Störung rot „⚠ Sunlu S4 · Störung · seit HH:MM“ (Zeit des letzten Heizimpulses), bei ausgefallener Leistungsmessung „keine Messung“.
 - Push bei Störung (seit 09.12.2026): `automation.sunlu_s4_push_bei_storung` (Package `drucker_strom.yaml`) meldet auf Marcels Samsung „⚠️ Sunlu S4: Störung“ mit der Uhrzeit des letzten Heizimpulses bzw. dem Hinweis, dass die Werkstatt-Leiste keine Messwerte liefert. Nur bei Wechsel aus → an, ein HA-Neustart löst also keinen Push aus. Heizt der S4 wieder, nimmt HA die Meldung vom Handy zurück (`clear_notification`, Tag `sunlu_s4_storung`). Tippen öffnet die Prusa-XL-Seite.
 - „AMS Heater“ an der A1-Leiste ist ein Sunlu AMS Heater (Anzeige „Sunlu AMS Heater“).
+
+## Slot-Namen aus FilaMan (10.12.2026)
+- Das Bambuddy-Plugin in FilaMan benennt Slots fest als `H2C - AMS B3` (Buchstabe = Slot, Zahl = AMS, also AMS 3 Slot 2), AMS HT als `H2C - AMS A129`, externe Spulen als `… - ext. Slot 1`. Alle 20 Bambu-Lagerorte in FilaMan heißen seitdem so und sind mit dem Plugin verknüpft (Identifier `bambuddy_<Drucker>_<AMS>_<Slot>`).
+- `packages/fabrication.yaml` übersetzt sie in der Variable `ort` zurück in `H2C - AMS 3 Slot 2`, `A1 Mini - Slot 2`, `A1 Mini - Extern`. `slotmap`, Dashboard und Automationen bleiben dadurch unverändert. Alte Namen funktionieren weiter.
+- Nicht verwechseln: Bambu selbst nennt AMS 2 Slot 1 „B1“, in FilaMan ist `AMS B1` = AMS 1 Slot 2.
+- Verbrauch von A1 Mini und H2C bucht jetzt das Plugin aus den Bambuddy-Daten. HA bucht dort nicht mehr (`bucht_plugin: true` in `quellen`), sonst würde jeder Druck doppelt abgezogen. Den Prusa XL bucht weiter FilaBridge.
+- Regal „Büro“ zählt über `standort_alias` zum Standort „Wohnung“.
+- Stand vorher: `backups\fabrication-package-2026-12-10\`, FilaMan `/app/data/backups/filaman-vor-slotnamen-20261210.db`.
