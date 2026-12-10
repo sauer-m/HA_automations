@@ -63,7 +63,7 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - Hat der Slot keine FilaMan-Spule mit Preis (Bambu) bzw. meldet der Prusa 0 € bei Gramm > 0, rechnet `sensor.druck_historie` das Filament mit `input_number.filament_schatzpreis_pro_spule` (15 € pro 1-kg-Spule, also 0,015 €/g). Eintrag bekommt `fil_geschaetzt: true`, Gesamt = Strom + Filament.
 - Dashboard markiert Schätzwerte mit „≈“: Filament- und Gesamtspalte, Kopfsumme, Summe je Drucker, „Seit Beginn“, „Letzter Druck“ in den Druckerspalten; Fußnote unter der Tabelle.
 - Import-Event `fabrication_druck_import` kann jetzt zusätzlich: `neu_schaetzen: true` (alte Einträge ohne Filamentpreis nachrechnen), `loeschen: [<ende>, …]` (Einträge entfernen), `e0: {Drucker: kWh}` (Startzählerstand für einen laufenden Druck nachtragen). Am 08.12. einmal ausgeführt: 26 A1-Drucke geschätzt, Summe seit Beginn 27,31 → 30,00 €.
-- H2C-Drucke melden 0 g (ha-bambulab liefert für den H2C kein Gewicht), daher dort weder Filament noch Schätzung. Strom erst ab Drucken mit Start nach dem 05.12.
+- H2C-Drucke melden 0 g, daher dort weder Filament noch Schätzung. Ursache (08.12. geklärt): Bambu Studio legt H2C-Aufträge im internen Speicher ab (`/data/Metadata/plate_1.gcode`), den weder ha-bambulab noch Bambuddy per FTP lesen können. Abhilfe: Druck auf den externen Speicher schicken (Bambuddy als virtueller Drucker, Bambu Studio „Senden“ → Extern, oder OrcaSlicer). Dann liefert ha-bambulab das Gewicht ohne Änderung am Package. Strom erst ab Drucken mit Start nach dem 05.12.
 
 ## Trockner im Stromverbrauch (08.12.2026)
 - `packages/drucker_strom.yaml`: drei Summensensoren `sensor.trockner_prusa_xl_energie` (Sunlu), `sensor.trockner_a1_mini_energie` (AMS-Heizung + Elegoo H1 HT), `sensor.trockner_h2c_energie` (AMS 2 Pro 01/02 + AMS HT). Trigger-Templates, zählen nur Zuwächse der Quellen (Zählerreset = neuer Startwert), Attribut `kwh_perioden` mit Jahr/Monat/Tag (Tage 40 Tage).
@@ -89,6 +89,14 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
 - Störung: `binary_sensor.sunlu_trockner_storung` (device_class problem) = `binary_sensor.sunlu_trockner_lauft` aus, also 40 min kein Heizimpuls. Die Karte zeigt am Prusa-Knopf normal „Sunlu S4 · hält trocken“ bzw. „heizt … W“, bei Störung rot „⚠ Sunlu S4 · Störung · seit HH:MM“ (Zeit des letzten Heizimpulses), bei ausgefallener Leistungsmessung „keine Messung“.
 - Push bei Störung (seit 09.12.2026): `automation.sunlu_s4_push_bei_storung` (Package `drucker_strom.yaml`) meldet auf Marcels Samsung „⚠️ Sunlu S4: Störung“ mit der Uhrzeit des letzten Heizimpulses bzw. dem Hinweis, dass die Werkstatt-Leiste keine Messwerte liefert. Nur bei Wechsel aus → an, ein HA-Neustart löst also keinen Push aus. Heizt der S4 wieder, nimmt HA die Meldung vom Handy zurück (`clear_notification`, Tag `sunlu_s4_storung`). Tippen öffnet die Prusa-XL-Seite.
 - „AMS Heater“ an der A1-Leiste ist ein Sunlu AMS Heater (Anzeige „Sunlu AMS Heater“).
+
+## H2C-Drucke über Bambuddy (08.12.2026)
+- Damit H2C-Drucke Gewicht und Kosten bekommen, gehen sie über den virtuellen Drucker „Printhub H2C“ (Bambuddy, IP 192.168.1.13). Bambuddy archiviert die 3MF mit Gramm und schickt sie über den externen Speicher an den H2C; dann füllt ha-bambulab `gewicht_des_drucks` selbst.
+- Geprüft 10.12.2026: Der Druck vom 08.12. 19:15 über den virtuellen Drucker steht mit 72 g, 1,08 € Filament (≈) und 1,92 € gesamt in der Historie. Direkt gestartete Drucke und Display-Reprints (09. und 10.12.) haben weiter 0 g. Den Verbrauch in FilaMan bucht seit 10.12. das Plugin, siehe „Slot-Namen aus FilaMan“.
+- Bambu Studio: Drucker 192.168.1.13 hinzufügen (Zugangscode = LAN-Code des echten H2C) und Aufträge an „Printhub H2C“ schicken. Bambuddy startet sie erst nach „Druckplatte frei“.
+- Voraussetzung: die Bambuddy-CA (`backups/bambuddy-vp-ca.crt`) hängt an `C:\Program Files\Bambu Studio\resources\cert\printer.cer`. Jedes Bambu-Studio-Update setzt die Datei zurück, dann melden beide virtuellen Drucker „Connect … failed code=-1“.
+- Einschalten vor dem Versand kann Bambuddy selbst (Smart Plug, Typ Home Assistant), ist aber noch nicht eingerichtet.
+- Details: PrintHub ADR-0005, NetOps-Changelog 08.12.2026.
 
 ## Slot-Namen aus FilaMan (10.12.2026)
 - Das Bambuddy-Plugin in FilaMan benennt Slots fest als `H2C - AMS B3` (Buchstabe = Slot, Zahl = AMS, also AMS 3 Slot 2), AMS HT als `H2C - AMS A129`, externe Spulen als `… - ext. Slot 1`. Alle 20 Bambu-Lagerorte in FilaMan heißen seitdem so und sind mit dem Plugin verknüpft (Identifier `bambuddy_<Drucker>_<AMS>_<Slot>`).
