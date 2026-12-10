@@ -2214,18 +2214,17 @@
 - id: '1796339550398'
   alias: Nachttischlampe rechts – BILRESA-Drehregler
   description: 'IKEA BILRESA scroll wheel SZ-NTL (Matter), steuert die rechte Nachttischlampe.
-    Schaltet das Schlafzimmerlicht bewusst nicht. Druck 3× auf jedem Kanal: Wechsel
-    zwischen Farbe und Weiß, jeweils mit dem zuletzt gemerkten Wert (Helfer Nachttischlampe
-    rechts Farbton / Farbtemperatur). Kanal 1: Helligkeit (Druck 1× an/aus, 2× 1↔100
-    %, lang: beide Nachttischlampen und Teelichter aus). Kanal 2: Farbtemperatur,
-    200 K je Raste, wechselt immer zu Weiß (Druck 1× warm, 2× neutral). Kanal 3: Farbrad,
-    20° je Raste bei voller Sättigung, wechselt immer zu Farbe (Druck 1×/2× ohne Funktion,
-    lang: Rollo auf/zu). Drehen: Trigger auf die Sensoren Aktuelle Schalterstellung
-    (springen je Raste sofort 0→1), nicht auf die Events (die kommen erst nach ca.
-    2,5 s Mehrfachklick-Wartezeit). Sensor 1/4/7 = Uhrzeigersinn = heller/kälter/Farbton
-    vorwärts. Tasten: not_from unavailable, weil HA beim Zurückmelden des Drehreglers
-    den letzten alten Druck wiederherstellt (schaltete bis 10.12.2026 fünfmal das
-    Licht).'
+    Schaltet das Schlafzimmerlicht bewusst nicht. Auf jedem Kanal: Druck 1× an/aus,
+    3× Wechsel zwischen Farbe und Weiß mit dem zuletzt gemerkten Wert (Helfer Nachttischlampe
+    rechts Farbton / Farbtemperatur). Kanal 1: Helligkeit (2× 1↔100 %, lang: beide
+    Nachttischlampen und Teelichter aus). Kanal 2: Farbtemperatur, 200 K je Raste,
+    wechselt immer zu Weiß (2× 1↔100 %, lang: warmweiß 80 %). Kanal 3: Farbrad, 20°
+    je Raste bei voller Sättigung, wechselt immer zu Farbe (2× ohne Funktion, lang:
+    warmweiß 80 %). Drehen: Trigger auf die Sensoren Aktuelle Schalterstellung (springen
+    je Raste sofort 0→1), nicht auf die Events (die kommen erst nach ca. 2,5 s Mehrfachklick-Wartezeit).
+    Sensor 1/4/7 = Uhrzeigersinn = heller/kälter/Farbton vorwärts. Tasten: not_from
+    unavailable, weil HA beim Zurückmelden des Drehreglers den letzten alten Druck
+    wiederherstellt (schaltete bis 10.12.2026 fünfmal das Licht).'
   triggers:
   - trigger: state
     entity_id: sensor.bilresa_scroll_wheel_aktuelle_schalterstellung_1
@@ -2351,26 +2350,27 @@
         data:
           lampe: light.nachttischlampe_rechts
           schritt: '{{ (5 if trigger.id == ''k1_hoch'' else -5) * rasten }}'
-    - alias: 'Kanal 1 Druck 1×: an/aus'
+    - alias: 'Druck 1× (jeder Kanal): an/aus'
       conditions:
       - condition: trigger
-        id: k1_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
-        attribute: event_type
-        state: multi_press_1
+        id:
+        - k1_taste
+        - k2_taste
+        - k3_taste
+      - condition: template
+        value_template: '{{ ereignis == ''multi_press_1'' }}'
       sequence:
       - action: light.toggle
         target:
           entity_id: light.nachttischlampe_rechts
-    - alias: 'Kanal 1 Druck 2×: 1 % ↔ 100 %'
+    - alias: 'Druck 2× (Kanal 1 und 2): 1 % ↔ 100 %'
       conditions:
       - condition: trigger
-        id: k1_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_3
-        attribute: event_type
-        state: multi_press_2
+        id:
+        - k1_taste
+        - k2_taste
+      - condition: template
+        value_template: '{{ ereignis == ''multi_press_2'' }}'
       sequence:
       - if:
         - condition: numeric_state
@@ -2417,35 +2417,6 @@
           entity_id: light.nachttischlampe_rechts
         data:
           color_temp_kelvin: '{{ farbtemperatur }}'
-    - alias: 'Kanal 2 Druck 1×: warmweiß'
-      conditions:
-      - condition: trigger
-        id: k2_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
-        attribute: event_type
-        state: multi_press_1
-      sequence:
-      - action: light.turn_on
-        target:
-          entity_id: light.nachttischlampe_rechts
-        data:
-          color_temp_kelvin: 2700
-    - alias: 'Kanal 2 Druck 2×: neutralweiß (Lesen)'
-      conditions:
-      - condition: trigger
-        id: k2_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_6
-        attribute: event_type
-        state: multi_press_2
-      sequence:
-      - action: light.turn_on
-        target:
-          entity_id: light.nachttischlampe_rechts
-        data:
-          color_temp_kelvin: 4000
-          brightness_pct: 80
     - alias: 'Kanal 3 drehen: Farbrad (wechselt zu Farbe)'
       conditions:
       - condition: trigger
@@ -2458,18 +2429,21 @@
           entity_id: light.nachttischlampe_rechts
         data:
           hs_color: '{{ [farbton, 100] }}'
-    - alias: 'Kanal 3 lang: Rollo auf/zu'
+    - alias: 'Kanal 2 und 3 lang: warmweiß 80 %'
       conditions:
       - condition: trigger
-        id: k3_taste
-      - condition: state
-        entity_id: event.schlafzimmer_bilresa_scroll_wheel_sz_ntl_taste_9
-        attribute: event_type
-        state: long_press
+        id:
+        - k2_taste
+        - k3_taste
+      - condition: template
+        value_template: '{{ ereignis == ''long_press'' }}'
       sequence:
-      - action: cover.toggle
+      - action: light.turn_on
         target:
-          entity_id: cover.rollo_schlafzimmer
+          entity_id: light.nachttischlampe_rechts
+        data:
+          color_temp_kelvin: 2700
+          brightness_pct: 80
   mode: queued
   max: 10
 - id: '1796410946564'
