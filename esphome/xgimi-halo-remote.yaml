@@ -40,6 +40,9 @@ button:
     name: "XGIMI Projector Wakeup"
     icon: "mdi:projector"
     on_press:
+      # Seit ESPHome 2026.9 funkt der Chip nur, solange das Senden angefordert
+      # ist. advertising_set_manufacturer_data() startet es nicht mehr selbst.
+      - lambda: id(ble).advertising_start();
       - repeat:
           count: 3
           then:
@@ -53,3 +56,4 @@ button:
                 std::vector<uint8_t> data = {0x46, 0x00};
                 id(ble).advertising_set_manufacturer_data(data);
             - delay: 1s
+      - lambda: id(ble).advertising_stop();
