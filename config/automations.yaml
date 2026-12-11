@@ -2588,3 +2588,84 @@
         target:
           entity_id: switch.wohnzimmer_schaltausgang_subwoofer
   mode: restart
+- id: '1796991129681'
+  alias: 'NetOps: Unraid-Meldung per Push'
+  description: Empfängt Meldungen von Unraid (.10) per Webhook (Agent /boot/config/plugins/dynamix/notifications/agents/HomeAssistant.sh).
+    Warnungen und Alarme gehen als Push plus HA-Glocke raus, reine Infos nur als Push.
+    Ersetzt Pushover seit 11.12.2026. Angelegt von NetOps.
+  triggers:
+  - trigger: webhook
+    webhook_id: !secret REDACTED_webhook_id  # im Repo geschwärzt
+    allowed_methods:
+    - POST
+    local_only: true
+    note: Webhook-ID liegt in C:\Users\Marcel\.config\unraid\ha-webhook-id.txt und
+      auf Unraid in /boot/config/netops/ha-webhook-id
+  actions:
+  - variables:
+      schwere: '{{ trigger.json.severity | default(''WARNUNG'') }}'
+      titel: '[{{ schwere }}] Unraid: {{ trigger.json.title | default(''Meldung'')
+        }}'
+      text: '{{ trigger.json.message | default(''Meldung ohne Text'') }}'
+      thema: '{{ trigger.json.topic | default(''allgemein'') | slugify }}'
+  - action: notify.mobile_app_sm_f741b
+    data:
+      title: '{{ titel }}'
+      message: '{{ text }}'
+      data:
+        sticky: 'true'
+        group: netops
+        tag: netops-unraid-{{ thema }}
+        ttl: 0
+        priority: high
+        clickAction: settings://notification_history
+    continue_on_error: true
+    note: 'Läuft bei Fehler weiter, damit die Glocke trotzdem erscheint. ttl 0 und
+      priority high: Zustellung auch im Energiesparmodus des Handys.'
+  - if:
+    - condition: template
+      value_template: '{{ schwere != ''INFO'' }}'
+    then:
+    - action: persistent_notification.create
+      data:
+        title: '{{ titel }}'
+        message: '{{ text }}'
+        notification_id: netops_unraid_{{ thema }}
+  mode: queued
+  max: 20
+- id: '1796991489146'
+  alias: 'NetOps: Seerr-Meldung per Push'
+  description: Empfängt Meldungen von Seerr (Container auf Unraid .10) per Webhook
+    und sendet sie als Push. Welche Ereignisse kommen, wird in Seerr eingestellt.
+    Ersetzt Pushover seit 11.12.2026. Angelegt von NetOps.
+  triggers:
+  - trigger: webhook
+    webhook_id: !secret REDACTED_webhook_id  # im Repo geschwärzt
+    allowed_methods:
+    - POST
+    local_only: true
+    note: Webhook-ID liegt in C:\Users\Marcel\.config\seerr\ha-webhook-id.txt und
+      in den Seerr-Einstellungen (Webhook-Agent)
+  actions:
+  - variables:
+      ereignisse:
+        MEDIA_PENDING: Neue Anfrage wartet auf Freigabe
+        MEDIA_APPROVED: Anfrage freigegeben
+        MEDIA_AUTO_APPROVED: Anfrage automatisch freigegeben
+        MEDIA_AVAILABLE: Jetzt verfügbar
+        MEDIA_FAILED: Anfrage fehlgeschlagen
+        MEDIA_DECLINED: Anfrage abgelehnt
+        TEST_NOTIFICATION: Testmeldung
+      typ: '{{ trigger.json.notification_type | default('''') }}'
+      ereignis: '{{ ereignisse.get(typ, typ) }}'
+      inhalt: '{{ trigger.json.subject | default(''Ohne Titel'', true) }}'
+      von: '{{ (trigger.json.request or {}).get(''requestedBy'', '''') }}'
+  - action: notify.mobile_app_sm_f741b
+    data:
+      title: 'Seerr: {{ ereignis }}'
+      message: '{{ inhalt }}{% if von %} (angefragt von {{ von }}){% endif %}'
+      data:
+        group: seerr
+        clickAction: settings://notification_history
+  mode: queued
+  max: 20
