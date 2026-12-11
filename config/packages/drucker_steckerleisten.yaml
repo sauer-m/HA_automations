@@ -1,14 +1,19 @@
 # Steckerleisten der 3D-Drucker im Büro (Shelly Power Strip 4 Gen4)
 #   Steckerleiste H2C     192.168.1.227  (H2C, AMS 2 Pro 01/02, AMS HT)
 #   Steckerleiste A1 mini 192.168.1.72   (A1 mini, AMS Heater, Elegoo H1 HT, Laptop-Dock 2)
-# Sperrt die vier Steckdosentasten einer Leiste, solange ihr Drucker druckt,
-# und gibt sie danach wieder frei. Schaltet selbst keine Steckdose.
+# Jede Dose hat genau eine Taste, eine gemeinsame gibt es nicht. 2 s Halten einer
+# beliebigen Taste schaltet laut Shelly aber alle vier Dosen aus.
+#
+# Dose 1 (switch:0) = Drucker, seit 11.12.2026: Taste schaltet nur ein, nie aus. Das regelt
+#   das Shelly-Skript "drucker-nur-ein" auf der Leiste selbst (Quelle ha/shelly/), auch ohne
+#   HA. Dieses Package gibt Taste 1 deshalb nie frei, es sperrt sie nur zusätzlich beim Druck.
+# Dosen 2-4 (AMS, Trockner): HA sperrt ihre Tasten, solange der Drucker druckt, und gibt sie
+#   danach wieder frei. Schaltet selbst keine Steckdose.
 #   detached  = Taste schaltet nicht
 #   momentary = Taste schaltet die Steckdose (Werkseinstellung)
-# Die fünfte (globale) Taste lässt sich per Firmware nicht sperren.
 # Dauerhaft gesperrt (immer detached, auch ohne Druck), seit 08.12.2026:
 #   A1-Leiste Dose 4 (switch:3) = Laptop-Dock 2, darf nie aus. Zusätzlich hält das
-#   Shelly-Skript "dock-immer-an" auf der Leiste die Dose an (fängt die globale Taste ab).
+#   Shelly-Skript "dock-immer-an" auf der Leiste die Dose an (fängt das 2-s-Halten ab).
 
 rest_command:
   drucker_leiste_tasten:
@@ -18,18 +23,25 @@ rest_command:
     timeout: 10
     payload: >-
       {% set fest = immer_gesperrt if immer_gesperrt is defined else [] %}
-      {"id":1,"method":"PowerStrip_UI.SetConfig","params":{"config":{"controls":{
-      {%- for i in range(4) %}{% set k = 'switch:' ~ i %}
-      "{{ k }}":{"in_mode":"{{ 'detached' if k in fest else modus }}"}{{ ',' if not loop.last }}
-      {%- endfor %}}}}}
+      {% set ns = namespace(c={}) %}
+      {% for i in range(4) %}
+        {% set k = 'switch:' ~ i %}
+        {% set m = 'detached' if k in fest else modus %}
+        {% if not (i == 0 and m == 'momentary') %}
+          {% set ns.c = dict(ns.c, **{k: {'in_mode': m}}) %}
+        {% endif %}
+      {% endfor %}
+      {{ {'id': 1, 'method': 'PowerStrip_UI.SetConfig', 'params': {'config': {'controls': ns.c}}} | to_json }}
 
 automation:
   - id: steckerleiste_h2c_tastensperre
     alias: "Drucker-Steckerleisten: Tasten während Druck sperren"
     description: >-
       Sperrt die Tasten der Steckerleiste H2C bzw. A1 mini, solange der
-      jeweilige Drucker druckt (prepare/slicing/running/pause), und gibt sie bei
-      idle/finish/failed frei. Bei offline/unavailable bleibt der letzte Zustand.
+      jeweilige Drucker druckt (prepare/slicing/running/pause), und gibt die Tasten
+      der Dosen 2-4 bei idle/finish/failed frei. Taste 1 (Drucker) schaltet immer nur
+      ein, das regelt das Shelly-Skript "drucker-nur-ein" auf der Leiste. Bei
+      offline/unavailable bleibt der letzte Zustand.
     mode: queued
     variables:
       leisten:

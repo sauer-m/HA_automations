@@ -78,8 +78,19 @@ Eigenes Symbol (Strahl mit Funkenfächer), selbst als Vektor gezeichnet:
   1. Shelly `initial_state: on` (nach Stromausfall immer an).
   2. Taste 4 dauerhaft `detached`; `packages/drucker_steckerleisten.yaml` setzt sie über `immer_gesperrt` auch nach Druckende nicht zurück.
   3. HA-Schalter `switch.buro_laptop_dock_2` deaktiviert (keine Szene, kein Bereichsbefehl, kein Dashboard kann sie schalten).
-  4. Shelly-Skript „dock-immer-an“ (Skript-ID 1 auf .72, Quelle `ha/shelly/dock-immer-an.js`) schaltet die Dose sofort wieder ein, auch nach der globalen Taste, App oder Cloud. Ausnahme: Schutzabschaltung (Überlast/Übertemperatur) bleibt aus.
+  4. Shelly-Skript „dock-immer-an“ (Skript-ID 1 auf .72, Quelle `ha/shelly/dock-immer-an.js`) schaltet die Dose sofort wieder ein, auch nach 2 s Halten einer Taste (schaltet laut Shelly alle vier Dosen aus), App oder Cloud. Ausnahme: Schutzabschaltung (Überlast/Übertemperatur) bleibt aus.
 - Bewusst ausschalten: erst das Skript in der Shelly-Weboberfläche (http://192.168.1.72 → Scripts) stoppen.
+
+## Drucker einschalten per Sprache und Leistentaste (11.12.2026)
+Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten einschalten lassen, aber nie ausschalten.
+- **Sprache (Alexa und HA-Assist):** drei Template-Schalter-Helfer `switch.prusa_xl_einschalten` („Prusa“), `switch.h2c_einschalten` („H2C“), `switch.a1_mini_einschalten` („A1 mini“). Ein = `script.drucker_steckdose_schalten` mit `aktion: an` (H2C samt AMS 2, AMS 3, AMS HT). Aus = `stop`, tut nichts. Der Zustand spiegelt die echte Steckdose. Label `alexa` (Matter Hub), für Assist freigegeben. Die echten Drucker-Steckdosen sind weder für Alexa noch für Assist freigegeben (`switch.prusa_xl_keller` war bis 11.12. für Assist frei).
+- Alexa und Assist antworten auf „aus“ trotzdem mit „OK“ bzw. „ausgeschaltet“, der Drucker bleibt an.
+- **Tasten der Steckerleisten H2C (.227) und A1 mini (.72):** eine Taste je Dose, keine gemeinsame. Shelly-Skript „drucker-nur-ein“ (Quelle `ha/shelly/drucker-nur-ein.js`, ID 1 auf .227, ID 2 auf .72) läuft auf der Leiste, auch ohne HA: Drucker aus → Taste 1 `momentary`, Drucker an → Taste 1 `detached`. An der H2C-Leiste nimmt Taste 1 die drei AMS-Dosen mit.
+- Laut Shelly schaltet 2 s Halten einer beliebigen Taste alle vier Dosen aus. Geht der Drucker durch eine Taste aus, schaltet das Skript ihn sofort wieder ein (kurze Stromunterbrechung).
+- Tasten 2–4 wie bisher: beim Druck gesperrt, sonst frei (`packages/drucker_steckerleisten.yaml`); Laptop-Dock 2 immer gesperrt. Das Package gibt Taste 1 nicht mehr frei.
+- Unverändert: Ausschalten über Dashboard, Auto-Aus nach 30 min und TRADFRI-Taster des Prusa, jeweils mit Drucksperre. Die Plug-S-Tasten in der Werkstatt (Gen1) lassen sich nicht sperren.
+- Getestet 11.12.: Alexa-Textbefehle H2C ein/aus und Prusa ein/aus, A1 mini ein; Assist Prusa aus; Tastenmodus beim Ein-/Ausschalten des H2C über HA. **Noch offen:** echter Tastendruck und 2-s-Halten an der Leiste.
+- Sicherung: `backups/drucker-einschalten-2026-12-11/`.
 
 ## Auto-Aus Prusa XL und Trockner-Hinweise (09.12.2026)
 - Fehler: Die UI-Automation `automation.prusa_xl_steckdose_nach_druckende_aus` löste nur aus, wenn die Prusa-Leistung unter 30 W *fiel*. Nach Abschalten und erneutem Einschalten zieht der Prusa im Leerlauf ~14 W, überschreitet 30 W also nie, und der Auslöser feuerte nicht mehr (09.12. ab 11:43 an, blieb an).
