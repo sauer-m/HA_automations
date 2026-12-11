@@ -2604,8 +2604,8 @@
   actions:
   - variables:
       schwere: '{{ trigger.json.severity | default(''WARNUNG'') }}'
-      titel: '[{{ schwere }}] Unraid: {{ trigger.json.title | default(''Meldung'')
-        }}'
+      titel: '{{ trigger.json.emoji | default(''⚠️'') }} Unraid: {{ trigger.json.title
+        | default(''Meldung'') }}'
       text: '{{ trigger.json.message | default(''Meldung ohne Text'') }}'
       thema: '{{ trigger.json.topic | default(''allgemein'') | slugify }}'
   - action: notify.mobile_app_sm_f741b
@@ -2619,6 +2619,11 @@
         ttl: 0
         priority: high
         clickAction: settings://notification_history
+        channel: '{{ ''Server'' if schwere == ''INFO'' else ''Server Alarm'' }}'
+        importance: '{{ ''default'' if schwere == ''INFO'' else ''high'' }}'
+        notification_icon: mdi:server
+        color: '{{ {''KRITISCH'': ''#d32f2f'', ''WARNUNG'': ''#f57c00''}.get(schwere,
+          ''#388e3c'') }}'
     continue_on_error: true
     note: 'Läuft bei Fehler weiter, damit die Glocke trotzdem erscheint. ttl 0 und
       priority high: Zustellung auch im Energiesparmodus des Handys.'
@@ -2629,7 +2634,12 @@
     - action: persistent_notification.create
       data:
         title: '{{ titel }}'
-        message: '{{ text }}'
+        message: '{{ text | replace(''
+
+          '', ''
+
+
+          '') }}'
         notification_id: netops_unraid_{{ thema }}
   mode: queued
   max: 20
@@ -2648,24 +2658,36 @@
       in den Seerr-Einstellungen (Webhook-Agent)
   actions:
   - variables:
-      ereignisse:
-        MEDIA_PENDING: Neue Anfrage wartet auf Freigabe
-        MEDIA_APPROVED: Anfrage freigegeben
-        MEDIA_AUTO_APPROVED: Anfrage automatisch freigegeben
-        MEDIA_AVAILABLE: Jetzt verfügbar
-        MEDIA_FAILED: Anfrage fehlgeschlagen
-        MEDIA_DECLINED: Anfrage abgelehnt
-        TEST_NOTIFICATION: Testmeldung
       typ: '{{ trigger.json.notification_type | default('''') }}'
-      ereignis: '{{ ereignisse.get(typ, typ) }}'
-      inhalt: '{{ trigger.json.subject | default(''Ohne Titel'', true) }}'
+      titel_film: '{{ trigger.json.subject | default(''Ohne Titel'', true) }}'
       von: '{{ (trigger.json.request or {}).get(''requestedBy'', '''') }}'
+      art: '{{ (trigger.json.media or {}).get(''type'', '''') }}'
+      tmdb: '{{ (trigger.json.media or {}).get(''tmdbId'', '''') }}'
+      symbol: "{{ '\U0001F4FA' if art == 'tv' else '\U0001F3AC' }}"
+      titel: "{{ {'MEDIA_AVAILABLE': symbol ~ ' ' ~ titel_film ~ ' ist da', 'MEDIA_PENDING':
+        '\U0001F514 Neue Anfrage: ' ~ titel_film, 'MEDIA_APPROVED': '\U0001F44D Freigegeben:
+        ' ~ titel_film, 'MEDIA_AUTO_APPROVED': '\U0001F44D Freigegeben: ' ~ titel_film,
+        'MEDIA_FAILED': '⚠️ Fehlgeschlagen: ' ~ titel_film, 'MEDIA_DECLINED': '✕ Abgelehnt:
+        ' ~ titel_film, 'TEST_NOTIFICATION': '✅ Seerr: Verbindung funktioniert'}.get(typ,
+        'Seerr: ' ~ titel_film) }}"
+      text: '{{ {''MEDIA_AVAILABLE'': ''Jetzt in Plex'' ~ ('' · angefragt von '' ~
+        von if von else ''''), ''MEDIA_PENDING'': (von or ''Jemand'') ~ '' wartet
+        auf deine Freigabe'', ''TEST_NOTIFICATION'': ''Testmeldung aus Seerr''}.get(typ,
+        ''Angefragt von '' ~ von if von else ''Meldung aus Seerr'') }}'
   - action: notify.mobile_app_sm_f741b
     data:
-      title: 'Seerr: {{ ereignis }}'
-      message: '{{ inhalt }}{% if von %} (angefragt von {{ von }}){% endif %}'
+      title: '{{ titel }}'
+      message: '{{ text }}'
       data:
         group: seerr
-        clickAction: settings://notification_history
+        channel: Filme und Serien
+        notification_icon: mdi:movie-open
+        color: '#e5a00d'
+        icon_url: '{{ trigger.json.image | default(''/static/icons/favicon-192x192.png'',
+          true) }}'
+        clickAction: '{{ ''https://seerr.example.com/'' ~ art ~ ''/'' ~ tmdb
+          if art and tmdb else ''settings://notification_history'' }}'
+    note: Antippen öffnet die Seite des Films oder der Serie in Seerr. Das Plakat
+      kommt von TMDB.
   mode: queued
   max: 20
