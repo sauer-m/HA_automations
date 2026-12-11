@@ -2608,6 +2608,8 @@
         | default(''Meldung'') }}'
       text: '{{ trigger.json.message | default(''Meldung ohne Text'') }}'
       thema: '{{ trigger.json.topic | default(''allgemein'') | slugify }}'
+      seite: '{% set l = trigger.json.link | default('''', true) | string %}{{ l if
+        l is match(''/[A-Za-z0-9/_.-]+$'') else ''/Dashboard'' }}'
   - action: notify.mobile_app_sm_f741b
     data:
       title: '{{ titel }}'
@@ -2618,7 +2620,7 @@
         tag: netops-unraid-{{ thema }}
         ttl: 0
         priority: high
-        clickAction: settings://notification_history
+        clickAction: http://192.168.1.10{{ seite }}
         channel: '{{ ''Server'' if schwere == ''INFO'' else ''Server Alarm'' }}'
         importance: '{{ ''default'' if schwere == ''INFO'' else ''high'' }}'
         notification_icon: mdi:server
