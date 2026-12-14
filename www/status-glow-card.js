@@ -1,4 +1,4 @@
-// status-glow-card v4 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
+// status-glow-card v5 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
 // einen leuchtenden Rand je nach Gerätestatus gibt. Quelle: Smarthome\dashboards\status-glow-card.js
 //
 // type: custom:status-glow-card
@@ -14,10 +14,11 @@
 //                                       #   idle mit belegtem Bett => belegt (Stahlgrau)
 // progress: sensor.x_fortschritt         # optional: beim Druck Fortschrittsring oben rechts im Bild
 // Druck: dickerer Rand (3 px) + stärkeres Leuchten.
+// v5 (14.12.2026): Bett belegt = gelb, wenn der Drucker aus ist, rot, wenn er an ist (colors.belegt_aus/belegt_an).
 const DEF_RUNNING = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init'];
 const DEF_ERROR = ['error', 'attention', 'failed'];
 const DEF_OFF = ['unavailable', 'unknown', 'offline', 'off', ''];
-const DEF_COLORS = { off: '#9e9e9e', idle: '#43a047', running: '#fdd835', error: '#e53935', frei: '#3ddc84', belegt: '#a9b8c4' };
+const DEF_COLORS = { off: '#9e9e9e', idle: '#43a047', running: '#fdd835', error: '#e53935', frei: '#3ddc84', belegt_aus: '#ffd400', belegt_an: '#ff4d6d' };
 
 class StatusGlowCard extends HTMLElement {
   setConfig(c) {
@@ -47,7 +48,7 @@ class StatusGlowCard extends HTMLElement {
     // gleiche Regel wie der Statustext im Dashboard: Bett frei => frei, auch ausgeschaltet
     const b = h.states[c.bett];
     if (b && b.state === 'on') return 'frei';
-    return s === 'idle' ? 'belegt' : s;
+    return 'belegt';
   }
   _roh() {
     const h = this._h, c = this._c;
@@ -140,14 +141,14 @@ class StatusGlowCard extends HTMLElement {
     const t = this._findTarget(wrap);
     const pic = this._c.picture ? this._findPicture(wrap) : null;
     if (t !== this._target || pic !== this._pic) this._clear();
-    const col = Object.assign({}, DEF_COLORS, this._c.colors || {})[s];
+    const col = Object.assign({}, DEF_COLORS, this._c.colors || {})[s === 'belegt' ? (this._aus ? 'belegt_aus' : 'belegt_an') : s];
     if (t) { this._target = t; this._glow(t, s, col); }
     if (pic) {
       this._pic = pic;
       this._glow(pic, s, col);
       this._ring(pic, s, col);
       const f = s === 'frei' ? (this._aus ? 'grayscale(.6) brightness(.75)' : 'none')
-        : { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', belegt: 'grayscale(.7) brightness(.85)', running: 'none', error: 'none' }[s];
+        : { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', belegt: this._aus ? 'grayscale(.6) brightness(.75)' : 'none', running: 'none', error: 'none' }[s];
       pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.transition = 'filter .6s ease'; i.style.filter = f; });
     }
   }

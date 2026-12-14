@@ -8,9 +8,10 @@
 // 14.12.2026: Auto-Aus-Chip grün, wenn an. Knopf „Druckbett freigeben“ unter jedem Strom-Knopf
 //   (input_boolean.druckbett_frei_<key>, script.druckbett_freigeben, Package druckbett.yaml).
 //   custom:druckbett-card {drucker: prusa_xl|a1_mini|h2c} für die Detailseiten, Abfrage mit Kamera-Link.
-// 14.12.2026 (Mockup Variante B): Strom-Knöpfe grün, wenn der Drucker frei ist (Bett frei, kein Druck,
-//   keine Sperre, auch ausgeschaltet); Druck = gelb mit „DRUCKT“; belegtes Bett = Stahlgrau;
-//   Rot bleibt für Sperren durch Trocknung/Heizen.
+// 14.12.2026 (Variante B, 2. Runde): Strom-Knopf zeigt nur den Schaltzustand: aus = grau (dunkel,
+//   dünner Rand), an = hell/weiß (LED an), Druck = gelb „DRUCKT“, Sperre durch Trocknung/Heizen = rot.
+//   Bett-Zustand zeigt der Bett-Knopf: frei grün, belegt gelb (Drucker aus) bzw. rot (Drucker an).
+//   Die Abfrage hat auf Haupt- und Detailseite den Kamera-Link.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
@@ -59,6 +60,7 @@ const HUD_CSS = `
 .bett{position:relative;appearance:none;border:0;width:100%;display:flex;align-items:center;gap:10px;padding:9px 14px;font:700 14px/1.1 var(--fh);letter-spacing:.16em;text-transform:uppercase;text-align:left;cursor:pointer;
   color:#111;background:repeating-linear-gradient(-45deg,var(--y) 0 12px,#e6bf00 12px 24px);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 .bett svg{flex:none}.bett small{margin-left:auto;font:400 11px/1 var(--fm);letter-spacing:.06em;opacity:.8}
+.bett.rot{color:#fff;background:repeating-linear-gradient(-45deg,var(--r) 0 12px,#d93a57 12px 24px)}
 .bett.frei{cursor:default;color:var(--g);background:var(--g2);box-shadow:inset 0 0 0 1px var(--g)}
 .bett.sperre{cursor:not-allowed;color:var(--dim);background:rgba(169,184,196,.06);box-shadow:inset 0 0 0 1px rgba(169,184,196,.3)}
 .bett.busy{filter:saturate(.4);cursor:progress}
@@ -85,7 +87,8 @@ function bettBtn(card, d, i) {
   if (busy) return `<button class="bett busy" data-b="${i}" aria-disabled="true">${BETT_IC}Gebe frei …</button>`;
   if (b.druckt) return `<button class="bett sperre" data-b="${i}" aria-disabled="true" title="Während des Drucks nicht freigebbar">${BETT_IC}Druckbett · Druck läuft</button>`;
   if (b.frei) return `<button class="bett frei" data-b="${i}" aria-disabled="true" title="Nach dem nächsten Druck wieder bestätigen">${BETT_IC}Druckbett frei${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
-  return `<button class="bett" data-b="${i}" title="${esc(d.name)}: bestätigen, dass das Druckbett leer ist">${BETT_IC}Druckbett freigeben${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
+  const an = card._s(d.switch) === 'on';
+  return `<button class="bett${an ? ' rot' : ''}" data-b="${i}" title="${esc(d.name)}: bestätigen, dass das Druckbett leer ist">${BETT_IC}Druckbett freigeben${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
 }
 function bettDialog(card, d, i, cam) {
   return `<div class="dlg" id="dlg"><div class="box" role="dialog" aria-modal="true" aria-label="Druckbett freigeben">
@@ -150,9 +153,7 @@ class DruckerPowerCard extends HTMLElement {
     const auto = this._s('input_boolean.drucker_auto_aus') === 'on';
     const btn = (d, i) => {
       const x = this._info(d), arm = this._arm[i], busy = this._busy[i];
-      const frei = d.key && bettInfo(this, d).frei;
-      const ruhe = d.key ? (frei ? ' frei' : ' belegt') : '';
-      const cls = busy ? 'busy' : !x.on ? 'off' + ruhe : x.druckt ? 'lock run' : x.lock ? 'lock' : arm ? 'arm' : 'on' + ruhe;
+      const cls = busy ? 'busy' : !x.on ? 'off' : x.druckt ? 'lock run' : x.lock ? 'lock' : arm ? 'arm' : 'on';
       const big = busy ? 'SCHALTET …' : !x.on ? 'EINSCHALTEN' : x.druckt ? 'DRUCKT' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'AUSSCHALTEN';
       const sub = this._msg[i] || (!x.on ? 'aus · 0 W' : x.lock ? x.lock : `${ST_DE[x.st] || x.st} · ${Math.round(x.w)} W`);
       const ic = x.lock && x.on && !x.druckt ? '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>' : '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>';
@@ -165,7 +166,7 @@ class DruckerPowerCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
 <div class="hud"><div class="hd"><span class="tt">Drucker · Strom<small>Leerlauf kostet Geld</small></span>
   <button class="chip ${auto ? 'ok' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (Prusa XL, A1 mini, H2C)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
-  <div class="grid">${this._d.map(btn).join('')}</div></div>${this._dlg != null ? bettDialog(this, this._d[this._dlg], this._dlg, false) : ''}`;
+  <div class="grid">${this._d.map(btn).join('')}</div></div>${this._dlg != null ? bettDialog(this, this._d[this._dlg], this._dlg, true) : ''}`;
     this._d.forEach((d, i) => d.key && bettBind(this, d, i));
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
@@ -229,15 +230,14 @@ class DruckerPowerCard extends HTMLElement {
 .pw.lock{cursor:not-allowed;background:rgba(255,77,109,.06);box-shadow:inset 0 0 0 2px rgba(255,77,109,.75),inset 0 0 22px rgba(255,77,109,.18)}
 .pw.lock .stripes{background:repeating-linear-gradient(-45deg,rgba(255,77,109,.16) 0 14px,transparent 14px 28px)}
 .pw.lock .row,.pw.lock .big{color:var(--r)}.pw.lock .big{text-shadow:0 0 12px rgba(255,77,109,.5)}.pw.lock .led{background:var(--r);box-shadow:0 0 10px var(--r);animation:bl 1.4s steps(2) infinite}
-/* frei (grün), belegt (Stahlgrau), Druck (gelb, präsent) – Mockup Variante B */
-.pw.frei{background:rgba(61,220,132,.06);box-shadow:inset 0 0 0 2px var(--g),inset 0 0 26px rgba(61,220,132,.2)}
-.pw.off.frei{box-shadow:inset 0 0 0 2px rgba(61,220,132,.7),inset 0 0 18px rgba(61,220,132,.12)}
-.pw.frei .stripes{background:repeating-linear-gradient(-45deg,rgba(61,220,132,.14) 0 14px,transparent 14px 28px)}
-.pw.frei .row,.pw.frei .big{color:var(--g)}.pw.frei .big{text-shadow:0 0 14px rgba(61,220,132,.5)}
-.pw.frei .led{background:var(--g);box-shadow:0 0 10px var(--g)}.pw.off.frei .led{opacity:.55}
-.pw.on.belegt{background:rgba(169,184,196,.06);box-shadow:inset 0 0 0 2px var(--c),inset 0 0 22px rgba(169,184,196,.14)}
-.pw.on.belegt .stripes{background:repeating-linear-gradient(-45deg,rgba(169,184,196,.12) 0 14px,transparent 14px 28px)}
-.pw.on.belegt .row,.pw.on.belegt .big{color:var(--c)}.pw.on.belegt .big{text-shadow:0 0 12px rgba(169,184,196,.45)}.pw.on.belegt .led{background:var(--c);box-shadow:0 0 8px var(--c)}
+/* an = hell (Schaltzustand), aus = grau gedimmt; Druck = gelb (präsent) */
+.pw.on{background:rgba(230,234,238,.07);box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 26px rgba(230,234,238,.16)}
+.pw.on .stripes{background:repeating-linear-gradient(-45deg,rgba(230,234,238,.12) 0 14px,transparent 14px 28px)}
+.pw.on .row,.pw.on .big{color:var(--ink)}.pw.on .big{text-shadow:0 0 14px rgba(230,234,238,.45)}
+.pw.on .led{background:var(--ink);box-shadow:0 0 10px var(--ink)}
+.pw.off{background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px rgba(140,151,159,.45)}
+.pw.off .stripes{background:none}
+.pw.off .row,.pw.off .big{color:var(--dim)}.pw.off .big{text-shadow:none;opacity:.85}.pw.off .nm b{color:var(--dim)}
 .pw.lock.run{background:rgba(255,212,0,.09);box-shadow:inset 0 0 0 3px var(--y),inset 0 0 44px rgba(255,212,0,.32)}
 .pw.lock.run .stripes{background:repeating-linear-gradient(-45deg,rgba(255,212,0,.26) 0 14px,transparent 14px 28px)}
 .pw.lock.run .row,.pw.lock.run .big{color:var(--y)}.pw.lock.run .big{text-shadow:0 0 16px rgba(255,212,0,.6)}
@@ -264,7 +264,7 @@ class DruckbettCard extends HTMLElement {
   set hass(h) {
     this._h = h;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
-    const sig = [this._d.status, `input_boolean.druckbett_frei_${this._d.key}`].map((e) => (h.states[e] || {}).state).join('|');
+    const sig = [this._d.status, this._d.switch, `input_boolean.druckbett_frei_${this._d.key}`].map((e) => (h.states[e] || {}).state).join('|');
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }

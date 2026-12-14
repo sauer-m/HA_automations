@@ -138,3 +138,10 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - `status-glow-card` v4 (Inline-Ressource, Quelle `dashboards/status-glow-card.js`): neue Felder `bett` (input_boolean) und `progress` (Ring). Gesetzt auf Übersicht und Detailseiten. Statustext-Markdowns nutzen dieselbe Regel, damit Text und Rand nie widersprechen.
 - Strom-Knöpfe (`werkstatt-hud.js?v=11`): frei = grün (auch „Einschalten“), Druck = gelb „DRUCKT“ mit pulsierender LED, an mit belegtem Bett = Stahlgrau. Rot bleibt für Sperren durch AMS-Trocknung oder Heizen.
 - Mockup: `Smarthome/drucker-status-mockup.html`. Backups: `dashboards/status-glow-card.js.bak-20261214`.
+
+## Statusfarben, 2. Runde (14.12.2026)
+
+- Strom-Knöpfe zeigen nur noch den Schaltzustand: **aus = grau** (gedimmt, dünner Rand, keine Streifen), **an = hell/weiß** (Rand, LED leuchtet), **Druck = gelb „DRUCKT“**, Sperre durch Trocknung/Heizen = rot. `werkstatt-hud.js?v=12`.
+- **Bett belegt:** gelb, wenn der Drucker aus ist; **rot, wenn er an ist** (Marcels Vorgabe). Gilt für den Bett-Knopf und den Rand der Druckerspalte (`status-glow-card` v5, Farben `belegt_aus`/`belegt_an`). Frei bleibt grün, auch ausgeschaltet.
+- Kamera-Link „Kamerastream ansehen“ jetzt auch in der Abfrage auf der Hauptseite (dort ist das Streambild oft nicht aktiv).
+- Bambuddy-API-Key ist hinterlegt (Marcel, 14.12.). Test 14.12. 07:49: `clear-plate` für den H2C → 200 „Plate cleared“. Bambuddy wartete beim H2C also noch auf eine Freigabe; die ist damit aufgehoben. Warteschlange war leer, H2C aus. Den HA-Schalter `druckbett_frei_h2c` habe ich wieder auf belegt gesetzt.
