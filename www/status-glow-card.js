@@ -1,4 +1,4 @@
-// status-glow-card v5 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
+// status-glow-card v6 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
 // einen leuchtenden Rand je nach Gerätestatus gibt. Quelle: Smarthome\dashboards\status-glow-card.js
 //
 // type: custom:status-glow-card
@@ -15,6 +15,9 @@
 // progress: sensor.x_fortschritt         # optional: beim Druck Fortschrittsring oben rechts im Bild
 // Druck: dickerer Rand (3 px) + stärkeres Leuchten.
 // v5 (14.12.2026): Bett belegt = gelb, wenn der Drucker aus ist, rot, wenn er an ist (colors.belegt_aus/belegt_an).
+// v6 (14.12.2026, Marcel): ausgeschaltet = komplett grau, Bettstatus erst ab „an“ (Bett-Knopf oben zeigt ihn weiter).
+// frame: true                           # HUD-Rahmen wie im Mockup: abgeschrägte Ecken, Innenrand, Eckwinkel am Bild,
+//                                       #   erste fette Zeile der Statuskarte als Statuszeile mit LED in Statusfarbe
 const DEF_RUNNING = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init'];
 const DEF_ERROR = ['error', 'attention', 'failed'];
 const DEF_OFF = ['unavailable', 'unknown', 'offline', 'off', ''];
@@ -44,7 +47,7 @@ class StatusGlowCard extends HTMLElement {
     if (!h || !c) return null;
     const s = this._roh();
     this._aus = s === 'off';
-    if (!c.bett || s === 'running' || s === 'error') return s;
+    if (!c.bett || s === 'running' || s === 'error' || s === 'off') return s;
     // gleiche Regel wie der Statustext im Dashboard: Bett frei => frei, auch ausgeschaltet
     const b = h.states[c.bett];
     if (b && b.state === 'on') return 'frei';
@@ -102,6 +105,15 @@ class StatusGlowCard extends HTMLElement {
 
   _glow(t, s, col) {
     t.style.transition = 'box-shadow .6s ease';
+    if (this._c.frame) {
+      const w = s === 'running' ? 3 : s === 'off' ? 1 : 2;
+      const a = s === 'off' ? '55' : '';
+      const g = s === 'off' ? '' : `, inset 0 0 ${s === 'running' ? 46 : 30}px ${col}${s === 'running' ? '55' : '33'}`;
+      t.style.clipPath = 'polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))';
+      t.style.borderRadius = '0'; t.style.border = 'none';
+      t.style.boxShadow = `inset 0 0 0 ${w}px ${col}${a}${g}`;
+      return;
+    }
     t.style.boxShadow = s === 'running'
       ? `0 0 0 3px ${col}, 0 0 26px 6px ${col}aa`
       : s === 'error' ? `0 0 0 2px ${col}, 0 0 18px 4px ${col}99`
@@ -127,6 +139,39 @@ class StatusGlowCard extends HTMLElement {
       <text x="32" y="37" text-anchor="middle" font-size="14" font-family="'Share Tech Mono',monospace" fill="${col}">${Math.round(p)}%</text></svg>`;
   }
 
+  // Eckwinkel oben links / unten rechts im Bild (Vorlage HUD), Farbe = Status
+  _ecken(pic, s, col) {
+    let e = pic.querySelector(':scope > .sg-ecken');
+    if (!this._c.frame) return;
+    if (!e) {
+      e = document.createElement('div'); e.className = 'sg-ecken';
+      Object.assign(e.style, { position: 'absolute', inset: '0', pointerEvents: 'none', zIndex: 2 });
+      e.innerHTML = '<i style="position:absolute;left:7px;top:7px;width:30px;height:30px;border-left:3px solid;border-top:3px solid"></i><i style="position:absolute;right:7px;bottom:7px;width:30px;height:30px;border-right:3px solid;border-bottom:3px solid"></i>';
+      if (getComputedStyle(pic).position === 'static') pic.style.position = 'relative';
+      pic.appendChild(e);
+    }
+    e.style.color = s === 'off' ? `${col}66` : col;
+    e.style.boxShadow = pic.style.boxShadow; // Bild deckt den Innenrand der Karte ab, daher Rand im Overlay
+  }
+
+  // erste fette Zeile der Statuskarte als HUD-Statuszeile (LED + Großbuchstaben in Statusfarbe)
+  _zeile(t, s, col) {
+    if (!this._c.frame) return;
+    const find = (r) => { if (!r) return null; const x = r.querySelector('strong'); if (x) return x;
+      for (const n of r.querySelectorAll('*')) { if (n.shadowRoot) { const y = find(n.shadowRoot); if (y) return y; } } return null; };
+    const b = find(t.shadowRoot || t) || find(t);
+    if (!b) return;
+    Object.assign(b.style, { color: col, textTransform: 'uppercase', letterSpacing: '.14em', fontFamily: "'Rajdhani',var(--ha-font-family-body),sans-serif", fontSize: '18px', fontWeight: '700' });
+    let led = b.previousElementSibling;
+    if (!led || !led.classList || !led.classList.contains('sg-led')) {
+      led = document.createElement('span'); led.className = 'sg-led';
+      Object.assign(led.style, { display: 'inline-block', width: '10px', height: '10px', marginRight: '8px', verticalAlign: '1px', clipPath: 'polygon(50% 0,100% 50%,50% 100%,0 50%)' });
+      b.parentNode.insertBefore(led, b);
+    }
+    led.style.background = col; led.style.boxShadow = s === 'off' ? 'none' : `0 0 10px ${col}`;
+    this._b = b;
+  }
+
   _apply() {
     const s = this._status();
     if (!s) return;
@@ -142,11 +187,12 @@ class StatusGlowCard extends HTMLElement {
     const pic = this._c.picture ? this._findPicture(wrap) : null;
     if (t !== this._target || pic !== this._pic) this._clear();
     const col = Object.assign({}, DEF_COLORS, this._c.colors || {})[s === 'belegt' ? (this._aus ? 'belegt_aus' : 'belegt_an') : s];
-    if (t) { this._target = t; this._glow(t, s, col); }
+    if (t) { this._target = t; this._glow(t, s, col); this._zeile(t, s, col); }
     if (pic) {
       this._pic = pic;
       this._glow(pic, s, col);
       this._ring(pic, s, col);
+      this._ecken(pic, s, col);
       const f = s === 'frei' ? (this._aus ? 'grayscale(.6) brightness(.75)' : 'none')
         : { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', belegt: this._aus ? 'grayscale(.6) brightness(.75)' : 'none', running: 'none', error: 'none' }[s];
       pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.transition = 'filter .6s ease'; i.style.filter = f; });
@@ -154,9 +200,11 @@ class StatusGlowCard extends HTMLElement {
   }
 
   _clear() {
-    if (this._target) { this._target.style.boxShadow = ''; this._target = null; }
+    if (this._target) { Object.assign(this._target.style, { boxShadow: '', clipPath: '', borderRadius: '', border: '' }); this._target = null; }
+    if (this._b) { const l = this._b.previousElementSibling; if (l && l.classList.contains('sg-led')) l.remove(); this._b.removeAttribute('style'); this._b = null; }
     if (this._pic) {
-      this._pic.style.boxShadow = '';
+      Object.assign(this._pic.style, { boxShadow: '', clipPath: '', borderRadius: '', border: '' });
+      const e = this._pic.querySelector(':scope > .sg-ecken'); if (e) e.remove();
       this._pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.filter = ''; });
       const r = this._pic.querySelector(':scope > .sg-ring'); if (r) r.remove();
       this._pic = null;

@@ -12,6 +12,8 @@
 //   dünner Rand), an = hell/weiß (LED an), Druck = gelb „DRUCKT“, Sperre durch Trocknung/Heizen = rot.
 //   Bett-Zustand zeigt der Bett-Knopf: frei grün, belegt gelb (Drucker aus) bzw. rot (Drucker an).
 //   Die Abfrage hat auf Haupt- und Detailseite den Kamera-Link.
+//   A1 mini: in der Abfrage zusätzlich „Platte automatisch abräumen“ (script.a1_mini_druckplatte_abraeumen) als
+//   eigener Bestätigungsschritt mit Warnung bei warmem Bett (≥ 30 °C). Abräumen gibt das Bett NICHT frei.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
@@ -20,7 +22,7 @@ const DRUCKER = [
     // Sunlu FilaDryer S4 läuft dauerhaft (hält ~25 % rF); 40 min ohne Heizen = Störung. Keine Sperre.
     extras: [{ name: 'Sunlu S4', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'hält trocken',
                stoerung: 'binary_sensor.sunlu_trockner_storung', nachlauf_min: 40, messung: 'sensor.werkstatt_peripherie_leistung' }] },
-  { key: 'a1_mini', cam: 'camera.a1mini_0309da442500462_kamera', name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
+  { key: 'a1_mini', cam: 'camera.a1mini_0309da442500462_kamera', abraeumen: 'script.a1_mini_druckplatte_abraeumen', bett_temp: 'sensor.a1mini_0309da442500462_druckbetttemperatur', name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
     extras: [{ name: 'Sunlu AMS Heater', an: 'binary_sensor.ams_heater_trocknet', power: 'sensor.buro_ams_heater_leistung', text: 'trocknet' },
              { name: 'Elegoo H1', an: 'binary_sensor.elegoo_h1_ht_trocknet', power: 'sensor.buro_elegoo_h1_ht_leistung', text: 'trocknet' }] },
   { key: 'h2c', cam: `camera.${H2C}_kamera`, name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
@@ -72,6 +74,9 @@ const HUD_CSS = `
 .dlg .bt{display:flex;gap:10px;justify-content:flex-end}
 .dlg .bt button{appearance:none;border:1px solid var(--c);background:transparent;color:var(--c);font:700 14px/1 var(--fh);letter-spacing:.16em;text-transform:uppercase;padding:10px 14px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 .dlg .bt .go{border-color:var(--g);background:var(--g);color:#0d1a12}
+.dlg .bt .gelb{border-color:var(--y);background:var(--y);color:#111}
+.dlg .bt .rot{border-color:var(--r);background:var(--r);color:#fff}
+.dlg .box.warn{box-shadow:inset 0 0 0 2px var(--r),0 0 40px rgba(255,77,109,.2)}.dlg .box.warn h3{color:var(--r)}
 .mono{font-family:var(--fm)}
 `;
 
@@ -91,10 +96,21 @@ function bettBtn(card, d, i) {
   return `<button class="bett${an ? ' rot' : ''}" data-b="${i}" title="${esc(d.name)}: bestätigen, dass das Druckbett leer ist">${BETT_IC}Druckbett freigeben${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
 }
 function bettDialog(card, d, i, cam) {
+  const temp = d.bett_temp ? parseFloat(card._s(d.bett_temp)) : NaN, warm = isFinite(temp) && temp >= 30;
+  if (card._step === 'abr') {
+    return `<div class="dlg" id="dlg"><div class="box ${warm ? 'warn' : ''}" role="dialog" aria-modal="true" aria-label="Druckplatte abräumen">
+    <h3>Platte abräumen</h3>
+    <p>${warm ? `<b>Achtung: Das Bett hat noch ${Math.round(temp)} °C.</b> Teile haften evtl. noch fest, das Abräumen kann Platte, Schild oder Teile beschädigen. ` : ''}Der ${esc(d.name)} referenziert und schiebt alle Teile von der Platte. Nichts in den Bauraum greifen. Danach per Kamera prüfen und das Bett freigeben.</p>
+    <div class="bt"><button id="zur">Zurück</button><button class="${warm ? 'rot' : 'gelb'}" id="abr">${warm ? 'Trotzdem abräumen' : 'Abräumen'}</button></div></div></div>`;
+  }
+  const st = card._s(d.status), an = card._s(d.switch) === 'on';
+  const kannAbr = d.abraeumen && an && ['finish', 'idle', 'failed'].includes(st);
   return `<div class="dlg" id="dlg"><div class="box" role="dialog" aria-modal="true" aria-label="Druckbett freigeben">
     <h3>Druckbett freigeben</h3>
     <p>Ist das Druckbett von <b>${esc(d.name)}</b> wirklich frei? Teile, Reste und Fremdkörper entfernt? Danach darf der nächste Druck starten${d.key === 'prusa_xl' ? '' : ' (Bambuddy-Warteschlange)'}.</p>
     ${cam && d.cam ? `<button class="cam" id="cam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg>Kamerastream ansehen</button>` : ''}
+    ${kannAbr ? `<button class="cam" id="abrl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6M4 20l9-9M11 13l-5 5M13 11l2 2"/></svg>Platte automatisch abräumen${warm ? ` · Bett ${Math.round(temp)} °C` : ''}</button>` : ''}
+    ${card._amsg ? `<p class="mono" style="color:var(--y);font-size:13px;margin:-6px 0 14px">${esc(card._amsg)}</p>` : ''}
     <div class="bt"><button id="nein">Abbrechen</button><button class="go" id="ja">Freigeben</button></div></div></div>`;
 }
 function bettBind(card, d, i) {
@@ -104,14 +120,26 @@ function bettBind(card, d, i) {
     card._dlg = i; card._render();
   }));
   if (card._dlg !== i || !r.getElementById('dlg')) return;
-  const zu = () => { card._dlg = null; card._render(); };
+  const zu = () => { card._dlg = null; card._step = null; card._amsg = null; card._render(); };
+  if (card._step === 'abr') {
+    r.getElementById('zur').addEventListener('click', () => { card._step = null; card._render(); });
+    r.getElementById('abr').addEventListener('click', async () => {
+      card._step = null; card._amsg = 'Räumt ab … danach Kamera prüfen und freigeben'; card._render();
+      try { await card._h.callService('script', 'turn_on', { entity_id: d.abraeumen }); }
+      catch (e) { card._amsg = String((e && e.message) || e).slice(0, 70); card._render(); }
+    });
+    r.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg') zu(); });
+    return;
+  }
+  const al = r.getElementById('abrl');
+  if (al) al.addEventListener('click', () => { card._step = 'abr'; card._render(); });
   r.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg') zu(); });
   r.getElementById('nein').addEventListener('click', zu);
   const c = r.getElementById('cam');
   // Abfrage bleibt offen: Kamerafenster liegt darüber, danach direkt freigeben.
   if (c) c.addEventListener('click', () => { card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: d.cam }, bubbles: true, composed: true })); });
   r.getElementById('ja').addEventListener('click', async () => {
-    card._dlg = null; card._bbusy[i] = true; card._bmsg[i] = null; card._render();
+    card._dlg = null; card._amsg = null; card._bbusy[i] = true; card._bmsg[i] = null; card._render();
     try { await card._h.callService('script', 'druckbett_freigeben', { drucker: d.key }); }
     catch (e) { card._bmsg[i] = String((e && e.message) || e).replace(/^.*?:\s*/, '').slice(0, 70); }
     card._bbusy[i] = false; card._sig = null; card.hass = card._h;

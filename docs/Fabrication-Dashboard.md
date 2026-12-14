@@ -145,3 +145,12 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - **Bett belegt:** gelb, wenn der Drucker aus ist; **rot, wenn er an ist** (Marcels Vorgabe). Gilt für den Bett-Knopf und den Rand der Druckerspalte (`status-glow-card` v5, Farben `belegt_aus`/`belegt_an`). Frei bleibt grün, auch ausgeschaltet.
 - Kamera-Link „Kamerastream ansehen“ jetzt auch in der Abfrage auf der Hauptseite (dort ist das Streambild oft nicht aktiv).
 - Bambuddy-API-Key ist hinterlegt (Marcel, 14.12.). Test 14.12. 07:49: `clear-plate` für den H2C → 200 „Plate cleared“. Bambuddy wartete beim H2C also noch auf eine Freigabe; die ist damit aufgehoben. Warteschlange war leer, H2C aus. Den HA-Schalter `druckbett_frei_h2c` habe ich wieder auf belegt gesetzt.
+
+## Druckerspalten im HUD-Stil, aus = grau, Abräumen (14.12.2026)
+
+- `status-glow-card` v6 liegt jetzt als Datei `/config/www/status-glow-card.js` (Ressource `/local/status-glow-card.js?v=6`, vorher inline). Neues Feld `frame: true` (auf allen sechs Glow-Karten): abgeschrägte Ecken, Innenrand in Statusfarbe, Eckwinkel oben links/unten rechts im Bild (Overlay, weil das Bild einen Innenrand verdeckt) und die erste fette Zeile der Statuskarte als Statuszeile mit LED in Großbuchstaben. So sieht es aus wie im Mockup.
+- **Ausgeschaltet = komplett grau** (Marcel): Rand blass, Bild entsättigt, Text „aus“. Druck-, Bett- und Fehlerstatus erst, wenn der Drucker an ist. Den Bettstatus zeigt beim ausgeschalteten Drucker nur der Bett-Knopf oben. Glow-Karten haben jetzt `power` (Steckdose) für alle drei Drucker.
+- Statustexte: aus / druckt / Fehler / frei / Bett belegt.
+- **Übersicht: Kamera statt Druckerbild, sobald der Drucker an ist** (bisher erst beim Druck). Bei A1/H2C zusätzlich nur, wenn die Kamera-Entität nicht unavailable/unknown ist, sonst bleibt das Bild.
+- **A1 mini:** Die Abfrage „Druckbett freigeben“ hat den Link „Platte automatisch abräumen“, wenn der A1 an ist und nicht druckt (finish/idle/failed). Er führt zu einem eigenen Bestätigungsschritt (Zurück/Abräumen, bei Bett ≥ 30 °C rot mit Warnung „Trotzdem abräumen“) und startet `script.a1_mini_druckplatte_abraeumen`. Abräumen gibt das Bett nicht frei; danach per Kamera prüfen und freigeben. Prusa/H2C haben keine Abräum-Funktion.
+- `werkstatt-hud.js?v=13`. Backups: `dashboards/status-glow-card.js.bak-20261214b`.
