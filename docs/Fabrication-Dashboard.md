@@ -129,3 +129,12 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - Links-Bereich der Übersicht: Kachel „Bambuddy“ → http://192.168.1.10:8040.
 - Ressource `/local/werkstatt-hud.js?v=10`. Backups: `backups/dashboard-fabrication-2026-12-14-vorher.json`, `ha/werkstatt-hud.js.bak-20261214`.
 - Mockup für die neue Statusfarbe (frei grün, Druck gelb präsenter): `Smarthome/drucker-status-mockup.html`, wartet auf Marcels Wahl.
+
+## Statusfarben nach Mockup Variante B (14.12.2026)
+
+- Marcel hat Variante B gewählt: Druck = gelb mit dickerem Rand (3 px, stärkeres Leuchten) und Fortschrittsring oben rechts im Bild, ohne Warnband und Lichtscan.
+- **Frei = grün** (#3ddc84): kein Druck, kein Fehler und Druckbett freigegeben, **auch wenn der Drucker aus ist** (Marcel: grün heißt „kann verwendet werden“). Ausgeschaltet: grüner Rand etwas schwächer, Bild leicht entsättigt, Text „frei · aus“.
+- Bett belegt = Stahlgrau (#a9b8c4), Text „Bett belegt“ bzw. „off · Bett belegt“. Fehler = rot, aus mit belegtem Bett = grau wie bisher.
+- `status-glow-card` v4 (Inline-Ressource, Quelle `dashboards/status-glow-card.js`): neue Felder `bett` (input_boolean) und `progress` (Ring). Gesetzt auf Übersicht und Detailseiten. Statustext-Markdowns nutzen dieselbe Regel, damit Text und Rand nie widersprechen.
+- Strom-Knöpfe (`werkstatt-hud.js?v=11`): frei = grün (auch „Einschalten“), Druck = gelb „DRUCKT“ mit pulsierender LED, an mit belegtem Bett = Stahlgrau. Rot bleibt für Sperren durch AMS-Trocknung oder Heizen.
+- Mockup: `Smarthome/drucker-status-mockup.html`. Backups: `dashboards/status-glow-card.js.bak-20261214`.

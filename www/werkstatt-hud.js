@@ -8,6 +8,9 @@
 // 14.12.2026: Auto-Aus-Chip grün, wenn an. Knopf „Druckbett freigeben“ unter jedem Strom-Knopf
 //   (input_boolean.druckbett_frei_<key>, script.druckbett_freigeben, Package druckbett.yaml).
 //   custom:druckbett-card {drucker: prusa_xl|a1_mini|h2c} für die Detailseiten, Abfrage mit Kamera-Link.
+// 14.12.2026 (Mockup Variante B): Strom-Knöpfe grün, wenn der Drucker frei ist (Bett frei, kein Druck,
+//   keine Sperre, auch ausgeschaltet); Druck = gelb mit „DRUCKT“; belegtes Bett = Stahlgrau;
+//   Rot bleibt für Sperren durch Trocknung/Heizen.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
@@ -140,17 +143,19 @@ class DruckerPowerCard extends HTMLElement {
       lock = wer.length ? `${wer.join(' + ')} ${wer.length > 1 ? 'trocknen' : 'trocknet'}` : 'AMS trocknet';
     }
     else if (on && w > (d.max_watt || 60)) lock = `heizt · ${Math.round(w)} W`;
-    return { on, st, w, lock, dry };
+    return { on, st, w, lock, dry, druckt: on && druckt };
   }
   _render() {
     const h = this._h; if (!h || !this.shadowRoot) return;
     const auto = this._s('input_boolean.drucker_auto_aus') === 'on';
     const btn = (d, i) => {
       const x = this._info(d), arm = this._arm[i], busy = this._busy[i];
-      const cls = busy ? 'busy' : !x.on ? 'off' : x.lock ? 'lock' : arm ? 'arm' : 'on';
-      const big = busy ? 'SCHALTET …' : !x.on ? 'EINSCHALTEN' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'AUSSCHALTEN';
+      const frei = d.key && bettInfo(this, d).frei;
+      const ruhe = d.key ? (frei ? ' frei' : ' belegt') : '';
+      const cls = busy ? 'busy' : !x.on ? 'off' + ruhe : x.druckt ? 'lock run' : x.lock ? 'lock' : arm ? 'arm' : 'on' + ruhe;
+      const big = busy ? 'SCHALTET …' : !x.on ? 'EINSCHALTEN' : x.druckt ? 'DRUCKT' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'AUSSCHALTEN';
       const sub = this._msg[i] || (!x.on ? 'aus · 0 W' : x.lock ? x.lock : `${ST_DE[x.st] || x.st} · ${Math.round(x.w)} W`);
-      const ic = x.lock && x.on ? '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>' : '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>';
+      const ic = x.lock && x.on && !x.druckt ? '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>' : '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>';
       return `<div class="col"><button class="pw ${cls}" data-i="${i}" ${x.lock && x.on ? 'aria-disabled="true"' : ''} title="${esc(d.name)}: ${x.on ? (x.lock ? 'Ausschalten gesperrt' : 'zweimal tippen zum Ausschalten') : 'Einschalten'}">
         <span class="stripes"></span><span class="scan"></span>
         <span class="row"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>
@@ -224,11 +229,25 @@ class DruckerPowerCard extends HTMLElement {
 .pw.lock{cursor:not-allowed;background:rgba(255,77,109,.06);box-shadow:inset 0 0 0 2px rgba(255,77,109,.75),inset 0 0 22px rgba(255,77,109,.18)}
 .pw.lock .stripes{background:repeating-linear-gradient(-45deg,rgba(255,77,109,.16) 0 14px,transparent 14px 28px)}
 .pw.lock .row,.pw.lock .big{color:var(--r)}.pw.lock .big{text-shadow:0 0 12px rgba(255,77,109,.5)}.pw.lock .led{background:var(--r);box-shadow:0 0 10px var(--r);animation:bl 1.4s steps(2) infinite}
+/* frei (grün), belegt (Stahlgrau), Druck (gelb, präsent) – Mockup Variante B */
+.pw.frei{background:rgba(61,220,132,.06);box-shadow:inset 0 0 0 2px var(--g),inset 0 0 26px rgba(61,220,132,.2)}
+.pw.off.frei{box-shadow:inset 0 0 0 2px rgba(61,220,132,.7),inset 0 0 18px rgba(61,220,132,.12)}
+.pw.frei .stripes{background:repeating-linear-gradient(-45deg,rgba(61,220,132,.14) 0 14px,transparent 14px 28px)}
+.pw.frei .row,.pw.frei .big{color:var(--g)}.pw.frei .big{text-shadow:0 0 14px rgba(61,220,132,.5)}
+.pw.frei .led{background:var(--g);box-shadow:0 0 10px var(--g)}.pw.off.frei .led{opacity:.55}
+.pw.on.belegt{background:rgba(169,184,196,.06);box-shadow:inset 0 0 0 2px var(--c),inset 0 0 22px rgba(169,184,196,.14)}
+.pw.on.belegt .stripes{background:repeating-linear-gradient(-45deg,rgba(169,184,196,.12) 0 14px,transparent 14px 28px)}
+.pw.on.belegt .row,.pw.on.belegt .big{color:var(--c)}.pw.on.belegt .big{text-shadow:0 0 12px rgba(169,184,196,.45)}.pw.on.belegt .led{background:var(--c);box-shadow:0 0 8px var(--c)}
+.pw.lock.run{background:rgba(255,212,0,.09);box-shadow:inset 0 0 0 3px var(--y),inset 0 0 44px rgba(255,212,0,.32)}
+.pw.lock.run .stripes{background:repeating-linear-gradient(-45deg,rgba(255,212,0,.26) 0 14px,transparent 14px 28px)}
+.pw.lock.run .row,.pw.lock.run .big{color:var(--y)}.pw.lock.run .big{text-shadow:0 0 16px rgba(255,212,0,.6)}
+.pw.lock.run .led{background:var(--y);box-shadow:0 0 12px var(--y);animation:pu 1.6s ease-in-out infinite}
+@keyframes pu{50%{box-shadow:0 0 22px var(--y);transform:scale(1.25)}}
 .xtra{display:inline-block;margin-left:8px;padding:1px 6px;font-size:11px;letter-spacing:.08em;color:#111;background:var(--y);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
 .xtra.err{background:var(--r);color:#fff;font-weight:700}
 .pw.busy{filter:saturate(.4) brightness(.9);cursor:progress}
 @keyframes bl{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led,.xtra{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led,.pw.lock.run .led,.xtra{animation:none}}`;
   }
 }
 

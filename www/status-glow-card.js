@@ -1,4 +1,4 @@
-// status-glow-card v3 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
+// status-glow-card v4 – unsichtbare Karte, die der vorherigen sichtbaren Karte in der Section
 // einen leuchtenden Rand je nach Gerätestatus gibt. Quelle: Smarthome\dashboards\status-glow-card.js
 //
 // type: custom:status-glow-card
@@ -9,10 +9,15 @@
 // colors: {off, idle, running, error}   # optional
 // picture: true                        # optional: auch das vorherige Bild (picture/picture-elements) einfärben,
 //                                       #   Rand wie die Karte, Bild je Status entsättigt (off grau+dunkel, idle leicht)
+// v4 (14.12.2026, Mockup Variante B):
+// bett: input_boolean.druckbett_frei_x   # optional: Bett frei und kein Druck/Fehler => frei (grün), auch wenn aus
+//                                       #   idle mit belegtem Bett => belegt (Stahlgrau)
+// progress: sensor.x_fortschritt         # optional: beim Druck Fortschrittsring oben rechts im Bild
+// Druck: dickerer Rand (3 px) + stärkeres Leuchten.
 const DEF_RUNNING = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init'];
 const DEF_ERROR = ['error', 'attention', 'failed'];
 const DEF_OFF = ['unavailable', 'unknown', 'offline', 'off', ''];
-const DEF_COLORS = { off: '#9e9e9e', idle: '#43a047', running: '#fdd835', error: '#e53935' };
+const DEF_COLORS = { off: '#9e9e9e', idle: '#43a047', running: '#fdd835', error: '#e53935', frei: '#3ddc84', belegt: '#a9b8c4' };
 
 class StatusGlowCard extends HTMLElement {
   setConfig(c) {
@@ -36,9 +41,19 @@ class StatusGlowCard extends HTMLElement {
   _status() {
     const h = this._h, c = this._c;
     if (!h || !c) return null;
+    const s = this._roh();
+    this._aus = s === 'off';
+    if (!c.bett || s === 'running' || s === 'error') return s;
+    // gleiche Regel wie der Statustext im Dashboard: Bett frei => frei, auch ausgeschaltet
+    const b = h.states[c.bett];
+    if (b && b.state === 'on') return 'frei';
+    return s === 'idle' ? 'belegt' : s;
+  }
+  _roh() {
+    const h = this._h, c = this._c;
     if (c.power) {
       const p = h.states[c.power];
-      if (!p || p.state !== 'on') return 'off'; // gleiche Regel wie der Statustext im Dashboard
+      if (!p || p.state !== 'on') return 'off';
     }
     const st = h.states[c.entity] ? h.states[c.entity].state : 'unavailable';
     if ((c.off || DEF_OFF).includes(st)) return 'off';
@@ -85,11 +100,30 @@ class StatusGlowCard extends HTMLElement {
   }
 
   _glow(t, s, col) {
-    const strong = s === 'running' || s === 'error';
     t.style.transition = 'box-shadow .6s ease';
-    t.style.boxShadow = strong
-      ? `0 0 0 2px ${col}, 0 0 18px 4px ${col}99`
+    t.style.boxShadow = s === 'running'
+      ? `0 0 0 3px ${col}, 0 0 26px 6px ${col}aa`
+      : s === 'error' ? `0 0 0 2px ${col}, 0 0 18px 4px ${col}99`
+      : s === 'frei' ? `0 0 0 2px ${col}${this._aus ? 'aa' : ''}, 0 0 14px 3px ${col}${this._aus ? '33' : '66'}`
       : `0 0 0 2px ${col}${s === 'off' ? '66' : 'cc'}, 0 0 12px 2px ${col}${s === 'off' ? '22' : '55'}`;
+  }
+
+  // Fortschrittsring (Variante B) oben rechts im Bild, nur beim Druck
+  _ring(pic, s, col) {
+    let r = pic.querySelector(':scope > .sg-ring');
+    const v = this._c.progress && this._h.states[this._c.progress] ? parseFloat(this._h.states[this._c.progress].state) : NaN;
+    if (s !== 'running' || !isFinite(v)) { if (r) r.remove(); return; }
+    if (!r) {
+      r = document.createElement('div'); r.className = 'sg-ring';
+      Object.assign(r.style, { position: 'absolute', right: '10px', top: '10px', width: '64px', height: '64px', zIndex: 2, pointerEvents: 'none',
+        background: 'rgba(17,19,21,.62)', borderRadius: '50%' });
+      if (getComputedStyle(pic).position === 'static') pic.style.position = 'relative';
+      pic.appendChild(r);
+    }
+    const p = Math.max(0, Math.min(100, v)), L = 2 * Math.PI * 26;
+    r.innerHTML = `<svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="${col}33" stroke-width="6"/>
+      <circle cx="32" cy="32" r="26" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${(L * p / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 32 32)" style="filter:drop-shadow(0 0 4px ${col})"/>
+      <text x="32" y="37" text-anchor="middle" font-size="14" font-family="'Share Tech Mono',monospace" fill="${col}">${Math.round(p)}%</text></svg>`;
   }
 
   _apply() {
@@ -111,7 +145,9 @@ class StatusGlowCard extends HTMLElement {
     if (pic) {
       this._pic = pic;
       this._glow(pic, s, col);
-      const f = { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', running: 'none', error: 'none' }[s];
+      this._ring(pic, s, col);
+      const f = s === 'frei' ? (this._aus ? 'grayscale(.6) brightness(.75)' : 'none')
+        : { off: 'grayscale(1) brightness(.55)', idle: 'grayscale(.7) brightness(.85)', belegt: 'grayscale(.7) brightness(.85)', running: 'none', error: 'none' }[s];
       pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.transition = 'filter .6s ease'; i.style.filter = f; });
     }
   }
@@ -121,6 +157,7 @@ class StatusGlowCard extends HTMLElement {
     if (this._pic) {
       this._pic.style.boxShadow = '';
       this._pic.querySelectorAll('img, hui-image').forEach((i) => { i.style.filter = ''; });
+      const r = this._pic.querySelector(':scope > .sg-ring'); if (r) r.remove();
       this._pic = null;
     }
   }

@@ -120,7 +120,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_prusa_xl', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -185,7 +185,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_prusa_xl",
+                  "progress": "sensor.prusa_xl_fortschritt"
                 },
                 {
                   "type": "tile",
@@ -349,7 +351,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_a1_mini', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -415,7 +417,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_a1_mini",
+                  "progress": "sensor.a1mini_0309da442500462_druckfortschritt"
                 },
                 {
                   "type": "tile",
@@ -580,7 +584,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_h2c', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -646,7 +650,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_h2c",
+                  "progress": "sensor.buro_h2c_31b8bp611801347_druckfortschritt"
                 },
                 {
                   "type": "tile",
@@ -920,7 +926,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'Prusa XL' %}{% set st = 'off' if not is_state('switch.prusa_xl_keller', 'on') else states('sensor.prusa_xl') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_prusa_xl', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -985,7 +991,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_prusa_xl",
+                  "progress": "sensor.prusa_xl_fortschritt"
                 },
                 {
                   "type": "tile",
@@ -1504,7 +1512,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'A1 Mini' %}{% set st = states('sensor.a1mini_0309da442500462_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_a1_mini', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -1570,7 +1578,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_a1_mini",
+                  "progress": "sensor.a1mini_0309da442500462_druckfortschritt"
                 },
                 {
                   "type": "markdown",
@@ -2342,7 +2352,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}**{{ m.get(st, st) }}**{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
+                  "content": "{% set n = 'H2C' %}{% set st = states('sensor.buro_h2c_31b8bp611801347_druckstatus') %}{% set m = {'idle': 'idle', 'ready': 'idle', 'finished': 'idle', 'finish': 'idle', 'stopped': 'idle', 'failed': 'idle', 'printing': 'running', 'running': 'running', 'paused': 'running', 'pause': 'running', 'prepare': 'running', 'busy': 'running', 'slicing': 'running', 'init': 'running', 'error': 'error', 'attention': 'error', 'offline': 'off', 'unavailable': 'off', 'unknown': 'off'} %}{% set k = m.get(st, st) %}{% if k in ['running', 'error'] %}**{{ k }}**{% elif is_state('input_boolean.druckbett_frei_h2c', 'on') %}**frei**{{ ' · aus' if k == 'off' }}{% elif k == 'off' %}**off · Bett belegt**{% else %}**Bett belegt**{% endif %}{% set l = (state_attr('sensor.druck_historie','drucke') or []) | selectattr('drucker','eq',n) | first | default(none) %}{% if l %}\nLetzter Druck: {{ l.name }}{{ ' ✕' if l.status == 'abgebrochen' }}\n{{ (as_datetime(l.ende) | as_local).strftime('%d.%m. %H:%M') }}{{ ' · ' ~ ('≈' if l.get('fil_geschaetzt') else '') ~ (('%.2f' | format(l.gesamt)) | replace('.', ',')) ~ ' €' if l.gesamt is not none }}{{ ' · ' ~ (l.g | round(0) | int) ~ ' g' if l.g }}{% endif %}",
                   "visibility": [
                     {
                       "condition": "state",
@@ -2408,7 +2418,9 @@
                     "running": "#ffd400",
                     "error": "#ff4d6d"
                   },
-                  "picture": true
+                  "picture": true,
+                  "bett": "input_boolean.druckbett_frei_h2c",
+                  "progress": "sensor.buro_h2c_31b8bp611801347_druckfortschritt"
                 },
                 {
                   "type": "markdown",
