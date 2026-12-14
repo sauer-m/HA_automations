@@ -12,6 +12,9 @@
 //   dünner Rand), an = hell/weiß (LED an), Druck = gelb „DRUCKT“, Sperre durch Trocknung/Heizen = rot.
 //   Bett-Zustand zeigt der Bett-Knopf: frei grün, belegt gelb (Drucker aus) bzw. rot (Drucker an).
 //   Die Abfrage hat auf Haupt- und Detailseite den Kamera-Link.
+//   Abfrage ist seit 14.12. (4. Runde) ein eigenes Element <werkstatt-bett-dialog> am body, mit Schritten:
+//   Abräumen auch bei ausgeschaltetem A1 (Sicherheitsabfrage, Einschalten, Warten bis bereit + Kamera da),
+//   Abräumen mit Livebild (MJPEG camera_proxy_stream), Abschluss „Bett ist frei · freigeben“ / „Nochmal abräumen“.
 //   A1 mini: in der Abfrage zusätzlich „Platte automatisch abräumen“ (script.a1_mini_druckplatte_abraeumen) als
 //   eigener Bestätigungsschritt mit Warnung bei warmem Bett (≥ 30 °C). Abräumen gibt das Bett NICHT frei.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
@@ -80,7 +83,7 @@ const HUD_CSS = `
 .mono{font-family:var(--fm)}
 `;
 
-// Druckbett: Zustand, Knopf und Abfrage. card braucht _h, _s(), _dlg, _bmsg, _bbusy, _render().
+// Druckbett: Zustand, Knopf und Abfrage. card braucht _h, _s(), _bmsg, _bbusy, _render().
 const BETT_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17l2-6h10l2 6"/><path d="M9 7l2 2 4-4"/></svg>';
 function bettInfo(card, d) {
   const e = `input_boolean.druckbett_frei_${d.key}`;
@@ -95,60 +98,145 @@ function bettBtn(card, d, i) {
   const an = card._s(d.switch) === 'on';
   return `<button class="bett${an ? ' rot' : ''}" data-b="${i}" title="${esc(d.name)}: bestätigen, dass das Druckbett leer ist">${BETT_IC}Druckbett freigeben${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
 }
-function bettDialog(card, d, i, cam) {
-  const temp = d.bett_temp ? parseFloat(card._s(d.bett_temp)) : NaN, warm = isFinite(temp) && temp >= 30;
-  if (card._step === 'abr') {
-    return `<div class="dlg" id="dlg"><div class="box ${warm ? 'warn' : ''}" role="dialog" aria-modal="true" aria-label="Druckplatte abräumen">
-    <h3>Platte abräumen</h3>
-    <p>${warm ? `<b>Achtung: Das Bett hat noch ${Math.round(temp)} °C.</b> Teile haften evtl. noch fest, das Abräumen kann Platte, Schild oder Teile beschädigen. ` : ''}Der ${esc(d.name)} referenziert und schiebt alle Teile von der Platte. Nichts in den Bauraum greifen. Danach per Kamera prüfen und das Bett freigeben.</p>
-    <div class="bt"><button id="zur">Zurück</button><button class="${warm ? 'rot' : 'gelb'}" id="abr">${warm ? 'Trotzdem abräumen' : 'Abräumen'}</button></div></div></div>`;
-  }
-  const st = card._s(d.status), an = card._s(d.switch) === 'on';
-  const kannAbr = d.abraeumen && an && ['finish', 'idle', 'failed'].includes(st);
-  return `<div class="dlg" id="dlg"><div class="box" role="dialog" aria-modal="true" aria-label="Druckbett freigeben">
-    <h3>Druckbett freigeben</h3>
-    <p>Ist das Druckbett von <b>${esc(d.name)}</b> wirklich frei? Teile, Reste und Fremdkörper entfernt? Danach darf der nächste Druck starten${d.key === 'prusa_xl' ? '' : ' (Bambuddy-Warteschlange)'}.</p>
-    ${cam && d.cam ? `<button class="cam" id="cam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg>Kamerastream ansehen</button>` : ''}
-    ${kannAbr ? `<button class="cam" id="abrl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6M4 20l9-9M11 13l-5 5M13 11l2 2"/></svg>Platte automatisch abräumen${warm ? ` · Bett ${Math.round(temp)} °C` : ''}</button>` : ''}
-    ${card._amsg ? `<p class="mono" style="color:var(--y);font-size:13px;margin:-6px 0 14px">${esc(card._amsg)}</p>` : ''}
-    <div class="bt"><button id="nein">Abbrechen</button><button class="go" id="ja">Freigeben</button></div></div></div>`;
-}
+// Abfrage als eigenes Element am <body>: überlebt das Neuzeichnen der Karten, das Livebild läuft ruhig weiter.
+// Schritte: frage → (ein → hoch) → abr → laeuft. Abschluss im Schritt laeuft: „Bett ist frei · freigeben“,
+// „Nochmal abräumen“ oder „Schließen“ (Bett bleibt belegt).
+let DLG = null;
 function bettBind(card, d, i) {
-  const r = card.shadowRoot;
-  r.querySelectorAll(`.bett[data-b="${i}"]`).forEach((b) => b.addEventListener('click', () => {
+  card.shadowRoot.querySelectorAll(`.bett[data-b="${i}"]`).forEach((b) => b.addEventListener('click', () => {
     if (b.getAttribute('aria-disabled')) return;
-    card._dlg = i; card._render();
+    if (DLG) DLG.remove();
+    DLG = document.createElement('werkstatt-bett-dialog');
+    DLG.setup(card, d, i);
+    document.body.appendChild(DLG);
   }));
-  if (card._dlg !== i || !r.getElementById('dlg')) return;
-  const zu = () => { card._dlg = null; card._step = null; card._amsg = null; card._render(); };
-  if (card._step === 'abr') {
-    r.getElementById('zur').addEventListener('click', () => { card._step = null; card._render(); });
-    r.getElementById('abr').addEventListener('click', async () => {
-      card._step = null; card._amsg = 'Räumt ab … danach Kamera prüfen und freigeben'; card._render();
-      try { await card._h.callService('script', 'turn_on', { entity_id: d.abraeumen }); }
-      catch (e) { card._amsg = String((e && e.message) || e).slice(0, 70); card._render(); }
-    });
-    r.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg') zu(); });
-    return;
-  }
-  const al = r.getElementById('abrl');
-  if (al) al.addEventListener('click', () => { card._step = 'abr'; card._render(); });
-  r.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg') zu(); });
-  r.getElementById('nein').addEventListener('click', zu);
-  const c = r.getElementById('cam');
-  // Abfrage bleibt offen: Kamerafenster liegt darüber, danach direkt freigeben.
-  if (c) c.addEventListener('click', () => { card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: d.cam }, bubbles: true, composed: true })); });
-  r.getElementById('ja').addEventListener('click', async () => {
-    card._dlg = null; card._amsg = null; card._bbusy[i] = true; card._bmsg[i] = null; card._render();
-    try { await card._h.callService('script', 'druckbett_freigeben', { drucker: d.key }); }
-    catch (e) { card._bmsg[i] = String((e && e.message) || e).replace(/^.*?:\s*/, '').slice(0, 70); }
-    card._bbusy[i] = false; card._sig = null; card.hass = card._h;
-  });
 }
+async function bettFreigeben(card, d, i) {
+  card._bbusy[i] = true; card._bmsg[i] = null; card._sig = null; card._render();
+  try { await card._h.callService('script', 'druckbett_freigeben', { drucker: d.key }); }
+  catch (e) { card._bmsg[i] = String((e && e.message) || e).replace(/^.*?:\s*/, '').slice(0, 70); }
+  card._bbusy[i] = false; card._sig = null; card.hass = card._h;
+}
+const IC_CAM = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg>';
+const IC_BESEN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 4l6 6M4 20l9-9M11 13l-5 5M13 11l2 2"/></svg>';
+const BEREIT = ['finish', 'idle', 'failed'];
+
+class BettDialog extends HTMLElement {
+  setup(card, d, i) { this._card = card; this._d = d; this._i = i; this._step = 'frage'; this._msg = null; this.attachShadow({ mode: 'open' }); }
+  connectedCallback() {
+    this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
+      <div class="dlg" id="dlg"><div class="box" id="box" role="dialog" aria-modal="true"><h3 id="t"></h3><div id="live"></div><div id="body"></div></div></div>`;
+    this.shadowRoot.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg' && this._step !== 'laeuft') this.remove(); });
+    this._esc = (e) => { if (e.key === 'Escape' && this._step !== 'laeuft') this.remove(); };
+    window.addEventListener('keydown', this._esc);
+    this._tick = setInterval(() => this._update(), 1000);
+    this._render();
+  }
+  disconnectedCallback() { clearInterval(this._tick); window.removeEventListener('keydown', this._esc); if (DLG === this) DLG = null; }
+  get _h() { return this._card._h; }
+  _s(e) { const x = e && this._h.states[e]; return x ? x.state : 'unavailable'; }
+  _go(step, msg) { this._step = step; this._msg = msg || null; this._render(); }
+  _info(t) { const e = this.shadowRoot.getElementById('info'); if (e) e.textContent = t; }
+  _temp() { const t = this._d.bett_temp ? parseFloat(this._s(this._d.bett_temp)) : NaN; return isFinite(t) ? t : null; }
+  // Livebild: MJPEG über HAs Kamera-Proxy, einmal angelegt und über die Schritte hinweg behalten.
+  _live(an) {
+    const box = this.shadowRoot.getElementById('live');
+    if (!an) { box.innerHTML = ''; return; }
+    if (box.firstChild) return;
+    const st = this._h.states[this._d.cam], tok = st && st.attributes.access_token;
+    if (!tok) { box.innerHTML = '<div class="nolive mono">Kamera noch nicht verfügbar</div>'; return; }
+    box.innerHTML = `<img class="live" alt="Livebild ${esc(this._d.name)}" src="/api/camera_proxy_stream/${this._d.cam}?token=${tok}">`;
+  }
+  _update() {
+    const d = this._d, st = this._s(d.status);
+    const sek = Math.round((Date.now() - (this._t0 || Date.now())) / 1000), mmss = `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
+    if (this._step === 'hoch') {
+      const an = this._s(d.switch) === 'on', cam = this._s(d.cam);
+      if (an && BEREIT.includes(st) && !['unavailable', 'unknown'].includes(cam)) { this._go('abr'); return; }
+      if (sek > 240) { this._go('frage', `${d.name} meldet sich nach 4 min nicht. Bitte am Drucker prüfen.`); return; }
+      this._info(`Fährt hoch … ${mmss} · Status: ${ST_DE[st] || st}`);
+    }
+    if (this._step === 'laeuft') {
+      const fertig = sek > 8 && this._s(d.abraeumen) === 'off';
+      this._info(fertig ? `Abräumen fertig nach ${mmss} · Platte im Livebild prüfen` : `Räumt ab seit ${mmss} · Status: ${ST_DE[st] || st}`);
+      const i = this.shadowRoot.getElementById('info'); if (i) i.style.color = fertig ? 'var(--g)' : '';
+    }
+  }
+  _render() {
+    const d = this._d, r = this.shadowRoot, s = this._step, card = this._card;
+    const an = this._s(d.switch) === 'on', st = this._s(d.status), druckt = AKTIV.includes(st);
+    const temp = this._temp(), warm = temp != null && temp >= 30;
+    const box = r.getElementById('box'), body = r.getElementById('body');
+    box.className = 'box' + (['abr', 'laeuft'].includes(s) ? ' breit' : '') + (s === 'abr' && warm ? ' warn' : '');
+    const msg = this._msg ? `<p class="msg mono">${esc(this._msg)}</p>` : '';
+    let t = '', html = '';
+    if (s === 'frage') {
+      t = 'Druckbett freigeben';
+      const kannAbr = d.abraeumen && !druckt && (!an || BEREIT.includes(st));
+      html = `<p>Ist das Druckbett von <b>${esc(d.name)}</b> wirklich frei? Teile, Reste und Fremdkörper entfernt? Danach darf der nächste Druck starten${d.key === 'prusa_xl' ? '' : ' (Bambuddy-Warteschlange)'}.</p>
+        ${d.cam ? `<button class="lnk" id="cam">${IC_CAM}Kamerastream ansehen</button>` : ''}
+        ${kannAbr ? `<button class="lnk" id="abrl">${IC_BESEN}Platte automatisch abräumen${!an ? ' · schaltet ein' : warm ? ` · Bett ${Math.round(temp)} °C` : ''}</button>` : ''}
+        ${msg}<div class="bt"><button id="nein">Abbrechen</button><button class="go" id="ja">Freigeben</button></div>`;
+    } else if (s === 'ein') {
+      t = 'Drucker einschalten';
+      html = `<p>Zum Abräumen muss der <b>${esc(d.name)}</b> eingeschaltet werden. Er fährt dann hoch (etwa 1–2 min); danach kommt die Abräum-Abfrage mit Livebild.</p>
+        <p class="klein">Ohne Druck schaltet Auto-Aus ihn 30 min später wieder ab.</p>
+        ${msg}<div class="bt"><button id="zur">Zurück</button><button class="gelb" id="einsch">Einschalten</button></div>`;
+    } else if (s === 'hoch') {
+      t = 'Fährt hoch';
+      html = `<p class="info mono" id="info">Schalte ein …</p>${msg}<div class="bt"><button id="nein">Abbrechen</button></div>`;
+    } else if (s === 'abr') {
+      t = 'Platte abräumen';
+      html = `<p>${warm ? `<b>Achtung: Das Bett hat noch ${Math.round(temp)} °C.</b> Teile haften evtl. noch fest, das Abräumen kann Platte, Schild oder Teile beschädigen. ` : ''}Der ${esc(d.name)} referenziert und schiebt alle Teile von der Platte. Nichts in den Bauraum greifen. Du kannst im Livebild zusehen.</p>
+        ${msg}<div class="bt"><button id="zur">Zurück</button><button class="${warm ? 'rot' : 'gelb'}" id="abr">${warm ? 'Trotzdem abräumen' : 'Abräumen'}</button></div>`;
+    } else if (s === 'laeuft') {
+      t = 'Räumt ab';
+      html = `<p class="info mono" id="info">Startet …</p>
+        <p>Sieh im Livebild zu. Ist die Platte leer, gib das Bett direkt hier frei. Liegt noch etwas, räum noch einmal ab.</p>
+        ${msg}<div class="bt"><button id="nein">Schließen</button><button class="gelbr" id="nochmal">Nochmal abräumen</button><button class="go" id="ja">Bett ist frei · freigeben</button></div>`;
+    }
+    r.getElementById('t').textContent = t;
+    body.innerHTML = html;
+    this._live(['abr', 'laeuft'].includes(s));
+    const on = (id, f) => { const e = r.getElementById(id); if (e) e.addEventListener('click', f); };
+    on('nein', () => this.remove());
+    on('zur', () => this._go('frage'));
+    on('cam', () => card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: d.cam }, bubbles: true, composed: true })));
+    on('abrl', () => this._go(this._s(d.switch) === 'on' ? 'abr' : 'ein'));
+    on('ja', () => { this.remove(); bettFreigeben(card, d, this._i); });
+    on('einsch', async () => {
+      this._t0 = Date.now(); this._go('hoch');
+      try { await this._h.callService('script', 'drucker_steckdose_schalten', { steckdose: d.switch, status: d.status, leistung: d.power, max_watt: d.max_watt || 60, aktion: 'an' }); }
+      catch (e) { this._go('ein', String((e && e.message) || e).slice(0, 80)); }
+    });
+    const abr = async () => {
+      this._t0 = Date.now(); this._go('laeuft');
+      try { await this._h.callService('script', 'turn_on', { entity_id: d.abraeumen }); }
+      catch (e) { this._go('laeuft', String((e && e.message) || e).slice(0, 80)); }
+    };
+    on('abr', abr); on('nochmal', abr);
+    this._update();
+  }
+  _css() {
+    return `:host{position:fixed;inset:0;z-index:1000}
+.box.breit{width:min(620px,100%)}
+#live:empty{display:none}
+.live{display:block;width:100%;aspect-ratio:14/9;object-fit:cover;background:#000;margin:0 0 14px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.nolive{padding:30px;text-align:center;color:var(--dim);background:#0c0e10;margin:0 0 14px}
+.lnk{display:flex;align-items:center;gap:6px;margin:0 0 12px;color:var(--c);font:600 14px/1 var(--fh);letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+.info{color:var(--y);font-size:14px}
+.klein{font-size:13px;color:var(--dim)}
+.msg{color:var(--r);font-size:13px}
+.dlg .bt{flex-wrap:wrap}
+.dlg .bt .gelbr{border-color:var(--y);color:var(--y)}
+`;
+  }
+}
+customElements.define('werkstatt-bett-dialog', BettDialog);
 
 class DruckerPowerCard extends HTMLElement {
   setConfig(c) {
-    this._c = c || {}; this._arm = {}; this._busy = {}; this._msg = {}; this._bbusy = {}; this._bmsg = {}; this._dlg = null;
+    this._c = c || {}; this._arm = {}; this._busy = {}; this._msg = {}; this._bbusy = {}; this._bmsg = {};
     // altes Feld extra (ein Trockner) weiter erlaubt, intern immer extras-Liste
     this._d = ((c && c.drucker) || DRUCKER).map((d) => ({ ...d, extras: d.extras || (d.extra ? [d.extra] : []) }));
   }
@@ -194,7 +282,7 @@ class DruckerPowerCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
 <div class="hud"><div class="hd"><span class="tt">Drucker · Strom<small>Leerlauf kostet Geld</small></span>
   <button class="chip ${auto ? 'ok' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (Prusa XL, A1 mini, H2C)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
-  <div class="grid">${this._d.map(btn).join('')}</div></div>${this._dlg != null ? bettDialog(this, this._d[this._dlg], this._dlg, true) : ''}`;
+  <div class="grid">${this._d.map(btn).join('')}</div></div>`;
     this._d.forEach((d, i) => d.key && bettBind(this, d, i));
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
@@ -284,7 +372,7 @@ class DruckbettCard extends HTMLElement {
   setConfig(c) {
     const d = DRUCKER.find((x) => x.key === (c && c.drucker));
     if (!d) throw new Error('drucker: prusa_xl, a1_mini oder h2c');
-    this._d = { ...d, ...(c.kamera ? { cam: c.kamera } : {}) }; this._bbusy = {}; this._bmsg = {}; this._dlg = null;
+    this._d = { ...d, ...(c.kamera ? { cam: c.kamera } : {}) }; this._bbusy = {}; this._bmsg = {};
   }
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: 1 }; }
@@ -298,7 +386,7 @@ class DruckbettCard extends HTMLElement {
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
   _render() {
     if (!this._h || !this.shadowRoot) return;
-    this.shadowRoot.innerHTML = `<style>${HUD_CSS}.bett{height:100%;min-height:52px}</style>${bettBtn(this, this._d, 0)}${this._dlg === 0 ? bettDialog(this, this._d, 0, true) : ''}`;
+    this.shadowRoot.innerHTML = `<style>${HUD_CSS}.bett{height:100%;min-height:52px}</style>${bettBtn(this, this._d, 0)}`;
     bettBind(this, this._d, 0);
   }
 }

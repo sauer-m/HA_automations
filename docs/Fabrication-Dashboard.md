@@ -154,3 +154,14 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - **Übersicht: Kamera statt Druckerbild, sobald der Drucker an ist** (bisher erst beim Druck). Bei A1/H2C zusätzlich nur, wenn die Kamera-Entität nicht unavailable/unknown ist, sonst bleibt das Bild.
 - **A1 mini:** Die Abfrage „Druckbett freigeben“ hat den Link „Platte automatisch abräumen“, wenn der A1 an ist und nicht druckt (finish/idle/failed). Er führt zu einem eigenen Bestätigungsschritt (Zurück/Abräumen, bei Bett ≥ 30 °C rot mit Warnung „Trotzdem abräumen“) und startet `script.a1_mini_druckplatte_abraeumen`. Abräumen gibt das Bett nicht frei; danach per Kamera prüfen und freigeben. Prusa/H2C haben keine Abräum-Funktion.
 - `werkstatt-hud.js?v=13`. Backups: `dashboards/status-glow-card.js.bak-20261214b`.
+
+## Abräumen mit Einschalten und Livebild (14.12.2026)
+
+- Die Druckbett-Abfrage ist jetzt ein eigenes Element `<werkstatt-bett-dialog>` am `<body>` (bleibt offen, wenn die Karten neu zeichnen; Livebild läuft ruhig weiter). Gilt für Strom-Karte und Detailseiten.
+- **A1 mini, „Platte automatisch abräumen“ auch bei ausgeschaltetem Drucker** (Link-Zusatz „schaltet ein“). Schritte:
+  1. Sicherheitsabfrage „Drucker einschalten“ (Zurück/Einschalten). Einschalten läuft über `script.drucker_steckdose_schalten` wie der Strom-Knopf. Hinweis: Auto-Aus schaltet ihn ohne Druck 30 min später wieder ab.
+  2. „Fährt hoch“ mit Zeit und Status; weiter, sobald Steckdose an, Status finish/idle/failed und Kamera nicht unavailable. Nach 4 min Abbruch mit Hinweis.
+  3. „Platte abräumen“ mit Livebild (MJPEG `/api/camera_proxy_stream/<kamera>?token=…`), bei Bett ≥ 30 °C rot „Trotzdem abräumen“.
+  4. „Räumt ab“: Livebild, Laufzeit, Status; endet das Skript, grün „Abräumen fertig · Platte im Livebild prüfen“. Abschluss mit **„Bett ist frei · freigeben“** (ruft `script.druckbett_freigeben`), **„Nochmal abräumen“** oder **„Schließen“** (Bett bleibt belegt). In diesem Schritt schließt ein Klick daneben oder Esc den Dialog nicht.
+- Geprüft im Edge nur durch Setzen der Schritte, ohne Einschalten oder Abräumen. Ein echter Durchlauf steht aus.
+- `werkstatt-hud.js?v=15`, Backup `ha/werkstatt-hud.js.bak-20261214b`.
