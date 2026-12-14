@@ -117,3 +117,15 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - Regal „Büro“ zählt über `standort_alias` zum Standort „Wohnung“.
 - Automation „Fabrication: FilaMan-Spule ans AMS (A1 Mini)“ ist seit 10.12.2026 ausgeschaltet (nicht gelöscht). Material und Farbe schreibt jetzt das Plugin in den Slot. Die Automation hätte genauere Profile auf Generic zurückgestellt.
 - Stand vorher: `backups\fabrication-package-2026-12-10\`, FilaMan `/app/data/backups/filaman-vor-slotnamen-20261210.db`.
+## Druckbett-Freigabe, Bambuddy-Link, Auto-Aus grün (14.12.2026)
+
+- Package `packages/druckbett.yaml` (Quelle `Smarthome/ha/druckbett.yaml`): `input_boolean.druckbett_frei_{prusa_xl,a1_mini,h2c}`, Automation `druckbett_nach_druckende_belegt` (Druck endet → Schalter aus; nur aus aktiven Zuständen, damit offline → failed nichts auslöst), `script.druckbett_freigeben` (Feld `drucker`).
+- Das Skript setzt den Schalter an und meldet A1 mini (Bambuddy-ID 1) und H2C (ID 2) per `rest_command.bambuddy_druckbett_freigeben` an Bambuddy (`POST /api/v1/printers/<id>/clear-plate`, Header `X-API-Key`). Bambuddy hat `require_plate_clear` an; ohne Freigabe startet die Warteschlange keinen nächsten Druck. 400 von Bambuddy (wartet gar nicht) ist kein Fehler. 401/403 → Skript bricht mit „Bambuddy-Schlüssel fehlt“ ab, der HA-Schalter ist dann trotzdem gesetzt.
+- API-Schlüssel: `secrets.yaml` → `bambuddy_api_key`, Stand 14.12. Platzhalter `BITTE_EINTRAGEN`. Marcel legt ihn in Bambuddy an (Einstellungen → API Keys, Recht „Drucker steuern“, nur A1 Mini + H2C).
+- Prusa XL: nicht in Bambuddy, PrusaLink hat keine Freigabe-Funktion. Dort nur der HA-Schalter.
+- Startzustand nach dem Anlegen: alle drei „belegt“ (aus). Erste Freigabe macht Marcel.
+- Dashboard: Knopf „Druckbett freigeben“ unter jedem Strom-Knopf (`custom:drucker-power-card`), auf den Detailseiten `custom:druckbett-card` (`drucker: prusa_xl|a1_mini|h2c`, optional `kamera`) direkt unter „Drucker-Strom“. Beide fragen nach („Ist das Druckbett … wirklich frei?“, Freigeben/Abbrechen). Auf der Detailseite zusätzlich „Kamerastream ansehen“: öffnet das Kamera-Fenster, die Abfrage bleibt dahinter offen. Knopfzustände: gelb gestreift = freigeben, grün = frei, grau = Druck läuft.
+- Auto-Aus-Chip oben ist grün, wenn an (`--g: #3ddc84`, neu im HUD-CSS).
+- Links-Bereich der Übersicht: Kachel „Bambuddy“ → http://192.168.1.10:8040.
+- Ressource `/local/werkstatt-hud.js?v=10`. Backups: `backups/dashboard-fabrication-2026-12-14-vorher.json`, `ha/werkstatt-hud.js.bak-20261214`.
+- Mockup für die neue Statusfarbe (frei grün, Druck gelb präsenter): `Smarthome/drucker-status-mockup.html`, wartet auf Marcels Wahl.

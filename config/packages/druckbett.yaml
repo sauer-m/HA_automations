@@ -1,0 +1,101 @@
+# Druckbett-Freigabe (seit 14.12.2026)
+#
+# Nach jedem Druckende (fertig, Fehler, abgebrochen) gilt das Druckbett als belegt:
+# input_boolean.druckbett_frei_<drucker> geht auf aus. Marcel bestätigt im Dashboard
+# (Knopf „Druckbett freigeben“ mit Sicherheitsabfrage), dass das Bett leer ist.
+# script.druckbett_freigeben setzt den Schalter wieder an und meldet es bei den
+# Bambu-Druckern an Bambuddy (POST /api/v1/printers/<id>/clear-plate), damit dessen
+# Warteschlange (require_plate_clear) den nächsten Druck startet.
+#
+# Bambuddy-IDs: 1 = A1 Mini, 2 = H2C. Der Prusa XL ist nicht in Bambuddy, dort nur
+# der HA-Schalter.
+# API-Schlüssel: secrets.yaml → bambuddy_api_key (Bambuddy → Einstellungen → API Keys,
+# Recht „Drucker steuern“). Fehlt er, meldet das Skript „Bambuddy-Schlüssel fehlt“;
+# der HA-Schalter wird trotzdem gesetzt.
+
+input_boolean:
+  druckbett_frei_prusa_xl:
+    name: Prusa XL Druckbett frei
+    icon: mdi:printer-3d-nozzle-outline
+  druckbett_frei_a1_mini:
+    name: A1 mini Druckbett frei
+    icon: mdi:printer-3d-nozzle-outline
+  druckbett_frei_h2c:
+    name: H2C Druckbett frei
+    icon: mdi:printer-3d-nozzle-outline
+
+rest_command:
+  bambuddy_druckbett_freigeben:
+    url: "http://192.168.1.10:8040/api/v1/printers/{{ printer_id }}/clear-plate"
+    method: post
+    headers:
+      X-API-Key: !secret bambuddy_api_key
+    timeout: 10
+
+script:
+  druckbett_freigeben:
+    alias: Druckbett freigeben
+    description: >-
+      Markiert das Druckbett als leer und gibt bei A1 mini/H2C die Bambuddy-Warteschlange frei.
+    icon: mdi:check-decagram-outline
+    mode: queued
+    fields:
+      drucker:
+        name: Drucker
+        required: true
+        selector:
+          select:
+            options:
+              - prusa_xl
+              - a1_mini
+              - h2c
+    sequence:
+      - variables:
+          bambuddy_id: "{{ {'a1_mini': 1, 'h2c': 2}.get(drucker, 0) }}"
+      - action: input_boolean.turn_on
+        target:
+          entity_id: "input_boolean.druckbett_frei_{{ drucker }}"
+      - if:
+          - condition: template
+            value_template: "{{ bambuddy_id > 0 }}"
+        then:
+          - action: rest_command.bambuddy_druckbett_freigeben
+            data:
+              printer_id: "{{ bambuddy_id }}"
+            response_variable: antwort
+            continue_on_error: true
+          # 400 = Bambuddy wartete gar nicht auf eine Freigabe: kein Fehler.
+          - if:
+              - condition: template
+                value_template: "{{ antwort is defined and antwort.status in [401, 403] }}"
+            then:
+              - stop: "Bett frei gemerkt, aber Bambuddy-Schlüssel fehlt oder ist ungültig"
+                error: true
+
+automation:
+  - id: druckbett_nach_druckende_belegt
+    alias: Druckbett nach Druckende belegt
+    description: >-
+      Setzt input_boolean.druckbett_frei_<drucker> auf aus, sobald ein Druck endet.
+      Nur aus aktiven Zuständen, damit offline → failed beim Einschalten nichts auslöst.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.prusa_xl
+        from: [printing, paused, busy, attention]
+        to: [finished, stopped, error]
+        id: prusa_xl
+      - trigger: state
+        entity_id: sensor.a1mini_0309da442500462_druckstatus
+        from: [running, pause, prepare, slicing, init]
+        to: [finish, failed]
+        id: a1_mini
+      - trigger: state
+        entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+        from: [running, pause, prepare, slicing, init]
+        to: [finish, failed]
+        id: h2c
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: "input_boolean.druckbett_frei_{{ trigger.id }}"

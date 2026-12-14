@@ -5,18 +5,21 @@
 // 09.12.2026: Trockner-Hinweise je Drucker (extras: Sunlu am Prusa, AMS Heater + Elegoo H1 am A1),
 //   H2C-Sperre nennt das trocknende AMS; Auto-Aus gilt jetzt auch für den Prusa XL.
 //   Sunlu S4 läuft dauerhaft: 40 min ohne Heizen = roter Störungshinweis am Prusa-Knopf.
+// 14.12.2026: Auto-Aus-Chip grün, wenn an. Knopf „Druckbett freigeben“ unter jedem Strom-Knopf
+//   (input_boolean.druckbett_frei_<key>, script.druckbett_freigeben, Package druckbett.yaml).
+//   custom:druckbett-card {drucker: prusa_xl|a1_mini|h2c} für die Detailseiten, Abfrage mit Kamera-Link.
 const AKTIV = ['printing', 'busy', 'paused', 'prepare', 'running', 'pause', 'slicing', 'init', 'attention'];
 const ST_DE = { printing: 'druckt', running: 'druckt', prepare: 'bereitet vor', slicing: 'slict', pause: 'pausiert', paused: 'pausiert', busy: 'beschäftigt', attention: 'Achtung', init: 'startet', idle: 'bereit', finish: 'fertig', finished: 'fertig', failed: 'Fehler', stopped: 'gestoppt', ready: 'bereit', unavailable: 'offline', unknown: 'offline', offline: 'offline' };
 const H2C = 'buro_h2c_31b8bp611801347';
 const DRUCKER = [
-  { name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
+  { key: 'prusa_xl', cam: 'camera.tapo_c200c_prusa_xl_hd_stream', name: 'Prusa XL', ort: 'Werkstatt', switch: 'switch.prusa_xl_keller', status: 'sensor.prusa_xl', power: 'sensor.prusa_xl_keller_leistung', max_watt: 60, progress: 'sensor.prusa_xl_fortschritt',
     // Sunlu FilaDryer S4 läuft dauerhaft (hält ~25 % rF); 40 min ohne Heizen = Störung. Keine Sperre.
     extras: [{ name: 'Sunlu S4', an: 'binary_sensor.sunlu_trockner_lauft', power: 'sensor.sunlu_trockner_leistung', text: 'hält trocken',
                stoerung: 'binary_sensor.sunlu_trockner_storung', nachlauf_min: 40, messung: 'sensor.werkstatt_peripherie_leistung' }] },
-  { name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
+  { key: 'a1_mini', cam: 'camera.a1mini_0309da442500462_kamera', name: 'Bambu Lab A1 mini', ort: 'Büro', switch: 'switch.buro_bambu_lab_a1_mini', status: 'sensor.a1mini_0309da442500462_druckstatus', power: 'sensor.buro_bambu_lab_a1_mini_leistung', max_watt: 30, progress: 'sensor.a1mini_0309da442500462_druckfortschritt',
     extras: [{ name: 'Sunlu AMS Heater', an: 'binary_sensor.ams_heater_trocknet', power: 'sensor.buro_ams_heater_leistung', text: 'trocknet' },
              { name: 'Elegoo H1', an: 'binary_sensor.elegoo_h1_ht_trocknet', power: 'sensor.buro_elegoo_h1_ht_leistung', text: 'trocknet' }] },
-  { name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
+  { key: 'h2c', cam: `camera.${H2C}_kamera`, name: 'Bambu Lab H2C', ort: 'Büro · 4 AMS', switch: 'switch.buro_bambu_lab_h2c', status: `sensor.${H2C}_druckstatus`, power: 'sensor.buro_bambu_lab_h2c_leistung', max_watt: 60,
     trocknung: ['binary_sensor.h2c_ams_trocknet'], zubehoer: ['switch.buro_ams_2_pro_01', 'switch.buro_ams_2_pro_02', 'switch.buro_ams_ht'], progress: `sensor.${H2C}_druckfortschritt`,
     trockner: [{ name: 'AMS 1', an: `binary_sensor.${H2C}_ams_1_trocknen` }, { name: 'AMS 2', an: `binary_sensor.${H2C}_ams_2_trocknen` },
                { name: 'AMS 3', an: 'binary_sensor.h2c_31b8bp611801347_ams_3_trocknen' }, { name: 'AMS HT', an: 'binary_sensor.h2c_31b8bp611801347_ams_128_trocknen' }] },
@@ -39,7 +42,7 @@ function fonts() {
 fonts(); // früh laden: das Theme „Werkstatt HUD“ nutzt die Schriften auf allen Werkstatt-Ansichten
 
 const HUD_CSS = `
-:host{--y:#ffd400;--y2:rgba(255,212,0,.16);--c:#a9b8c4;--c2:rgba(169,184,196,.14);--r:#ff4d6d;--bg:rgba(22,25,28,.92);--ink:#e6eaee;--dim:#8c979f;--fh:'Rajdhani',var(--ha-font-family-body,system-ui),sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;display:block}
+:host{--g:#3ddc84;--g2:rgba(61,220,132,.14);--y:#ffd400;--y2:rgba(255,212,0,.16);--c:#a9b8c4;--c2:rgba(169,184,196,.14);--r:#ff4d6d;--bg:rgba(22,25,28,.92);--ink:#e6eaee;--dim:#8c979f;--fh:'Rajdhani',var(--ha-font-family-body,system-ui),sans-serif;--fm:'Share Tech Mono',ui-monospace,monospace;display:block}
 *{box-sizing:border-box}
 .hud{position:relative;padding:14px 16px 16px;background:var(--bg);color:var(--ink);font-family:var(--fh);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));border-radius:0}
 .hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--c),var(--c)) 0 0/34px 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px 22px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/34px 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px 22px no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);opacity:.9}
@@ -48,12 +51,70 @@ const HUD_CSS = `
 .tt small{color:var(--dim);font-weight:500;letter-spacing:.12em;margin-left:8px}
 .chip{appearance:none;border:1px solid var(--c);background:var(--c2);color:var(--c);font:600 12px/1 var(--fh);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px;cursor:pointer;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
 .chip.off{border-color:var(--dim);color:var(--dim);background:transparent}
+.chip.ok{border-color:var(--g);color:var(--g);background:var(--g2);text-shadow:0 0 8px rgba(61,220,132,.45)}
+/* Druckbett-Knopf + Sicherheitsabfrage (Strom-Karte und druckbett-card) */
+.bett{position:relative;appearance:none;border:0;width:100%;display:flex;align-items:center;gap:10px;padding:9px 14px;font:700 14px/1.1 var(--fh);letter-spacing:.16em;text-transform:uppercase;text-align:left;cursor:pointer;
+  color:#111;background:repeating-linear-gradient(-45deg,var(--y) 0 12px,#e6bf00 12px 24px);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.bett svg{flex:none}.bett small{margin-left:auto;font:400 11px/1 var(--fm);letter-spacing:.06em;opacity:.8}
+.bett.frei{cursor:default;color:var(--g);background:var(--g2);box-shadow:inset 0 0 0 1px var(--g)}
+.bett.sperre{cursor:not-allowed;color:var(--dim);background:rgba(169,184,196,.06);box-shadow:inset 0 0 0 1px rgba(169,184,196,.3)}
+.bett.busy{filter:saturate(.4);cursor:progress}
+.dlg{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.62);padding:16px}
+.dlg .box{position:relative;width:min(420px,100%);padding:18px 20px 20px;background:#16191c;color:var(--ink);font-family:var(--fh);box-shadow:inset 0 0 0 2px var(--y),0 0 40px rgba(255,212,0,.18);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.dlg h3{margin:0 0 6px;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--y)}
+.dlg p{margin:0 0 14px;font-size:15px;line-height:1.35;color:var(--ink)}
+.dlg .cam{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;color:var(--c);font:600 14px/1 var(--fh);letter-spacing:.12em;text-transform:uppercase;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+.dlg .bt{display:flex;gap:10px;justify-content:flex-end}
+.dlg .bt button{appearance:none;border:1px solid var(--c);background:transparent;color:var(--c);font:700 14px/1 var(--fh);letter-spacing:.16em;text-transform:uppercase;padding:10px 14px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.dlg .bt .go{border-color:var(--g);background:var(--g);color:#0d1a12}
 .mono{font-family:var(--fm)}
 `;
 
+// Druckbett: Zustand, Knopf und Abfrage. card braucht _h, _s(), _dlg, _bmsg, _bbusy, _render().
+const BETT_IC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17l2-6h10l2 6"/><path d="M9 7l2 2 4-4"/></svg>';
+function bettInfo(card, d) {
+  const e = `input_boolean.druckbett_frei_${d.key}`;
+  const st = card._s(d.status), druckt = AKTIV.includes(st);
+  return { e, frei: card._s(e) === 'on', druckt };
+}
+function bettBtn(card, d, i) {
+  const b = bettInfo(card, d), busy = card._bbusy[i], msg = card._bmsg[i];
+  if (busy) return `<button class="bett busy" data-b="${i}" aria-disabled="true">${BETT_IC}Gebe frei …</button>`;
+  if (b.druckt) return `<button class="bett sperre" data-b="${i}" aria-disabled="true" title="Während des Drucks nicht freigebbar">${BETT_IC}Druckbett · Druck läuft</button>`;
+  if (b.frei) return `<button class="bett frei" data-b="${i}" aria-disabled="true" title="Nach dem nächsten Druck wieder bestätigen">${BETT_IC}Druckbett frei${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
+  return `<button class="bett" data-b="${i}" title="${esc(d.name)}: bestätigen, dass das Druckbett leer ist">${BETT_IC}Druckbett freigeben${msg ? `<small>${esc(msg)}</small>` : ''}</button>`;
+}
+function bettDialog(card, d, i, cam) {
+  return `<div class="dlg" id="dlg"><div class="box" role="dialog" aria-modal="true" aria-label="Druckbett freigeben">
+    <h3>Druckbett freigeben</h3>
+    <p>Ist das Druckbett von <b>${esc(d.name)}</b> wirklich frei? Teile, Reste und Fremdkörper entfernt? Danach darf der nächste Druck starten${d.key === 'prusa_xl' ? '' : ' (Bambuddy-Warteschlange)'}.</p>
+    ${cam && d.cam ? `<button class="cam" id="cam"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3"/></svg>Kamerastream ansehen</button>` : ''}
+    <div class="bt"><button id="nein">Abbrechen</button><button class="go" id="ja">Freigeben</button></div></div></div>`;
+}
+function bettBind(card, d, i) {
+  const r = card.shadowRoot;
+  r.querySelectorAll(`.bett[data-b="${i}"]`).forEach((b) => b.addEventListener('click', () => {
+    if (b.getAttribute('aria-disabled')) return;
+    card._dlg = i; card._render();
+  }));
+  if (card._dlg !== i || !r.getElementById('dlg')) return;
+  const zu = () => { card._dlg = null; card._render(); };
+  r.getElementById('dlg').addEventListener('click', (ev) => { if (ev.target.id === 'dlg') zu(); });
+  r.getElementById('nein').addEventListener('click', zu);
+  const c = r.getElementById('cam');
+  // Abfrage bleibt offen: Kamerafenster liegt darüber, danach direkt freigeben.
+  if (c) c.addEventListener('click', () => { card.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: d.cam }, bubbles: true, composed: true })); });
+  r.getElementById('ja').addEventListener('click', async () => {
+    card._dlg = null; card._bbusy[i] = true; card._bmsg[i] = null; card._render();
+    try { await card._h.callService('script', 'druckbett_freigeben', { drucker: d.key }); }
+    catch (e) { card._bmsg[i] = String((e && e.message) || e).replace(/^.*?:\s*/, '').slice(0, 70); }
+    card._bbusy[i] = false; card._sig = null; card.hass = card._h;
+  });
+}
+
 class DruckerPowerCard extends HTMLElement {
   setConfig(c) {
-    this._c = c || {}; this._arm = {}; this._busy = {}; this._msg = {};
+    this._c = c || {}; this._arm = {}; this._busy = {}; this._msg = {}; this._bbusy = {}; this._bmsg = {}; this._dlg = null;
     // altes Feld extra (ein Trockner) weiter erlaubt, intern immer extras-Liste
     this._d = ((c && c.drucker) || DRUCKER).map((d) => ({ ...d, extras: d.extras || (d.extra ? [d.extra] : []) }));
   }
@@ -63,7 +124,7 @@ class DruckerPowerCard extends HTMLElement {
   set hass(h) {
     this._h = h;
     if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); }
-    const sig = this._d.map((d) => [d.switch, d.status, d.power, d.progress, ...(d.trocknung || []), ...(d.trockner || []).map((t) => t.an), ...d.extras.flatMap((x) => [x.an, x.power, x.stoerung, x.messung])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
+    const sig = this._d.map((d) => [d.switch, d.status, `input_boolean.druckbett_frei_${d.key}`, d.power, d.progress, ...(d.trocknung || []), ...(d.trockner || []).map((t) => t.an), ...d.extras.flatMap((x) => [x.an, x.power, x.stoerung, x.messung])].map((e) => (h.states[e] || {}).state).join('|')).join('#') + (h.states['input_boolean.drucker_auto_aus'] || {}).state;
     if (sig !== this._sig) { this._sig = sig; this._render(); }
   }
   _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
@@ -90,16 +151,17 @@ class DruckerPowerCard extends HTMLElement {
       const big = busy ? 'SCHALTET …' : !x.on ? 'EINSCHALTEN' : x.lock ? 'GESPERRT' : arm ? 'NOCHMAL TIPPEN' : 'AUSSCHALTEN';
       const sub = this._msg[i] || (!x.on ? 'aus · 0 W' : x.lock ? x.lock : `${ST_DE[x.st] || x.st} · ${Math.round(x.w)} W`);
       const ic = x.lock && x.on ? '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/>' : '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>';
-      return `<button class="pw ${cls}" data-i="${i}" ${x.lock && x.on ? 'aria-disabled="true"' : ''} title="${esc(d.name)}: ${x.on ? (x.lock ? 'Ausschalten gesperrt' : 'zweimal tippen zum Ausschalten') : 'Einschalten'}">
+      return `<div class="col"><button class="pw ${cls}" data-i="${i}" ${x.lock && x.on ? 'aria-disabled="true"' : ''} title="${esc(d.name)}: ${x.on ? (x.lock ? 'Ausschalten gesperrt' : 'zweimal tippen zum Ausschalten') : 'Einschalten'}">
         <span class="stripes"></span><span class="scan"></span>
         <span class="row"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>
           <span class="nm"><b>${esc(d.name)}</b><i>${esc(d.ort || '')}</i></span><span class="led"></span></span>
-        <span class="big">${big}</span><span class="sub mono">${esc(sub)}${this._extra(d)}</span></button>`;
+        <span class="big">${big}</span><span class="sub mono">${esc(sub)}${this._extra(d)}</span></button>${d.key ? bettBtn(this, d, i) : ''}</div>`;
     };
     this.shadowRoot.innerHTML = `<style>${HUD_CSS}${this._css()}</style>
 <div class="hud"><div class="hd"><span class="tt">Drucker · Strom<small>Leerlauf kostet Geld</small></span>
-  <button class="chip ${auto ? '' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (Prusa XL, A1 mini, H2C)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
-  <div class="grid">${this._d.map(btn).join('')}</div></div>`;
+  <button class="chip ${auto ? 'ok' : 'off'}" id="auto" title="30 min nach Druckende ohne Trocknung ausschalten (Prusa XL, A1 mini, H2C)">Auto-Aus 30 min · ${auto ? 'an' : 'aus'}</button></div>
+  <div class="grid">${this._d.map(btn).join('')}</div></div>${this._dlg != null ? bettDialog(this, this._d[this._dlg], this._dlg, false) : ''}`;
+    this._d.forEach((d, i) => d.key && bettBind(this, d, i));
     this.shadowRoot.getElementById('auto').addEventListener('click', () => h.callService('input_boolean', 'toggle', { entity_id: 'input_boolean.drucker_auto_aus' }));
     this.shadowRoot.querySelectorAll('.pw').forEach((b) => b.addEventListener('click', () => this._click(+b.dataset.i)));
   }
@@ -139,6 +201,7 @@ class DruckerPowerCard extends HTMLElement {
   _css() {
     return `
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.col{display:grid;gap:8px;align-content:start}
 .pw{position:relative;overflow:hidden;appearance:none;border:0;text-align:left;cursor:pointer;color:var(--ink);font-family:var(--fh);padding:14px 16px 13px;min-height:132px;display:grid;align-content:space-between;gap:6px;
   background:rgba(255,212,0,.06);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));
   box-shadow:inset 0 0 0 2px var(--y),inset 0 0 26px rgba(255,212,0,.22);transition:transform .08s,filter .2s}
@@ -166,6 +229,30 @@ class DruckerPowerCard extends HTMLElement {
 .pw.busy{filter:saturate(.4) brightness(.9);cursor:progress}
 @keyframes bl{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.pw.arm .stripes,.pw.lock .led,.xtra{animation:none}}`;
+  }
+}
+
+// Detailseiten: ein Knopf „Druckbett freigeben“, Abfrage mit Link zum Kamerastream.
+class DruckbettCard extends HTMLElement {
+  setConfig(c) {
+    const d = DRUCKER.find((x) => x.key === (c && c.drucker));
+    if (!d) throw new Error('drucker: prusa_xl, a1_mini oder h2c');
+    this._d = { ...d, ...(c.kamera ? { cam: c.kamera } : {}) }; this._bbusy = {}; this._bmsg = {}; this._dlg = null;
+  }
+  getCardSize() { return 1; }
+  getGridOptions() { return { columns: 12, rows: 1 }; }
+  connectedCallback() { fonts(); }
+  set hass(h) {
+    this._h = h;
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    const sig = [this._d.status, `input_boolean.druckbett_frei_${this._d.key}`].map((e) => (h.states[e] || {}).state).join('|');
+    if (sig !== this._sig) { this._sig = sig; this._render(); }
+  }
+  _s(e) { const x = this._h.states[e]; return x ? x.state : 'unavailable'; }
+  _render() {
+    if (!this._h || !this.shadowRoot) return;
+    this.shadowRoot.innerHTML = `<style>${HUD_CSS}.bett{height:100%;min-height:52px}</style>${bettBtn(this, this._d, 0)}${this._dlg === 0 ? bettDialog(this, this._d, 0, true) : ''}`;
+    bettBind(this, this._d, 0);
   }
 }
 
@@ -244,8 +331,10 @@ class AmsTrocknungCard extends HTMLElement {
 
 customElements.define('drucker-power-card', DruckerPowerCard);
 customElements.define('ams-trocknung-card', AmsTrocknungCard);
+customElements.define('druckbett-card', DruckbettCard);
 window.customCards = window.customCards || [];
 window.customCards.push(
   { type: 'drucker-power-card', name: 'Drucker Strom (HUD)', description: 'Strom-Knöpfe der Drucker mit Sperre bei Druck und Trocknung' },
+  { type: 'druckbett-card', name: 'Druckbett freigeben (HUD)', description: 'Bestätigt, dass das Druckbett leer ist (mit Kamera-Link)' },
   { type: 'ams-trocknung-card', name: 'AMS Trocknung (HUD)', description: 'Feuchte und Trocknung der AMS am H2C' },
 );

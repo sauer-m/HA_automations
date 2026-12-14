@@ -812,6 +812,18 @@
                 },
                 {
                   "type": "shortcut",
+                  "label": "Bambuddy",
+                  "icon": "mdi:printer-3d",
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "http://192.168.1.10:8040"
+                  },
+                  "grid_options": {
+                    "columns": 3
+                  }
+                },
+                {
+                  "type": "shortcut",
                   "label": "FilaMan",
                   "icon": "mdi:printer-3d-nozzle-outline",
                   "tap_action": {
@@ -1242,6 +1254,10 @@
                   "grid_options": {
                     "columns": 12
                   }
+                },
+                {
+                  "type": "custom:druckbett-card",
+                  "drucker": "prusa_xl"
                 },
                 {
                   "type": "tile",
@@ -1866,6 +1882,10 @@
                   "grid_options": {
                     "columns": 12
                   }
+                },
+                {
+                  "type": "custom:druckbett-card",
+                  "drucker": "a1_mini"
                 },
                 {
                   "type": "tile",
@@ -2840,6 +2860,10 @@
                   "grid_options": {
                     "columns": 12
                   }
+                },
+                {
+                  "type": "custom:druckbett-card",
+                  "drucker": "h2c"
                 },
                 {
                   "type": "tile",
