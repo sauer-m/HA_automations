@@ -2,6 +2,7 @@
  * filament-scan-card: Spule per QR-Code, NFC oder Auswahl einem FilaMan-Lagerort zuweisen.
  *
  * Liest die QR-/NFC-Codes von FilaBridge (".../api/nfc/assign?spool=30" und "...?location=H2C+-+AMS+B1"),
+ * dazu Spulen-Etiketten von FilaMan (".../spools/21") und Spoolman ("web+spoolman:s-21").
  * merkt sich Spule und Ort und ruft dann script.filament_zuweisen auf (FilaBridge setzt den Lagerort,
  * bei Bambu-Slots weist das Bambuddy-Plugin danach zu). Daten: sensor.filaman_spulen (spulen, orte).
  *
@@ -46,15 +47,21 @@ function lesbar(name) {
   return d ? `${ort} · ${d}` : ort;
 }
 
+const SPULE_PFAD = /\/spools?\/(?:show\/)?(\d+)\/?$/; // FilaMan ".../spools/21", Spoolman ".../spool/show/21"
+
 function parseCode(text) {
   const out = {};
   const s = String(text || "").trim();
+  const sm = s.match(/^web\+spoolman:s-(\d+)$/i);
+  if (sm) return { spule: Number(sm[1]) };
   try {
     const u = new URL(s);
     if (u.searchParams.has("spool")) out.spule = Number(u.searchParams.get("spool"));
     if (u.searchParams.has("location")) out.ort = u.searchParams.get("location");
+    const pf = u.pathname.match(SPULE_PFAD);
+    if (pf && !out.spule) out.spule = Number(pf[1]);
   } catch (e) {
-    const sp = s.match(/spool=(\d+)/);
+    const sp = s.match(/spool=(\d+)/) || s.split(/[?#]/)[0].match(SPULE_PFAD);
     const lo = s.match(/location=([^&]+)/);
     if (sp) out.spule = Number(sp[1]);
     if (lo) out.ort = decodeURIComponent(lo[1].replace(/\+/g, " "));
@@ -284,7 +291,9 @@ class FilamentScanCard extends HTMLElement {
   _code(text) {
     const c = parseCode(text);
     if (!c.spule && !c.ort) {
-      this._meldung = ["warn", `Kein FilaBridge-Code: ${String(text).slice(0, 80)}`];
+      const filament = /\/filaments?\/(?:show\/)?\d+\/?$|^web\+spoolman:f-\d+$/i.test(String(text).split(/[?#]/)[0].trim());
+      this._meldung = ["warn", filament ? "Das ist ein Filament-Etikett. Bitte das Etikett der Spule scannen."
+                                        : `Kein Spulen- oder Ort-Code: ${String(text).slice(0, 80)}`];
       this._update();
       return;
     }
