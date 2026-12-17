@@ -6,6 +6,9 @@
  * bei Bambu-Slots weist das Bambuddy-Plugin danach zu). Daten: sensor.filaman_spulen (spulen, orte).
  *
  * Kamera: BarcodeDetector + getUserMedia, braucht HTTPS (ha.sauerstofff.de) und Chrome auf Android.
+ * Tippen ins Bild stellt auf diese Stelle scharf. Licht, Zoom und Kamerawechsel erscheinen nur, wenn die
+ * Kamera sie meldet; die gewählte Kamera merkt sich der Browser. Die graue Zeile unter dem Bild zeigt,
+ * was die Kamera kann und wie viele Bilder geprüft wurden (zur Fehlersuche).
  * NFC: Web NFC, nur Chrome auf Android. Installation: /config/www/fabrication/, Ressource als Modul.
  *
  *   type: custom:filament-scan-card
@@ -13,6 +16,8 @@
  *   script: script.filament_zuweisen       # optional
  */
 const BUSY = ["running", "pause", "prepare", "slicing", "init"];
+const KAMERA_KEY = "filament-scan-card.kamera";
+const BILD = { width: { ideal: 1920 }, height: { ideal: 1080 } };
 const DEFAULTS = {
   entity: "sensor.filaman_spulen",
   script: "script.filament_zuweisen",
@@ -101,8 +106,22 @@ class FilamentScanCard extends HTMLElement {
                    color: var(--primary-text-color); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         button.haupt { background: var(--primary-color); color: var(--text-primary-color, #fff); }
         button.k:disabled { opacity: .4; cursor: default; }
-        video { width: 100%; max-height: 320px; object-fit: cover; border-radius: 10px; margin-top: 12px; background: #000; display: none; }
-        video.an { display: block; }
+        [hidden] { display: none !important; }
+        .cam { position: relative; margin-top: 12px; display: none; }
+        .cam.an { display: block; }
+        video { width: 100%; max-height: 360px; object-fit: cover; border-radius: 10px; background: #000; display: block; cursor: crosshair; }
+        .ring { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid #ffeb3b;
+                border-radius: 50%; pointer-events: none; opacity: 0; }
+        .ring.zeigen { animation: ring 1s ease-out; }
+        @keyframes ring { 0% { opacity: 1; transform: scale(1.5); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+        .tipp { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: #fff;
+                text-shadow: 0 1px 3px #000; pointer-events: none; }
+        .camleiste { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+        .camleiste button.k { flex: 0 1 auto; min-width: 0; padding: 10px 14px; font-size: 14px; }
+        .camleiste button.k.aktiv { background: #ffeb3b; color: #000; }
+        .zoom { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 140px; color: var(--secondary-text-color); }
+        .zoom input { flex: 1; }
+        .diag { font-size: 11px; color: var(--secondary-text-color); margin-top: 6px; word-break: break-word; }
         details { margin-top: 12px; }
         summary { cursor: pointer; color: var(--secondary-text-color); font-size: 14px; }
         select { width: 100%; margin-top: 8px; padding: 10px; border-radius: 8px; font-size: 15px;
@@ -128,7 +147,17 @@ class FilamentScanCard extends HTMLElement {
           <button class="k" id="b-qr"><ha-icon icon="mdi:qrcode-scan"></ha-icon><span>QR scannen</span></button>
           <button class="k" id="b-nfc"><ha-icon icon="mdi:nfc-variant"></ha-icon><span>NFC lesen</span></button>
         </div>
-        <video id="video" playsinline muted></video>
+        <div class="cam" id="cam">
+          <video id="video" playsinline muted></video>
+          <div class="ring" id="ring"></div>
+          <div class="tipp">Zum Scharfstellen auf den Code tippen</div>
+        </div>
+        <div class="camleiste" id="camleiste" hidden>
+          <button class="k" id="b-licht"><ha-icon icon="mdi:flashlight"></ha-icon><span>Licht</span></button>
+          <button class="k" id="b-kamera"><ha-icon icon="mdi:camera-flip-outline"></ha-icon><span>Kamera</span></button>
+          <label class="zoom" id="zoom"><ha-icon icon="mdi:magnify-plus-outline"></ha-icon><input type="range" id="r-zoom"></label>
+        </div>
+        <div class="diag" id="diag"></div>
         <details id="auswahl"><summary>Ohne Scan auswählen</summary>
           <select id="s-ort"></select>
           <select id="s-spule"></select>
@@ -143,6 +172,14 @@ class FilamentScanCard extends HTMLElement {
       fOrt: $("f-ort"), fSpule: $("f-spule"), tOrt: $("t-ort"), tSpule: $("t-spule"),
       bQr: $("b-qr"), bNfc: $("b-nfc"), bLos: $("b-los"), video: $("video"),
       sOrt: $("s-ort"), sSpule: $("s-spule"), hinweise: $("hinweise"),
+      cam: $("cam"), ring: $("ring"), camLeiste: $("camleiste"), bLicht: $("b-licht"), bKamera: $("b-kamera"),
+      zoom: $("zoom"), rZoom: $("r-zoom"), diag: $("diag"),
+    };
+    this._el.video.onclick = (ev) => this._fokus(ev);
+    this._el.bLicht.onclick = () => this._lichtUmschalten();
+    this._el.bKamera.onclick = () => this._kameraWechseln();
+    this._el.rZoom.oninput = (ev) => {
+      if (this._track) this._track.applyConstraints({ advanced: [{ zoom: Number(ev.target.value) }] }).catch(() => {});
     };
     $("x-ort").onclick = () => { this._ort = null; this._meldung = null; this._update(); };
     $("x-spule").onclick = () => { this._spule = null; this._meldung = null; this._update(); };
@@ -262,7 +299,7 @@ class FilamentScanCard extends HTMLElement {
     this._update();
   }
 
-  async _startCam() {
+  async _startCam(deviceId) {
     this._chromeLink = null;
     if (!("BarcodeDetector" in window)) {
       this._meldung = ["fehler", "Dieser Browser kann keine QR-Codes lesen."];
@@ -270,42 +307,206 @@ class FilamentScanCard extends HTMLElement {
       this._update();
       return;
     }
+    this._kameraAus();
+    const gen = this._gen;
+    const gemerkt = deviceId || localStorage.getItem(KAMERA_KEY);
+    const standard = { ...BILD, facingMode: { ideal: "environment" } };
+    let stream;
     try {
-      this._det = new BarcodeDetector({ formats: ["qr_code"] });
-      this._stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      this._det = this._det || new BarcodeDetector({ formats: ["qr_code"] });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: gemerkt ? { ...BILD, deviceId: { exact: gemerkt } } : standard });
+      } catch (err) {
+        if (!gemerkt || deviceId) throw err;
+        localStorage.removeItem(KAMERA_KEY); // gemerkte Kamera gibt es nicht mehr
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: standard });
+      }
     } catch (err) {
-      this._stream = null;
       this._meldung = ["fehler", `Kamera nicht verfügbar: ${err.message || err}`];
       this._setChromeLink();
+      this._stopCam();
       this._update();
       return;
     }
+    if (gen !== this._gen) { stream.getTracks().forEach((t) => t.stop()); return; } // inzwischen abgebrochen
+    this._stream = stream;
+    this._track = stream.getVideoTracks()[0];
+    this._bilder = 0;
+    this._scanFehler = null;
     const v = this._el.video;
-    v.srcObject = this._stream;
-    v.classList.add("an");
+    v.srcObject = stream;
+    this._el.cam.classList.add("an");
     await v.play().catch(() => {});
     this._meldung = ["info", this._ort || this._spule ? "Jetzt den zweiten Code scannen." : "Ort-Code und Spulen-Code scannen, Reihenfolge egal."];
     this._update();
+    await this._kameraEinrichten(gen);
+    this._scanSchleife(gen);
+  }
+
+  async _kameraEinrichten(gen) {
+    await new Promise((r) => setTimeout(r, 400)); // Android meldet die Fähigkeiten erst nach dem Start
+    const t = this._track;
+    if (gen !== this._gen || !t) return;
+    this._caps = (t.getCapabilities && t.getCapabilities()) || {};
+    const modes = this._caps.focusMode || [];
+    if (modes.includes("continuous")) await t.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+    else if (this._caps.focusMode && !modes.includes("single-shot")) {
+      this._meldung = ["warn", "Diese Kamera hat keinen Autofokus. Mit „Kamera“ eine andere wählen."];
+    }
+    try {
+      const alle = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+      const hinten = alle.filter((d) => /back|rear|rück|environment/i.test(d.label));
+      this._kameras = hinten.length > 1 ? hinten : alle;
+    } catch (e) {
+      this._kameras = [];
+    }
+    if (gen !== this._gen) return;
+    this._camLeiste();
+    this._update();
+  }
+
+  _scanSchleife(gen) {
+    const v = this._el.video;
     const runde = async () => {
-      if (!this._stream) return;
+      if (gen !== this._gen || !this._stream) return;
       try {
         if (v.readyState >= 2) {
           const codes = await this._det.detect(v);
-          if (codes.length) this._code(codes[0].rawValue);
+          this._bilder += 1;
+          if (this._bilder % 5 === 0) this._diag();
+          if (codes.length && gen === this._gen) this._code(codes[0].rawValue);
         }
-      } catch (e) { /* nächster Versuch */ }
-      if (this._stream) this._timer = setTimeout(runde, 250);
+      } catch (e) {
+        this._scanFehler = e.message || String(e);
+      }
+      if (gen === this._gen && this._stream) this._timer = setTimeout(runde, 200);
     };
     runde();
   }
 
-  _stopCam() {
+  // Tippen ins Bild: Fokus (und Belichtung) auf diese Stelle
+  async _fokus(ev) {
+    const t = this._track;
+    const v = this._el.video;
+    if (!t || !v.videoWidth) return;
+    const r = v.getBoundingClientRect();
+    const px = ev.clientX - r.left;
+    const py = ev.clientY - r.top;
+    const ring = this._el.ring;
+    ring.style.left = `${px}px`;
+    ring.style.top = `${py}px`;
+    ring.classList.remove("zeigen");
+    void ring.offsetWidth;
+    ring.classList.add("zeigen");
+    // object-fit: cover schneidet das Bild zu, also auf Bildkoordinaten (0..1) umrechnen
+    const s = Math.max(r.width / v.videoWidth, r.height / v.videoHeight);
+    const x = Math.min(1, Math.max(0, (px + (v.videoWidth * s - r.width) / 2) / (v.videoWidth * s)));
+    const y = Math.min(1, Math.max(0, (py + (v.videoHeight * s - r.height) / 2) / (v.videoHeight * s)));
+    const modes = (this._caps && this._caps.focusMode) || [];
+    const sup = (navigator.mediaDevices.getSupportedConstraints && navigator.mediaDevices.getSupportedConstraints()) || {};
+    const punkt = sup.pointsOfInterest ? { pointsOfInterest: [{ x, y }] } : {};
+    try {
+      if (modes.includes("single-shot")) {
+        await t.applyConstraints({ advanced: [{ ...punkt, focusMode: "single-shot" }] });
+      } else if (modes.includes("continuous")) {
+        // Autofokus neu anstoßen: kurz manuell, dann wieder kontinuierlich
+        if (modes.includes("manual")) await t.applyConstraints({ advanced: [{ focusMode: "manual" }] }).catch(() => {});
+        await t.applyConstraints({ advanced: [{ ...punkt, focusMode: "continuous" }] });
+      } else if (sup.pointsOfInterest) {
+        await t.applyConstraints({ advanced: [punkt] });
+      } else {
+        this._meldung = ["warn", "Diese Kamera lässt sich nicht scharfstellen. Mit „Kamera“ eine andere wählen oder den Abstand ändern."];
+        this._update();
+      }
+    } catch (err) {
+      this._scanFehler = `Fokus: ${err.message || err}`;
+    }
+    this._diag();
+  }
+
+  async _lichtUmschalten() {
+    if (!this._track) return;
+    const an = !this._licht;
+    try {
+      await this._track.applyConstraints({ advanced: [{ torch: an }] });
+      this._licht = an;
+    } catch (err) {
+      this._meldung = ["fehler", `Licht geht nicht: ${err.message || err}`];
+      this._update();
+    }
+    this._camLeiste();
+  }
+
+  _kameraWechseln() {
+    const k = this._kameras || [];
+    if (k.length < 2) return;
+    const id = this._track && this._track.getSettings().deviceId;
+    const neu = k[(k.findIndex((d) => d.deviceId === id) + 1) % k.length];
+    localStorage.setItem(KAMERA_KEY, neu.deviceId);
+    this._startCam(neu.deviceId);
+  }
+
+  _camLeiste() {
+    const e = this._el;
+    const an = !!this._track;
+    e.camLeiste.hidden = !an;
+    if (!an) { e.diag.textContent = ""; return; }
+    const c = this._caps || {};
+    const st = this._track.getSettings ? this._track.getSettings() : {};
+    e.bLicht.hidden = !c.torch;
+    e.bLicht.classList.toggle("aktiv", !!this._licht);
+    e.bLicht.querySelector("span").textContent = this._licht ? "Licht aus" : "Licht";
+    e.bLicht.querySelector("ha-icon").setAttribute("icon", this._licht ? "mdi:flashlight-off" : "mdi:flashlight");
+    const k = this._kameras || [];
+    e.bKamera.hidden = k.length < 2;
+    e.bKamera.querySelector("span").textContent = `Kamera ${Math.max(1, k.findIndex((d) => d.deviceId === st.deviceId) + 1)}/${k.length}`;
+    const z = c.zoom;
+    e.zoom.hidden = !(z && z.max > z.min);
+    if (z && z.max > z.min) {
+      e.rZoom.min = z.min;
+      e.rZoom.max = Math.min(z.max, 8);
+      e.rZoom.step = z.step || 0.1;
+      e.rZoom.value = st.zoom || z.min;
+    }
+    this._diag();
+  }
+
+  _diag() {
+    const e = this._el;
+    const t = this._track;
+    if (!t) { e.diag.textContent = ""; return; }
+    const st = t.getSettings ? t.getSettings() : {};
+    const c = this._caps || {};
+    const sup = (navigator.mediaDevices.getSupportedConstraints && navigator.mediaDevices.getSupportedConstraints()) || {};
+    e.diag.textContent = [
+      t.label || "Kamera",
+      st.width ? `${st.width}×${st.height}` : "",
+      `Fokus: ${(c.focusMode || []).join("/") || "–"}${sup.pointsOfInterest ? " + Punkt" : ""}${st.focusMode ? ` (${st.focusMode})` : ""}`,
+      `Licht: ${c.torch ? "ja" : "nein"}`,
+      c.zoom ? `Zoom bis ${c.zoom.max}×` : "",
+      `Bilder geprüft: ${this._bilder || 0}`,
+      this._scanFehler ? `Fehler: ${this._scanFehler}` : "",
+    ].filter(Boolean).join(" · ");
+  }
+
+  // Nur die Kamera anhalten (auch beim Wechsel), Anzeige bleibt
+  _kameraAus() {
+    this._gen = (this._gen || 0) + 1;
     clearTimeout(this._timer);
     if (this._stream) this._stream.getTracks().forEach((t) => t.stop());
     this._stream = null;
+    this._track = null;
+    this._caps = null;
+    this._licht = false;
+  }
+
+  _stopCam() {
+    this._kameraAus();
     if (this._el) {
-      this._el.video.classList.remove("an");
+      this._el.cam.classList.remove("an");
       this._el.video.srcObject = null;
+      this._camLeiste();
+      this._update();
     }
   }
 
