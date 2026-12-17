@@ -1378,134 +1378,6 @@
         ''_sprechen'')] }}'
     note: Antwort auf dem Echo, der gefragt wurde
   mode: parallel
-- id: fabrication_filaman_ams_a1_mini
-  alias: 'Fabrication: FilaMan-Spule ans AMS (A1 Mini)'
-  description: 'Hat eine FilaMan-Spule den Lagerort ''A1 Mini - Slot 1…4'' oder ''A1
-    Mini - Extern'' (z. B. per SpoolmanScale gesetzt) und steckt im Slot eine Spule
-    ohne Bambu-RFID, setzt HA dort Material, Farbe und Temperaturbereich (allgemeines
-    Bambu-Profil je Material). Bambu-Spulen mit RFID werden nicht überschrieben. Herstellerprofile
-    mit Vorrang vor Generic: eSUN PLA/PLA+ = GFL03 (offizielles Bambu-Profil eSUN
-    PLA+).'
-  triggers:
-  - trigger: state
-    entity_id: sensor.filaman_spulen
-    attribute: spulen
-    note: Lagerort in FilaMan geändert (Abruf alle 2 min)
-  - trigger: state
-    entity_id:
-    - sensor.a1mini_0309da442500462_ams_1_slot_1
-    - sensor.a1mini_0309da442500462_ams_1_slot_2
-    - sensor.a1mini_0309da442500462_ams_1_slot_3
-    - sensor.a1mini_0309da442500462_ams_1_slot_4
-    - sensor.a1mini_0309da442500462_externalspool_externe_spule
-    note: Spule eingelegt oder Slot geändert
-  - trigger: state
-    entity_id:
-    - sensor.a1mini_0309da442500462_ams_1_slot_1
-    - sensor.a1mini_0309da442500462_ams_1_slot_2
-    - sensor.a1mini_0309da442500462_ams_1_slot_3
-    - sensor.a1mini_0309da442500462_ams_1_slot_4
-    attribute: empty
-  actions:
-  - variables:
-      p: sensor.a1mini_0309da442500462_
-      profile:
-        PLA:
-        - GFL99
-        - 190
-        - 240
-        - PLA
-        PLA+:
-        - GFL99
-        - 200
-        - 230
-        - PLA
-        PETG:
-        - GFG99
-        - 220
-        - 260
-        - PETG
-        ABS:
-        - GFB99
-        - 240
-        - 270
-        - ABS
-        ASA:
-        - GFB98
-        - 240
-        - 270
-        - ASA
-        TPU:
-        - GFU99
-        - 200
-        - 250
-        - TPU
-        PA:
-        - GFN99
-        - 260
-        - 290
-        - PA
-        PC:
-        - GFC99
-        - 260
-        - 290
-        - PC
-        PVA:
-        - GFS99
-        - 190
-        - 240
-        - PVA
-        ESUN|PLA+:
-        - GFL03
-        - 205
-        - 215
-        - PLA
-        ESUN|PLA:
-        - GFL03
-        - 205
-        - 215
-        - PLA
-      todo: '{% set slots = [[''Slot 1'', p ~ ''ams_1_slot_1''], [''Slot 2'', p ~
-        ''ams_1_slot_2''], [''Slot 3'', p ~ ''ams_1_slot_3''], [''Slot 4'', p ~ ''ams_1_slot_4''],
-        [''Extern'', p ~ ''externalspool_externe_spule'']] %}{% set sp = state_attr(''sensor.filaman_spulen'',
-        ''spulen'') or [] %}{% set ns = namespace(l=[]) %}{% for s in slots %}{% set
-        f = sp | selectattr(''ort'', ''eq'', ''A1 Mini - '' ~ s[0]) | first | default(none)
-        %}{% set a = states[s[1]].attributes if states[s[1]] is not none else {} %}{%
-        set rfid = (a.get(''tag_uid'') or ''0000000000000000'') | replace(''0'', '''')
-        != '''' %}{% set m = (profile.get(((f.hersteller if f else '''') | upper)
-        ~ ''|'' ~ ((f.material if f else '''') | upper)) or profile.get((f.material
-        if f else '''') | upper)) %}{% if f and m and not rfid and not a.get(''empty'',
-        true) %}{% set farbe = (f.farbe | replace(''#'', '''') | upper)[:6] ~ ''FF''
-        %}{% set ist = (a.get(''color'') or '''') | replace(''#'', '''') | upper %}{%
-        if (a.get(''filament_id'') or '''') != m[0] or ist != farbe %}{% set ns.l
-        = ns.l + [{''entity_id'': s[1], ''tray_info_idx'': m[0], ''tray_color'': farbe,
-        ''tray_type'': m[3], ''nozzle_temp_min'': m[1], ''nozzle_temp_max'': m[2],
-        ''spule'': f.hersteller ~ '' '' ~ f.name, ''slot'': s[0]}] %}{% endif %}{%
-        endif %}{% endfor %}{{ ns.l }}'
-    note: Slots mit FilaMan-Spule, die im AMS anders eingestellt sind
-  - condition: template
-    value_template: '{{ todo | count > 0 }}'
-    note: Nichts zu tun, wenn alle Slots passen
-  - repeat:
-      for_each: '{{ todo }}'
-      sequence:
-      - action: bambu_lab.set_filament
-        data:
-          entity_id: '{{ repeat.item.entity_id }}'
-          tray_info_idx: '{{ repeat.item.tray_info_idx }}'
-          tray_color: '{{ repeat.item.tray_color }}'
-          tray_type: '{{ repeat.item.tray_type }}'
-          nozzle_temp_min: '{{ repeat.item.nozzle_temp_min }}'
-          nozzle_temp_max: '{{ repeat.item.nozzle_temp_max }}'
-        continue_on_error: true
-      - action: logbook.log
-        data:
-          name: A1 Mini AMS
-          message: '{{ repeat.item.slot }}: {{ repeat.item.spule }} ({{ repeat.item.tray_type
-            }}) aus FilaMan gesetzt'
-          entity_id: '{{ repeat.item.entity_id }}'
-  mode: queued
-  max: 3
 - id: fabrication_drucker_benachrichtigungen
   alias: 'Fabrication: Druckerbenachrichtigungen'
   description: 'Bündelt die Meldungen aller Drucker (Prusa XL, A1 Mini, H2C) auf Marcels
@@ -2693,3 +2565,220 @@
       kommt von TMDB.
   mode: queued
   max: 20
+- id: fabrication_ams_slots_aus_filaman
+  alias: 'Fabrication: AMS-Slots aus FilaMan nachsetzen (A1 mini, H2C)'
+  description: 'Holt Slot-Zuweisungen nach, die den Drucker nicht erreicht haben (Drucker
+    war aus oder druckte). FilaMan ist führend: Für jeden Slot mit FilaMan-Spule werden
+    Profil-ID (Tray Info Index, Feld slicer_id in sensor.filaman_spulen) und Farbe
+    mit dem Drucker verglichen und bei Abweichung per bambu_lab.set_filament gesetzt.
+    Ohne Profil-ID in FilaMan: Generic-ID je Material. Nur wenn der Drucker online
+    ist und nicht druckt (idle/finish/failed), nie bei Bambu-Spulen mit RFID, nie
+    bei leeren Slots. Temperaturbereich aus der Materialtabelle (FilaMan hat keinen).
+    H2C-Außenspulen fehlen bewusst (Zuordnung ext. Slot 1/2 nicht geprüft). Ersetzt
+    seit 18.12.2026 „FilaMan-Spule ans AMS (A1 Mini)“, das nur Generic-IDs kannte.
+    Code: Repo HA_automations.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.a1mini_0309da442500462_online
+    - binary_sensor.buro_h2c_31b8bp611801347_online
+    to: 'on'
+    for:
+      minutes: 2
+    note: Drucker eingeschaltet; 2 min warten, bis das AMS alle Slots gelesen hat
+      (ca. 20 s je Slot)
+  - trigger: state
+    entity_id: sensor.filaman_spulen
+    attribute: spulen
+    note: Lagerort in FilaMan geändert (Abruf alle 2 min oder sofort nach Scan)
+  - trigger: state
+    entity_id:
+    - sensor.a1mini_0309da442500462_ams_1_slot_1
+    - sensor.a1mini_0309da442500462_ams_1_slot_2
+    - sensor.a1mini_0309da442500462_ams_1_slot_3
+    - sensor.a1mini_0309da442500462_ams_1_slot_4
+    - sensor.a1mini_0309da442500462_externalspool_externe_spule
+    - sensor.buro_h2c_31b8bp611801347_ams_1_slot_1
+    - sensor.buro_h2c_31b8bp611801347_ams_1_slot_2
+    - sensor.buro_h2c_31b8bp611801347_ams_1_slot_3
+    - sensor.buro_h2c_31b8bp611801347_ams_1_slot_4
+    - sensor.buro_h2c_31b8bp611801347_ams_2_slot_1
+    - sensor.buro_h2c_31b8bp611801347_ams_2_slot_2
+    - sensor.buro_h2c_31b8bp611801347_ams_2_slot_3
+    - sensor.buro_h2c_31b8bp611801347_ams_2_slot_4
+    - sensor.h2c_31b8bp611801347_ams_3_slot_1
+    - sensor.h2c_31b8bp611801347_ams_3_slot_2
+    - sensor.h2c_31b8bp611801347_ams_3_slot_3
+    - sensor.h2c_31b8bp611801347_ams_3_slot_4
+    - sensor.h2c_31b8bp611801347_ams_128_slot_1
+    not_to:
+    - unavailable
+    - unknown
+    for:
+      seconds: 30
+    note: Spule eingelegt oder Slot geändert; 30 s Ruhe wegen der AMS-Aussetzer am
+      A1 mini. not_to sorgt dafür, dass reine Attributänderungen nicht auslösen
+  - trigger: state
+    entity_id:
+    - sensor.a1mini_0309da442500462_druckstatus
+    - sensor.buro_h2c_31b8bp611801347_druckstatus
+    to:
+    - finish
+    - failed
+    - idle
+    for:
+      minutes: 1
+    note: Druck beendet; während des Drucks zurückgestellte Slots nachholen
+  conditions: []
+  actions:
+  - variables:
+      todo: '{% set sp = state_attr(''sensor.filaman_spulen'', ''spulen'') or [] %}{%
+        set ns = namespace(l=[]) %}{% for s in slots %}{% set d = drucker[s.d] %}{%
+        set bereit = is_state(d.online, ''on'') and states(d.status) in [''idle'',
+        ''finish'', ''failed''] %}{% set f = sp | selectattr(''ort'', ''eq'', s.ort)
+        | first | default(none) %}{% set st = states[s.e] %}{% if bereit and f and
+        st is not none and st.state not in [''unavailable'', ''unknown''] %}{% set
+        a = st.attributes %}{% set rfid = (a.get(''tag_uid'') or ''0'') | replace(''0'',
+        '''') != '''' %}{% set typ = (f.material or '''') | upper %}{% set g = generic.get(typ)
+        %}{% if g and not rfid and not a.get(''empty'', true) %}{% set soll_id = f.get(''slicer_id'')
+        or g[0] %}{% set soll_farbe = (f.farbe | replace(''#'', '''') | upper)[:6]
+        ~ ''FF'' %}{% if (a.get(''filament_id'') or '''') != soll_id or ((a.get(''color'')
+        or '''') | replace(''#'', '''') | upper) != soll_farbe %}{% set ns.l = ns.l
+        + [{''entity_id'': s.e, ''tray_info_idx'': soll_id, ''tray_color'': soll_farbe,
+        ''tray_type'': typ, ''nozzle_temp_min'': g[1], ''nozzle_temp_max'': g[2],
+        ''text'': s.ort ~ '': #'' ~ f.id ~ '' '' ~ f.hersteller ~ '' '' ~ f.name ~
+        '' ('' ~ soll_id ~ '', #'' ~ soll_farbe[:6] ~ ''), vorher '' ~ (a.get(''filament_id'')
+        or ''-'') ~ '' '' ~ (a.get(''color'') or ''-'')}] %}{% endif %}{% endif %}{%
+        endif %}{% endfor %}{{ ns.l }}'
+    note: Erst im Lauf berechnen (nicht beim Auslösen), damit eine Warteschlange den
+      Stand nach dem vorigen Lauf sieht
+  - condition: template
+    value_template: '{{ todo | count > 0 }}'
+    note: Nichts zu tun, wenn alle Slots zu FilaMan passen
+  - repeat:
+      for_each: '{{ todo }}'
+      sequence:
+      - action: bambu_lab.set_filament
+        data:
+          entity_id: '{{ repeat.item.entity_id }}'
+          tray_info_idx: '{{ repeat.item.tray_info_idx }}'
+          tray_color: '{{ repeat.item.tray_color }}'
+          tray_type: '{{ repeat.item.tray_type }}'
+          nozzle_temp_min: '{{ repeat.item.nozzle_temp_min }}'
+          nozzle_temp_max: '{{ repeat.item.nozzle_temp_max }}'
+        continue_on_error: true
+        note: Ein fehlgeschlagener Slot soll die übrigen nicht blockieren
+      - action: logbook.log
+        data:
+          name: AMS-Slots aus FilaMan
+          message: '{{ repeat.item.text }}'
+          entity_id: '{{ repeat.item.entity_id }}'
+      - delay:
+          seconds: 3
+  - delay:
+      seconds: 10
+    note: Drucker meldet die neuen Werte nach 2 bis 8 s; der nächste Lauf in der Warteschlange
+      soll sie schon sehen
+  mode: queued
+  max: 5
+  max_exceeded: silent
+  variables:
+    drucker:
+      a1:
+        online: binary_sensor.a1mini_0309da442500462_online
+        status: sensor.a1mini_0309da442500462_druckstatus
+      h2c:
+        online: binary_sensor.buro_h2c_31b8bp611801347_online
+        status: sensor.buro_h2c_31b8bp611801347_druckstatus
+    generic:
+      PLA:
+      - GFL99
+      - 190
+      - 240
+      PETG:
+      - GFG99
+      - 220
+      - 260
+      ABS:
+      - GFB99
+      - 240
+      - 270
+      ASA:
+      - GFB98
+      - 240
+      - 270
+      TPU:
+      - GFU99
+      - 200
+      - 250
+      PA:
+      - GFN99
+      - 260
+      - 290
+      PA-CF:
+      - GFN98
+      - 260
+      - 290
+      PC:
+      - GFC99
+      - 260
+      - 290
+      PVA:
+      - GFS99
+      - 190
+      - 240
+    slots:
+    - d: a1
+      ort: A1 Mini - Slot 1
+      e: sensor.a1mini_0309da442500462_ams_1_slot_1
+    - d: a1
+      ort: A1 Mini - Slot 2
+      e: sensor.a1mini_0309da442500462_ams_1_slot_2
+    - d: a1
+      ort: A1 Mini - Slot 3
+      e: sensor.a1mini_0309da442500462_ams_1_slot_3
+    - d: a1
+      ort: A1 Mini - Slot 4
+      e: sensor.a1mini_0309da442500462_ams_1_slot_4
+    - d: a1
+      ort: A1 Mini - Extern
+      e: sensor.a1mini_0309da442500462_externalspool_externe_spule
+    - d: h2c
+      ort: H2C - AMS 1 Slot 1
+      e: sensor.buro_h2c_31b8bp611801347_ams_1_slot_1
+    - d: h2c
+      ort: H2C - AMS 1 Slot 2
+      e: sensor.buro_h2c_31b8bp611801347_ams_1_slot_2
+    - d: h2c
+      ort: H2C - AMS 1 Slot 3
+      e: sensor.buro_h2c_31b8bp611801347_ams_1_slot_3
+    - d: h2c
+      ort: H2C - AMS 1 Slot 4
+      e: sensor.buro_h2c_31b8bp611801347_ams_1_slot_4
+    - d: h2c
+      ort: H2C - AMS 2 Slot 1
+      e: sensor.buro_h2c_31b8bp611801347_ams_2_slot_1
+    - d: h2c
+      ort: H2C - AMS 2 Slot 2
+      e: sensor.buro_h2c_31b8bp611801347_ams_2_slot_2
+    - d: h2c
+      ort: H2C - AMS 2 Slot 3
+      e: sensor.buro_h2c_31b8bp611801347_ams_2_slot_3
+    - d: h2c
+      ort: H2C - AMS 2 Slot 4
+      e: sensor.buro_h2c_31b8bp611801347_ams_2_slot_4
+    - d: h2c
+      ort: H2C - AMS 3 Slot 1
+      e: sensor.h2c_31b8bp611801347_ams_3_slot_1
+    - d: h2c
+      ort: H2C - AMS 3 Slot 2
+      e: sensor.h2c_31b8bp611801347_ams_3_slot_2
+    - d: h2c
+      ort: H2C - AMS 3 Slot 3
+      e: sensor.h2c_31b8bp611801347_ams_3_slot_3
+    - d: h2c
+      ort: H2C - AMS 3 Slot 4
+      e: sensor.h2c_31b8bp611801347_ams_3_slot_4
+    - d: h2c
+      ort: H2C - AMS HT Slot 1
+      e: sensor.h2c_31b8bp611801347_ams_128_slot_1

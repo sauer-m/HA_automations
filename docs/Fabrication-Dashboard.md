@@ -115,8 +115,17 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - Nicht verwechseln: Bambu selbst nennt AMS 2 Slot 1 „B1“, in FilaMan ist `AMS B1` = AMS 1 Slot 2.
 - Verbrauch von A1 Mini und H2C bucht jetzt das Plugin aus den Bambuddy-Daten. HA bucht dort nicht mehr (`bucht_plugin: true` in `quellen`), sonst würde jeder Druck doppelt abgezogen. Den Prusa XL bucht weiter FilaBridge.
 - Regal „Büro“ zählt über `standort_alias` zum Standort „Wohnung“.
-- Automation „Fabrication: FilaMan-Spule ans AMS (A1 Mini)“ ist seit 10.12.2026 ausgeschaltet (nicht gelöscht). Material und Farbe schreibt jetzt das Plugin in den Slot. Die Automation hätte genauere Profile auf Generic zurückgestellt.
+- Automation „Fabrication: FilaMan-Spule ans AMS (A1 Mini)“ war seit 10.12.2026 ausgeschaltet und ist seit 18.12. gelöscht (Ersatz siehe unten). Sie kannte nur Generic-IDs und hätte genauere Profile zurückgestellt.
 - Stand vorher: `backups\fabrication-package-2026-12-10\`, FilaMan `/app/data/backups/filaman-vor-slotnamen-20261210.db`.
+
+## AMS-Slots aus FilaMan nachsetzen (18.12.2026)
+- Problem: Das Plugin schreibt Profil-ID und Farbe nur im Moment der Zuweisung in den Slot. Ist der Drucker dann aus (Auto-Aus nach 30 min), geht das verloren und wird nicht wiederholt. Bambu Studio zeigt beim Abgleich dann Generic, und gleiche Slots (z. B. zweimal `GFG99`, PETG, `#161616`) verwechselt es beim Senden.
+- `automation.fabrication_ams_slots_aus_filaman_nachsetzen_a1_mini_h2c` (UI-Automation, id `fabrication_ams_slots_aus_filaman`) vergleicht jeden Slot mit der FilaMan-Spule an diesem Ort: Profil-ID (neues Feld `slicer_id` in `sensor.filaman_spulen`, aus dem Spool-Extra `bambu_slicer_filament`) und Farbe. Bei Abweichung `bambu_lab.set_filament` mit Materialtyp und Temperaturbereich aus der Materialtabelle, plus Logbuch-Eintrag „AMS-Slots aus FilaMan“.
+- Auslöser: Drucker 2 min online, Änderung in FilaMan, Slotwechsel (30 s Ruhe wegen AMS-Aussetzern), Druckende (1 min).
+- Schreibt nur, wenn der Drucker online ist und `druckstatus` idle/finish/failed meldet. Nie bei Bambu-Spulen mit RFID, nie bei leeren Slots, nie bei Slots ohne FilaMan-Spule. Ohne Profil-ID in FilaMan: Generic-ID je Material.
+- FilaMan ist führend: Wer in Bambu Studio einen Slot mit FilaMan-Spule von Hand umstellt, bekommt ihn zurückgesetzt.
+- Nicht abgedeckt: H2C-Außenspulen (Zuordnung `ext. Slot 1/2` ↔ `externalspool`/`externalspool2` ungeprüft).
+- Geprüft 18.12.2026 am A1 mini: Slot 4 absichtlich auf `GFG99` gestellt, Drucker aus und wieder an, Automation hat `P45cd2e7` nachgesetzt.
 ## Druckbett-Freigabe, Bambuddy-Link, Auto-Aus grün (14.12.2026)
 
 - Package `packages/druckbett.yaml` (Quelle `Smarthome/ha/druckbett.yaml`): `input_boolean.druckbett_frei_{prusa_xl,a1_mini,h2c}`, Automation `druckbett_nach_druckende_belegt` (Druck endet → Schalter aus; nur aus aktiven Zuständen, damit offline → failed nichts auslöst), `script.druckbett_freigeben` (Feld `drucker`).

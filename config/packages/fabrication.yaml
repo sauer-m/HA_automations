@@ -18,6 +18,8 @@
 # Zahl = AMS), "H2C - AMS A129" = AMS HT, "... - ext. Slot 1" = externe Spule.
 # Die Variable ort übersetzt das in die Namen, die slotmap, Dashboard und
 # Automationen nutzen ("H2C - AMS 3 Slot 2", "A1 Mini - Slot 2", "A1 Mini - Extern").
+# slicer_id je Spule = Tray Info Index aus FilaMan (Spool-Extra bambu_slicer_filament),
+# genutzt von „AMS-Slots aus FilaMan nachsetzen“ (seit 18.12.2026).
 
 rest_command:
   filaman_spulen:
@@ -127,7 +129,8 @@ template:
                 'ort': ort,
                 'ort_roh': s.get('location') or '',
                 'standort': so,
-                'drucker': d.name if d else none
+                'drucker': d.name if d else none,
+                'slicer_id': ((s.get('extra') or {}).get('bambu_slicer_filament') or '') | replace('"', '')
               }] %}
             {% endfor %}
             {{ ns.l }}
