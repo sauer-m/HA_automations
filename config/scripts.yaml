@@ -754,3 +754,87 @@ drehregler_dimmen:
       entity_id: '{{ lampe }}'
     data:
       brightness_pct: '{{ ziel }}'
+filament_zuweisen:
+  alias: 'Filament: Spule einem Ort zuweisen'
+  description: Setzt über FilaBridge den Lagerort einer FilaMan-Spule (wie der Scan
+    von Ort- und Spulen-Code). Bambu-Slots nur im Stillstand, weil das Bambuddy-Plugin
+    sofort per MQTT in den Drucker schreibt. Aufgerufen von der Karte filament-scan-card
+    (Fabrication → Lager).
+  icon: mdi:tray-arrow-down
+  mode: queued
+  max: 5
+  fields:
+    spule:
+      name: Spule
+      description: FilaMan-Spulennummer
+      required: true
+      example: 30
+      selector:
+        number:
+          min: 1
+          max: 9999
+          mode: box
+    ort:
+      name: Ort
+      description: Lagerort, wie er in FilaMan heißt, z. B. H2C - AMS B1 oder Büro
+        - Regal
+      required: true
+      example: H2C - AMS B1
+      selector:
+        text: {}
+  sequence:
+  - alias: 'H2C druckt: Slot nicht anfassen'
+    if:
+    - condition: template
+      value_template: '{{ ort.startswith(''H2C - '') }}'
+    - condition: state
+      entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
+      state:
+      - running
+      - pause
+      - prepare
+      - slicing
+      - init
+    then:
+    - variables:
+        antwort:
+          ok: false
+          meldung: Der H2C druckt gerade. Slot erst im Stillstand zuweisen.
+    - stop: H2C druckt
+      response_variable: antwort
+  - alias: 'A1 mini druckt: Slot nicht anfassen'
+    if:
+    - condition: template
+      value_template: '{{ ort.startswith(''A1 Mini - '') }}'
+    - condition: state
+      entity_id: sensor.a1mini_0309da442500462_druckstatus
+      state:
+      - running
+      - pause
+      - prepare
+      - slicing
+      - init
+    then:
+    - variables:
+        antwort:
+          ok: false
+          meldung: Der A1 mini druckt gerade. Slot erst im Stillstand zuweisen.
+    - stop: A1 mini druckt
+      response_variable: antwort
+  - alias: Zuweisung an FilaBridge
+    action: rest_command.filabridge_zuweisen
+    data:
+      spule: '{{ spule | int }}'
+      ort: '{{ ort }}'
+    response_variable: fb
+    continue_on_error: true
+  - alias: Bestand in HA sofort neu laden
+    event: fabrication_filaman_aktualisieren
+  - variables:
+      antwort: '{% set st = fb.status if fb is defined and fb is mapping else 0 %}{{
+        {''ok'': st == 200, ''status'': st, ''meldung'': (''Spule #'' ~ (spule | int)
+        ~ '' steht jetzt in '' ~ ort) if st == 200 else (''FilaBridge antwortet mit
+        '' ~ st ~ '': '' ~ ((fb.content | string)[:200] if fb is defined and fb is
+        mapping else ''keine Antwort''))} }}'
+  - stop: fertig
+    response_variable: antwort

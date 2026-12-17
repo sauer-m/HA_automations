@@ -106,7 +106,12 @@
       },
       {
         "id": "57bdb488de9f4791820d4b0b1499c2dc",
-        "url": "/local/werkstatt-hud.js?v=14",
+        "url": "/local/werkstatt-hud.js?v=15",
+        "type": "module"
+      },
+      {
+        "id": "ffe37d600d0d42c2afedd8e1e06d46d3",
+        "url": "/local/fabrication/filament-scan-card.js?v=2",
         "type": "module"
       }
     ]

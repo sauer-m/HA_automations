@@ -3491,11 +3491,126 @@
                   "grid_options": {
                     "columns": 6
                   }
+                },
+                {
+                  "type": "shortcut",
+                  "label": "Spule scannen",
+                  "icon": "mdi:qrcode-scan",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-fabrication/lager"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
                 }
               ]
             }
           ],
           "theme": "Werkstatt HUD"
+        },
+        {
+          "title": "Lager",
+          "path": "lager",
+          "icon": "mdi:qrcode-scan",
+          "type": "sections",
+          "max_columns": 3,
+          "theme": "Werkstatt HUD",
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Spule zuweisen",
+                  "icon": "mdi:qrcode-scan"
+                },
+                {
+                  "type": "custom:filament-scan-card"
+                },
+                {
+                  "type": "markdown",
+                  "content": "<sub>Ort-Code (Slot oder Regal) und Spulen-Code scannen, Reihenfolge egal, dann **Zuweisen**. Das setzt in FilaMan den Lagerort; bei Bambu-Slots weist das Bambuddy-Plugin die Spule danach dem Drucker zu. Slots nur im Stillstand. Die Kamera braucht Chrome oder die HA-App auf Android; die Etiketten-Codes funktionieren auch mit der normalen Kamera-App.</sub>"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Werkzeuge",
+                  "icon": "mdi:link-variant",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "shortcut",
+                  "label": "FilaMan",
+                  "icon": "mdi:open-in-new",
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "http://192.168.1.10:8085/spools"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "shortcut",
+                  "label": "Bambuddy",
+                  "icon": "mdi:printer-3d",
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "http://192.168.1.10:8040"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "shortcut",
+                  "label": "NFC-Codes",
+                  "icon": "mdi:nfc-variant",
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "http://192.168.1.10:5010"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "shortcut",
+                  "label": "Etiketten",
+                  "icon": "mdi:label-outline",
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "https://lables.sauerstofff.de"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Lagerorte",
+                  "icon": "mdi:warehouse",
+                  "badges": [
+                    {
+                      "type": "entity",
+                      "entity": "sensor.filaman_spulen",
+                      "show_state": true
+                    }
+                  ]
+                },
+                {
+                  "type": "markdown",
+                  "content": "{% macro lesbar(o) %}{% set g = o.split(' - ')[0] %}{% set d = o[g | length + 3:] %}{% set m = d | regex_findall('^AMS ([A-D])([0-9]+)$') %}{% set e = d | regex_findall('^ext[.] Slot ([0-9]+)$') %}{% set t = d | regex_findall('^Toolhead ([0-9]+)$') %}{% if m %}{% set nr = m[0][1] | int %}{% set sl = 'ABCD'.index(m[0][0]) + 1 %}{{ 'AMS HT' if nr >= 128 else ('Slot ' ~ sl if g == 'A1 Mini' else 'AMS ' ~ nr ~ ' · Slot ' ~ sl) }}{% elif e %}Extern {{ e[0] }}{% elif t %}Kopf {{ t[0] | int + 1 }}{% else %}{{ d }}{% endif %}{% endmacro %}{% set sp = state_attr('sensor.filaman_spulen','spulen') or [] %}{% set orte = (state_attr('sensor.filaman_spulen','orte') or []) | reject('eq', 'Prusa XL') | list %}{% set alle = orte | map('regex_replace', ' - .*$', '') | unique | list %}{% set reihe = ['Büro', 'Werkstatt', 'H2C', 'A1 Mini', 'Prusa XL'] %}{% set gruppen = (reihe | select('in', alle) | list) + (alle | reject('in', reihe) | list) %}{% for g in gruppen %}{% set ns = namespace(l=[]) %}{% for o in orte | select('match', g ~ ' - ') %}{% set d = o[g | length + 3:] %}{% set m = d | regex_findall('^AMS ([A-D])([0-9]+)$') %}{% set e = d | regex_findall('^ext[.] Slot ([0-9]+)$') %}{% set t = d | regex_findall('^Toolhead ([0-9]+)$') %}{% set k = (m[0][1] | int) * 10 + 'ABCD'.index(m[0][0]) if m else (9000 + e[0] | int if e else (t[0] | int if t else 0)) %}{% set ns.l = ns.l + [[k, o]] %}{% endfor %}{% set og = ns.l | sort(attribute='0') | map(attribute='1') | list %}{% set belegt = sp | selectattr('ort_roh', 'in', og) | list %}{% set leer = og | count - (belegt | map(attribute='ort_roh') | unique | list | count) %}### {{ g }} <sub>{{ belegt | count }} {{ 'Spule' if belegt | count == 1 else 'Spulen' }}{{ (' · ' ~ leer ~ ' ohne FilaMan-Spule') if og | count > 1 and leer }}</sub>\n| Ort | Spule | Rest |\n|:--|:--|--:|\n{% for o in og %}{% set kurz = o[g | length + 3:] %}{% set hier = sp | selectattr('ort_roh', 'eq', o) | sort(attribute='id') | list %}{% if hier %}{% for s in hier %}| {{ (lesbar(o) ~ (' <sub>' ~ kurz ~ '</sub>' if lesbar(o) != kurz else '')) if loop.first else '' }} | <font color='{{ s.farbe }}'>⬤</font> #{{ s.id }} {{ s.hersteller }} {{ s.name }} | {{ s.rest_g | int }}&nbsp;g |\n{% endfor %}{% else %}| {{ lesbar(o) }}{{ ' <sub>' ~ kurz ~ '</sub>' if lesbar(o) != kurz }} | – | |\n{% endif %}{% endfor %}\n{% endfor %}{% set oo = sp | selectattr('ort_roh', 'eq', '') | list %}{% if oo %}### Ohne Ort <sub>{{ oo | count }} Spulen</sub>\n{% for s in oo %}- <font color='{{ s.farbe }}'>⬤</font> #{{ s.id }} {{ s.hersteller }} {{ s.name }} · {{ s.rest_g | int }} g\n{% endfor %}{% endif %}\n<sub>Quelle: FilaMan, alle 2 Minuten und nach jeder Zuweisung hier neu geladen. „–“ heißt: In FilaMan steht dort keine Spule. Spulen, die nur in Bambuddy stehen (die Bambu-RFID-Spulen im H2C), fehlen hier, bis sie verknüpft sind.</sub>"
+                }
+              ]
+            }
+          ]
         },
         {
           "title": "Laser",
