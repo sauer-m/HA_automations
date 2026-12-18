@@ -1,7 +1,7 @@
 # BodyOS – Gesundheits-Cockpit
 
 Stand 23.11.2026. Zusätzlich als Reiter `bodyos` in `dashboard-willkommen`. Dashboard `dashboard-bodyos` (Seitenleiste „Themen“, nach Energie), eine Panel-View `heute`
-mit `custom:bodyos-card` (`www/bodyos-card.js`, in HA `/config/www/bodyos-card.js`, Ressource `/local/bodyos-card.js?v=7`).
+mit `custom:bodyos-card` (`www/bodyos-card.js`, in HA `/config/www/bodyos-card.js`, Ressource `/local/bodyos-card.js?v=8`).
 Bei Änderungen Datei per Samba kopieren und `?v=` hochzählen. Sichtbar nur für Marcel (view `visible`); Custom Sidebar blendet den Eintrag für Sarah aus.
 
 ## Aufbau (eine lange Seite, Reiter oben = Sprungmarken, bleiben beim Scrollen stehen)
@@ -27,3 +27,11 @@ Seit v5: Vitalwerte zweite Reihe aus Garmin Connect (Body Battery mit Tages-Tief
 
 ## Offen
 - MyFitnessPal-Ist-Werte, Tandoor-Speiseplan als HA-Sensor (dann `meals` automatisch).
+
+## Verlaufs-Popup (seit 18.12.2026, v8)
+
+Klick auf eine Kachel, einen Ring oder einen Wert öffnet nicht mehr den HA-Dialog, sondern ein eigenes Popup:
+Punkte linear verbunden (HA zeichnet Sensoren als Treppe), Start mit 7 Tagen, umschaltbar auf 30/90 Tage
+(älterer Teil aus der Langzeitstatistik, Tagesmittel bzw. Tagesmaximum bei Zählern wie Schritten).
+Unten Aktuell/Min/Max/Ø, Antippen zeigt Wert und Zeit. „In HA öffnen“ führt zum normalen Dialog.
+`input_*`-Entitäten (Waage-Platzhalter) öffnen weiter direkt den HA-Dialog.

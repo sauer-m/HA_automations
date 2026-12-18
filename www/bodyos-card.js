@@ -128,6 +128,18 @@ const CSS = `
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .foot{font-family:var(--fm);font-size:10px;color:var(--muted);text-align:center;letter-spacing:.08em}
 .na{color:var(--muted)}
+.pop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(3,6,12,.72);backdrop-filter:blur(4px);padding:12px}
+.pop[hidden]{display:none}
+.pbox{width:min(680px,100%);background:#0d1422;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 0 40px rgba(51,225,255,.12);color:var(--ink);font:14px/1.45 var(--fb)}
+.pbox .ph button{appearance:none;background:none;border:0;color:var(--ink2);font-size:20px;cursor:pointer;padding:0 4px}
+.rng{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap;align-items:center}
+.rng button{appearance:none;font:11px var(--fm);color:var(--muted);background:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.rng button.on{color:var(--cyan);border-color:rgba(51,225,255,.5)}
+.rng .ha{margin-left:auto}
+.chart{width:100%;height:auto;display:block;touch-action:pan-y}
+.chart text{font:10px var(--fm);fill:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.stats div{text-align:center}.stats b{font-family:var(--fd);font-size:15px;display:block}
 `;
 
 function ring(r, w, val, col) {
@@ -154,7 +166,7 @@ class BodyOSCard extends HTMLElement {
     this._hass = h;
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap"><div class="dash" id="d"></div></div>`;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap"><div class="dash" id="d"></div></div><div class="pop" id="pop" hidden></div>`;
       this.shadowRoot.addEventListener('click', (e) => this._click(e));
       this._bindPress();
       if (!document.querySelector('link[data-bodyos-fonts]')) {
@@ -190,7 +202,17 @@ class BodyOSCard extends HTMLElement {
   }
   _n(id) { const v = parseFloat(this._hass.states[id]?.state); return isFinite(v) ? v : null; }
   _click(e) {
+    const pop = this.shadowRoot.getElementById('pop');
+    if (e.target === pop || e.target.closest('[data-close]')) { pop.hidden = true; this._chart = null; return; }
+    const r = e.target.closest('[data-range]');
+    if (r) { this._openChart(this._chart.id, +r.dataset.range); return; }
+    if (e.target.closest('[data-native]')) {
+      const id = this._chart.id; pop.hidden = true; this._chart = null;
+      this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
+      return;
+    }
     const t = e.target.closest('[data-jump],[data-more],[data-nav]'); if (!t) return;
+    if (t.dataset.more && !t.classList.contains('btn') && !t.dataset.more.startsWith('input_')) { this._openChart(t.dataset.more, 7); return; }
     if (t.dataset.nav) {
       e.preventDefault();
       history.pushState(null, '', t.dataset.nav);
@@ -202,6 +224,77 @@ class BodyOSCard extends HTMLElement {
     } else if (t.dataset.more) {
       this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: t.dataset.more } }));
     }
+  }
+  // Verlaufs-Popup: Punkte linear verbunden (statt HA-Treppe), Start 7 Tage; 30/90 T mit Tagesmitteln aus der
+  // Langzeitstatistik für die Zeit vor dem Recorder-Verlauf. „In HA“ öffnet den normalen Dialog.
+  async _openChart(id, days) {
+    const pop = this.shadowRoot.getElementById('pop'), st = this._hass.states[id];
+    const kg = id === E.weight || id === E.lean, conv = kg ? (x) => (x > 500 ? x / 1000 : x) : (x) => x;
+    const ch = this._chart = { id, days, name: (st?.attributes?.friendly_name || id).replace(/^(Oura Ring|SM-F741B|Garmin Connect)\s*/i, ''),
+      unit: kg ? 'kg' : st?.attributes?.unit_of_measurement || '', pts: null };
+    pop.hidden = false; this._drawChart();
+    const end = Date.now(), start = end - days * 864e5;
+    const hist = this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
+      entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }).catch(() => ({}));
+    const stats = days > 7 && st?.attributes?.state_class ? this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(start).toISOString(),
+      statistic_ids: [id], period: 'day', types: ['mean', 'max'] }).catch(() => ({})) : Promise.resolve({});
+    const [h, s] = await Promise.all([hist, stats]);
+    if (this._chart !== ch) return;
+    let pts = [];
+    (h[id] || []).forEach((r, i) => { const v = parseFloat(r.s); if (!isFinite(v)) return;
+      const t = i === 0 ? Math.max(start, (r.lu ?? r.lc) * 1000) : (r.lu ?? r.lc) * 1000; pts.push([t, conv(v)]); });
+    const first = pts.length ? pts[0][0] : end;
+    const total = st?.attributes?.state_class === 'total_increasing' || /schritte|steps|calories|kalorien/i.test(id);
+    const sp = (s[id] || []).map((r) => [(typeof r.start === 'number' ? r.start : Date.parse(r.start)) + 12 * 36e5, total ? r.max : r.mean])
+      .filter(([t, v]) => isFinite(v) && t < first - 6 * 36e5).map(([t, v]) => [t, conv(v)]);
+    pts = sp.concat(pts);
+    const live = this._n(id); if (live != null) pts.push([end, conv(live)]);
+    ch.pts = pts; ch.start = start; ch.end = end; this._drawChart();
+  }
+  _drawChart() {
+    const ch = this._chart, pop = this.shadowRoot.getElementById('pop'); if (!ch) return;
+    const W = 640, H = 240, L = 46, R = 14, T = 14, B = 28, pts = ch.pts || [];
+    const head = `<div class="pbox"><div class="ph"><h2>${esc(ch.name)}</h2><button data-close aria-label="Schließen">✕</button></div>
+      <div class="rng">${[7, 30, 90].map((d) => `<button data-range="${d}" class="${d === ch.days ? 'on' : ''}">${d} T</button>`).join('')}<button class="ha" data-native>In HA öffnen</button></div>`;
+    if (!ch.pts || pts.length < 2) { pop.innerHTML = `${head}<div class="hint" style="padding:40px 0;text-align:center">${ch.pts ? 'Zu wenig Werte in diesem Zeitraum' : 'Lade Verlauf …'}</div></div>`; return; }
+    const vs = pts.map((p) => p[1]); let mn = Math.min(...vs), mx = Math.max(...vs);
+    const pad = (mx - mn) * 0.12 || Math.max(1, Math.abs(mx) * 0.02); mn -= pad; mx += pad;
+    const dec = mx - mn < 6 ? 1 : 0, fmt = (v) => (ch.unit === 'h' ? hm(v * 60) : de(v, dec));
+    const X = (t) => L + (t - ch.start) / (ch.end - ch.start) * (W - L - R), Y = (v) => T + (mx - v) / (mx - mn) * (H - T - B);
+    let grid = '';
+    for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4, y = Y(v);
+      grid += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(120,200,255,.10)"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${fmt(v)}</text>`; }
+    const step = ch.days <= 7 ? 1 : ch.days <= 30 ? 5 : 15, d0 = new Date(ch.start); d0.setHours(24, 0, 0, 0);
+    for (let d = new Date(d0), i = 0; d.getTime() < ch.end; d.setDate(d.getDate() + 1), i++) {
+      if (i % step) continue; const x = X(d.getTime());
+      const lb = ch.days <= 7 ? `${TAGK[d.getDay()]} ${d.getDate()}.` : `${d.getDate()}.${d.getMonth() + 1}.`;
+      grid += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(120,200,255,.07)"/><text x="${x}" y="${H - 9}" text-anchor="middle">${lb}</text>`;
+    }
+    const xy = pts.map(([t, v]) => [X(t).toFixed(1), Y(v).toFixed(1)]), line = xy.map((p) => p.join(',')).join(' ');
+    const dots = pts.length <= 90 ? xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${C.cyan}"/>`).join('') : '';
+    const avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+    pop.innerHTML = `${head}
+      <svg class="chart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity=".28"/><stop offset="1" stop-color="${C.cyan}" stop-opacity="0"/></linearGradient></defs>
+        ${grid}<polygon points="${xy[0][0]},${H - B} ${line} ${xy.at(-1)[0]},${H - B}" fill="url(#g)"/>
+        <polyline points="${line}" fill="none" stroke="${C.cyan}" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px ${C.cyan})"/>${dots}
+        <g id="hv" visibility="hidden"><line id="hl" y1="${T}" y2="${H - B}" stroke="rgba(230,241,255,.35)" stroke-dasharray="3 3"/><circle id="hc" r="4.5" fill="${C.cyan}" stroke="#0d1422" stroke-width="2"/><text id="ht" style="fill:var(--ink);font-size:11px"></text></g>
+        <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg>
+      <div class="stats">${[['Aktuell', vs.at(-1)], ['Min', Math.min(...vs)], ['Max', Math.max(...vs)], ['Ø', avg]]
+        .map(([l, v]) => `<div><span class="lbl">${l}</span><b>${fmt(v)}<span class="unit">${ch.unit === 'h' ? 'h' : esc(ch.unit)}</span></b></div>`).join('')}</div></div>`;
+    const svg = pop.querySelector('svg'), hv = svg.getElementById('hv');
+    const move = (e) => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+      let k = 0; xy.forEach((p, i) => { if (Math.abs(p[0] - x) < Math.abs(xy[k][0] - x)) k = i; });
+      const [px, py] = xy[k].map(Number), t = new Date(pts[k][0]);
+      svg.getElementById('hl').setAttribute('x1', px); svg.getElementById('hl').setAttribute('x2', px);
+      svg.getElementById('hc').setAttribute('cx', px); svg.getElementById('hc').setAttribute('cy', py);
+      const tx = svg.getElementById('ht'), right = px > W / 2;
+      tx.setAttribute('x', right ? px - 8 : px + 8); tx.setAttribute('y', Math.max(T + 10, py - 8)); tx.setAttribute('text-anchor', right ? 'end' : 'start');
+      tx.textContent = `${fmt(pts[k][1])} ${ch.unit} · ${TAGK[t.getDay()]} ${t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      hv.setAttribute('visibility', 'visible');
+    };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+    svg.addEventListener('pointerleave', () => hv.setAttribute('visibility', 'hidden'));
   }
   // Trainingsringe: Tippen = +1, lange drücken (600 ms) = -1
   _bindPress() {
