@@ -412,7 +412,9 @@
   description: Präsenz im Bad -> Hintergrundbeleuchtung auf 50 %. Nach Sonnenuntergang
     immer, mit 1 s Verzögerung, damit die Tür zum Schlafzimmer zu ist. Tagsüber nur
     unter 50 lx; bei höherem Wert bis 2 s auf einen frischen Sensorwert warten, weil
-    der alte Wert vom eigenen Licht stammen kann. Keine Präsenz mehr -> aus.
+    der alte Wert vom eigenen Licht stammen kann. Keine Präsenz mehr -> aus. Schaltet
+    die Lampe nicht binnen 5 s (z. B. WLAN-Aussetzer), wird der Befehl bis zu 24-mal
+    wiederholt (ca. 2 Min.), beim Ein- und beim Ausschalten.
   triggers:
   - trigger: state
     entity_id:
@@ -464,19 +466,58 @@
         - condition: numeric_state
           entity_id: sensor.prasenzmelder_badezimmer_illuminance
           below: 50
-      - action: light.turn_on
-        data:
-          brightness_pct: 50
-        target:
-          entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+      - alias: Backlight an, bei Bedarf wiederholen
+        note: 'Bis zu 24 Versuche im 5-s-Takt (ca. 2 Min.). Grund: 19.12.2026 Repeater-Neustart,
+          Lampe ca. 1 Min. ohne WLAN, der einzelne Befehl verpuffte. Präsenz aus bricht
+          per mode restart ab.'
+        repeat:
+          sequence:
+          - action: light.turn_on
+            data:
+              brightness_pct: 50
+            target:
+              entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+            continue_on_error: true
+          - wait_template: '{{ is_state(''light.badezimmerlicht_hintergrundbeleuchtung'',
+              ''on'') }}'
+            timeout:
+              seconds: 5
+            continue_on_timeout: true
+          until:
+          - condition: or
+            conditions:
+            - condition: state
+              entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+              state: 'on'
+            - condition: template
+              value_template: '{{ repeat.index >= 24 }}'
     - conditions:
       - condition: trigger
         id: presence_off
       sequence:
-      - action: light.turn_off
-        data: {}
-        target:
-          entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+      - alias: Backlight aus, bei Bedarf wiederholen
+        note: Gleiche Wiederholung wie beim Einschalten, damit ein WLAN-Aussetzer das
+          Backlight nicht die ganze Nacht anlässt.
+        repeat:
+          sequence:
+          - action: light.turn_off
+            data: {}
+            target:
+              entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+            continue_on_error: true
+          - wait_template: '{{ is_state(''light.badezimmerlicht_hintergrundbeleuchtung'',
+              ''off'') }}'
+            timeout:
+              seconds: 5
+            continue_on_timeout: true
+          until:
+          - condition: or
+            conditions:
+            - condition: state
+              entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+              state: 'off'
+            - condition: template
+              value_template: '{{ repeat.index >= 24 }}'
   mode: restart
 - id: '1783674364235'
   alias: Kaffeemaschine per TRADFRI Taster
