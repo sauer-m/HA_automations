@@ -31,7 +31,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "plant.monstera_wohnzimmer",
-                  "picture": "/local/pflanzen/monstera.jpg?v=3",
+                  "picture": "/local/pflanzen/monstera.jpg?v=4",
                   "primary": "Monstera (Sensor)",
                   "secondary": "{% set st = state_attr('plant.monstera_wohnzimmer', 'moisture_status') %}Feuchte {{ states('sensor.monstera_wohnzimmer_bodenfeuchtigkeit') | float(0) | round(0) | int }} % · {{ {'Low': '💧 Zu trocken, gießen', 'High': '🛑 Zu nass, nicht gießen'}.get(st, '✅ Passt') }}",
                   "badge_icon": "{% if state_attr('plant.monstera_wohnzimmer', 'moisture_status') in ['Low', 'High'] %}mdi:water-alert{% endif %}",
@@ -51,7 +51,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_drachenbaum_sofa",
-                  "picture": "/local/pflanzen/dracaena_marginata.jpg?v=3",
+                  "picture": "/local/pflanzen/dracaena_marginata.jpg?v=4",
                   "primary": "Drachenbaum am Sofa",
                   "secondary": "{% set s = 'drachenbaum_sofa' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_drachenbaum_sofa', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_drachenbaum_sofa', 'on') %}mdi:water{% endif %}",
@@ -87,7 +87,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_yucca_fenster",
-                  "picture": "/local/pflanzen/yucca.jpg?v=3",
+                  "picture": "/local/pflanzen/yucca.jpg?v=4",
                   "primary": "Yucca",
                   "secondary": "{% set s = 'yucca_fenster' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_yucca_fenster', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_yucca_fenster', 'on') %}mdi:water{% endif %}",
@@ -123,7 +123,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_drachenbaum_terracotta",
-                  "picture": "/local/pflanzen/dracaena_terracotta.jpg?v=3",
+                  "picture": "/local/pflanzen/dracaena_terracotta.jpg?v=4",
                   "primary": "Drachenbaum Terracotta",
                   "secondary": "{% set s = 'drachenbaum_terracotta' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_drachenbaum_terracotta', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_drachenbaum_terracotta', 'on') %}mdi:water{% endif %}",
@@ -159,7 +159,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_duftdracaena_fenster",
-                  "picture": "/local/pflanzen/dracaena_fragrans.jpg?v=3",
+                  "picture": "/local/pflanzen/dracaena_fragrans.jpg?v=4",
                   "primary": "Duftdracaena Fenster",
                   "secondary": "{% set s = 'duftdracaena_fenster' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_duftdracaena_fenster', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_duftdracaena_fenster', 'on') %}mdi:water{% endif %}",
@@ -195,7 +195,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_ficus_fenster",
-                  "picture": "/local/pflanzen/ficus.jpg?v=3",
+                  "picture": "/local/pflanzen/ficus.jpg?v=4",
                   "primary": "Ficus",
                   "secondary": "{% set s = 'ficus_fenster' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_ficus_fenster', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_ficus_fenster', 'on') %}mdi:water{% endif %}",
@@ -231,7 +231,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_duftdracaena_regal",
-                  "picture": "/local/pflanzen/duftdracaena_regal.jpg?v=3",
+                  "picture": "/local/pflanzen/duftdracaena_regal.jpg?v=4",
                   "primary": "Duftdracaena am Regal",
                   "secondary": "{% set s = 'duftdracaena_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_duftdracaena_regal', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_duftdracaena_regal', 'on') %}mdi:water{% endif %}",
@@ -267,7 +267,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_duftdracaena_turm",
-                  "picture": "/local/pflanzen/duftdracaena_turm.jpg?v=3",
+                  "picture": "/local/pflanzen/duftdracaena_turm.jpg?v=4",
                   "primary": "Duftdracaena auf dem Turm",
                   "secondary": "{% set s = 'duftdracaena_turm' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_duftdracaena_turm', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_duftdracaena_turm', 'on') %}mdi:water{% endif %}",
@@ -303,7 +303,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_drachenbaum_twister",
-                  "picture": "/local/pflanzen/dracaena_twister.jpg?v=3",
+                  "picture": "/local/pflanzen/dracaena_twister.jpg?v=4",
                   "primary": "Drachenbaum Twister",
                   "secondary": "{% set s = 'drachenbaum_twister' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_drachenbaum_twister', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_drachenbaum_twister', 'on') %}mdi:water{% endif %}",
@@ -339,7 +339,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_grunlilie_wohnzimmer",
-                  "picture": "/local/pflanzen/gruenlilie.jpg?v=3",
+                  "picture": "/local/pflanzen/gruenlilie.jpg?v=4",
                   "primary": "Grünlilie",
                   "secondary": "{% set s = 'grunlilie_wohnzimmer' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_grunlilie_wohnzimmer', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_grunlilie_wohnzimmer', 'on') %}mdi:water{% endif %}",
@@ -375,7 +375,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_elefantenfuss",
-                  "picture": "/local/pflanzen/elefantenfuss.jpg?v=3",
+                  "picture": "/local/pflanzen/elefantenfuss.jpg?v=4",
                   "primary": "Elefantenfuß",
                   "secondary": "{% set s = 'elefantenfuss' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_elefantenfuss', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_elefantenfuss', 'on') %}mdi:water{% endif %}",
@@ -411,7 +411,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_efeutute_regal",
-                  "picture": "/local/pflanzen/efeutute.jpg?v=3",
+                  "picture": "/local/pflanzen/efeutute.jpg?v=4",
                   "primary": "Efeutute",
                   "secondary": "{% set s = 'efeutute_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_efeutute_regal', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_efeutute_regal', 'on') %}mdi:water{% endif %}",
@@ -457,7 +457,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_grunlilie_esszimmer",
-                  "picture": "/local/pflanzen/gruenlilie_ess.jpg?v=3",
+                  "picture": "/local/pflanzen/gruenlilie_ess.jpg?v=4",
                   "primary": "Grünlilie",
                   "secondary": "{% set s = 'grunlilie_esszimmer' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_grunlilie_esszimmer', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_grunlilie_esszimmer', 'on') %}mdi:water{% endif %}",
@@ -493,7 +493,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_sukkulenten_schale",
-                  "picture": "/local/pflanzen/sukkulenten_schale.jpg?v=3",
+                  "picture": "/local/pflanzen/sukkulenten_schale.jpg?v=4",
                   "primary": "Sukkulenten-Schale",
                   "secondary": "{% set s = 'sukkulenten_schale' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_sukkulenten_schale', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_sukkulenten_schale', 'on') %}mdi:water{% endif %}",
@@ -529,7 +529,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_echeveria_topf",
-                  "picture": "/local/pflanzen/echeveria.jpg?v=3",
+                  "picture": "/local/pflanzen/echeveria.jpg?v=4",
                   "primary": "Echeveria",
                   "secondary": "{% set s = 'echeveria_topf' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_echeveria_topf', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_echeveria_topf', 'on') %}mdi:water{% endif %}",
@@ -565,7 +565,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_haworthia",
-                  "picture": "/local/pflanzen/haworthia.jpg?v=3",
+                  "picture": "/local/pflanzen/haworthia.jpg?v=4",
                   "primary": "Haworthia",
                   "secondary": "{% set s = 'haworthia' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_haworthia', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_haworthia', 'on') %}mdi:water{% endif %}",
@@ -601,7 +601,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_echeveria_glas",
-                  "picture": "/local/pflanzen/echeveria_glas.jpg?v=3",
+                  "picture": "/local/pflanzen/echeveria_glas.jpg?v=4",
                   "primary": "Echeveria im Glas",
                   "secondary": "{% set s = 'echeveria_glas' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_echeveria_glas', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_echeveria_glas', 'on') %}mdi:water{% endif %}",
@@ -637,7 +637,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_aloe",
-                  "picture": "/local/pflanzen/aloe.jpg?v=3",
+                  "picture": "/local/pflanzen/aloe.jpg?v=4",
                   "primary": "Aloe",
                   "secondary": "{% set s = 'aloe' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_aloe', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_aloe', 'on') %}mdi:water{% endif %}",
@@ -673,7 +673,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_dracaena_warneckii",
-                  "picture": "/local/pflanzen/dracaena_warneckii.jpg?v=3",
+                  "picture": "/local/pflanzen/dracaena_warneckii.jpg?v=4",
                   "primary": "Dracaena Warneckii",
                   "secondary": "{% set s = 'dracaena_warneckii' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_dracaena_warneckii', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_dracaena_warneckii', 'on') %}mdi:water{% endif %}",
@@ -709,7 +709,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_schefflera",
-                  "picture": "/local/pflanzen/schefflera.jpg?v=3",
+                  "picture": "/local/pflanzen/schefflera.jpg?v=4",
                   "primary": "Schefflera",
                   "secondary": "{% set s = 'schefflera' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_schefflera', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_schefflera', 'on') %}mdi:water{% endif %}",
@@ -755,7 +755,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_calathea_schlafzimmer",
-                  "picture": "/local/pflanzen/calathea.jpg?v=3",
+                  "picture": "/local/pflanzen/calathea.jpg?v=4",
                   "primary": "Calathea",
                   "secondary": "{% set s = 'calathea_schlafzimmer' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_calathea_schlafzimmer', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_calathea_schlafzimmer', 'on') %}mdi:water{% endif %}",
@@ -796,7 +796,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_clusia_bad",
-                  "picture": "/local/pflanzen/clusia.jpg?v=3",
+                  "picture": "/local/pflanzen/clusia.jpg?v=4",
                   "primary": "Clusia",
                   "secondary": "{% set s = 'clusia_bad' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_clusia_bad', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_clusia_bad', 'on') %}mdi:water{% endif %}",
@@ -832,7 +832,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_bogenhanf_bad_breit",
-                  "picture": "/local/pflanzen/sansevieria_breit.jpg?v=3",
+                  "picture": "/local/pflanzen/sansevieria_breit.jpg?v=4",
                   "primary": "Bogenhanf (breit)",
                   "secondary": "{% set s = 'bogenhanf_bad_breit' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_bogenhanf_bad_breit', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_bogenhanf_bad_breit', 'on') %}mdi:water{% endif %}",
@@ -868,7 +868,7 @@
                 {
                   "type": "custom:mushroom-template-card",
                   "entity": "sensor.simple_plant_next_watering_bogenhanf_bad_spitz",
-                  "picture": "/local/pflanzen/sansevieria_spitz.jpg?v=3",
+                  "picture": "/local/pflanzen/sansevieria_spitz.jpg?v=4",
                   "primary": "Bogenhanf (spitz)",
                   "secondary": "{% set s = 'bogenhanf_bad_spitz' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_bogenhanf_bad_spitz', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_bogenhanf_bad_spitz', 'on') %}mdi:water{% endif %}",
@@ -928,7 +928,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/clusia.jpg?v=3"
+                  "image": "/local/pflanzen/clusia.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1035,7 +1035,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/sansevieria_breit.jpg?v=3"
+                  "image": "/local/pflanzen/sansevieria_breit.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1142,7 +1142,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/sansevieria_spitz.jpg?v=3"
+                  "image": "/local/pflanzen/sansevieria_spitz.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1249,7 +1249,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/calathea.jpg?v=3"
+                  "image": "/local/pflanzen/calathea.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1356,7 +1356,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/dracaena_marginata.jpg?v=3"
+                  "image": "/local/pflanzen/dracaena_marginata.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1463,7 +1463,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/yucca.jpg?v=3"
+                  "image": "/local/pflanzen/yucca.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1570,7 +1570,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/dracaena_terracotta.jpg?v=3"
+                  "image": "/local/pflanzen/dracaena_terracotta.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1677,7 +1677,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/dracaena_fragrans.jpg?v=3"
+                  "image": "/local/pflanzen/dracaena_fragrans.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1784,7 +1784,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/dracaena_twister.jpg?v=3"
+                  "image": "/local/pflanzen/dracaena_twister.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1891,7 +1891,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/gruenlilie.jpg?v=3"
+                  "image": "/local/pflanzen/gruenlilie.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -1998,7 +1998,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/elefantenfuss.jpg?v=3"
+                  "image": "/local/pflanzen/elefantenfuss.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2105,7 +2105,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/efeutute.jpg?v=3"
+                  "image": "/local/pflanzen/efeutute.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2212,7 +2212,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/gruenlilie_ess.jpg?v=3"
+                  "image": "/local/pflanzen/gruenlilie_ess.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2319,7 +2319,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/sukkulenten_schale.jpg?v=3"
+                  "image": "/local/pflanzen/sukkulenten_schale.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2426,7 +2426,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/echeveria.jpg?v=3"
+                  "image": "/local/pflanzen/echeveria.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2533,7 +2533,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/haworthia.jpg?v=3"
+                  "image": "/local/pflanzen/haworthia.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2640,7 +2640,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/echeveria_glas.jpg?v=3"
+                  "image": "/local/pflanzen/echeveria_glas.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2747,7 +2747,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/aloe.jpg?v=3"
+                  "image": "/local/pflanzen/aloe.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2854,7 +2854,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/dracaena_warneckii.jpg?v=3"
+                  "image": "/local/pflanzen/dracaena_warneckii.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -2961,7 +2961,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/schefflera.jpg?v=3"
+                  "image": "/local/pflanzen/schefflera.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -3068,7 +3068,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/ficus.jpg?v=3"
+                  "image": "/local/pflanzen/ficus.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -3175,7 +3175,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/duftdracaena_regal.jpg?v=3"
+                  "image": "/local/pflanzen/duftdracaena_regal.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -3282,7 +3282,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/duftdracaena_turm.jpg?v=3"
+                  "image": "/local/pflanzen/duftdracaena_turm.jpg?v=4"
                 },
                 {
                   "type": "custom:mushroom-template-card",
@@ -3389,7 +3389,7 @@
                 },
                 {
                   "type": "picture",
-                  "image": "/local/pflanzen/monstera.jpg?v=3"
+                  "image": "/local/pflanzen/monstera.jpg?v=4"
                 },
                 {
                   "type": "custom:flower-card",
