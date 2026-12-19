@@ -4,16 +4,19 @@ Stand 19.11.2026.
 
 ## Seitenleiste
 
-Custom Sidebar (elchininet, Marketplace) ordnet die Seitenleiste in drei Bereiche, getrennt durch Linien:
+Custom Sidebar (elchininet, Marketplace) ordnet die Seitenleiste in vier Bereiche, getrennt durch Linien (Stand 07.12.2026):
 
-1. **Alltag:** Willkommen, Zuhause, Haushalt, To-do, Pflanzen
-2. **Themen:** Werkstatt, Energie
-3. **System:** Karte, History, Activity, Media, Maintenance, Apps
+1. **Start:** Willkommen, Zuhause, BodyOS
+2. **Haushalt:** Haushalt, To-do, Pflanzen
+3. **Themen:** Werkstatt, Energie
+4. **System:** Karte, History, Activity, Media, Maintenance, Apps
 
 - Config: [`www/custom-sidebar-config.yaml`](../www/custom-sidebar-config.yaml) (in HA `/config/www/`)
 - Geladen über `frontend: extra_module_url` in `configuration.yaml`
 - Benutzer „Sarah“ sieht aus dem System-Bereich nur die Karte (Exception mit `extend_from: base`)
-- Debug: `?cs_debug` an die URL hängen
+- Trenner: `divider: true` am Eintrag, unter dem die Linie erscheinen soll; Sarah (ohne BodyOS) bekommt den Trenner unter Zuhause
+- Seit v18.0.0 (HA ≥ 2026.12) heißt das Bundle `custom-sidebar-plugin-public.js`
+- Debug: `?cs_debug` an die URL hängen (bricht in v18 mit „100 retries“ ab, zum Prüfen ohne Debug laden)
 - Startseite für alle: `default_panel: dashboard-willkommen` (System-Einstellung `core`)
 
 Zusammengelegt am 18./19.11.: Mova, Tools, Listen, Briefing und Info sind gelöscht. Ihre Inhalte stecken jetzt in Haushalt (Aufgaben, Geräte, Saugroboter, Bad) und Willkommen.
