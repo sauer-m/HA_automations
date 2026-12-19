@@ -233,7 +233,7 @@
                   "entity": "sensor.simple_plant_next_watering_duftdracaena_regal",
                   "picture": "/local/pflanzen/duftdracaena_regal.jpg?v=3",
                   "primary": "Duftdracaena am Regal",
-                  "secondary": "{% set s = 'duftdracaena_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
+                  "secondary": "{% set s = 'duftdracaena_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "badge_icon": "{% if is_state('binary_sensor.simple_plant_problem_duftdracaena_regal', 'on') %}mdi:alert{% elif is_state('binary_sensor.simple_plant_todo_duftdracaena_regal', 'on') %}mdi:water{% endif %}",
                   "badge_color": "{{ 'red' if is_state('binary_sensor.simple_plant_problem_duftdracaena_regal', 'on') else 'blue' }}",
                   "tap_action": {
@@ -3171,7 +3171,7 @@
                 {
                   "type": "markdown",
                   "text_only": true,
-                  "content": "*Dracaena fragrans* · Wohnzimmer"
+                  "content": "*Dracaena fragrans · Hydrokultur* · Wohnzimmer"
                 },
                 {
                   "type": "picture",
@@ -3183,7 +3183,7 @@
                   "icon": "mdi:watering-can",
                   "color": "blue",
                   "primary": "Nächster Termin",
-                  "secondary": "{% set s = 'duftdracaena_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute gießen{% elif d is none %}–{% elif d == 1 %}Morgen gießen{% else %}In {{ d }} Tagen gießen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
+                  "secondary": "{% set s = 'duftdracaena_regal' %}{% set n = states('sensor.simple_plant_next_watering_' ~ s) %}{% set d = (as_datetime(n).date() - now().date()).days if as_datetime(n) is not none else none %}{% if is_state('binary_sensor.simple_plant_problem_' ~ s, 'on') %}⚠️ Überfällig seit {{ -d }} {{ 'Tag' if -d == 1 else 'Tagen' }}{% elif is_state('binary_sensor.simple_plant_todo_' ~ s, 'on') %}💧 Heute Wasserstand prüfen{% elif d is none %}–{% elif d == 1 %}Morgen Wasserstand prüfen{% else %}In {{ d }} Tagen Wasserstand prüfen{% endif %} · alle {{ states('number.simple_plant_days_between_waterings_' ~ s) | int(0) }} Tage",
                   "tap_action": {
                     "action": "more-info"
                   }
@@ -3191,7 +3191,7 @@
                 {
                   "type": "tile",
                   "entity": "button.simple_plant_mark_watered_duftdracaena_regal",
-                  "name": "Jetzt gegossen",
+                  "name": "Wasserstand aufgefüllt",
                   "icon": "mdi:water-check",
                   "color": "green",
                   "hide_state": true,
@@ -3244,7 +3244,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "**☀️ Licht**  \nHell ohne pralle Sonne. Halbschatten geht, dann wächst sie langsamer.\n\n**💧 Gießen**  \nGießen, wenn die obere Hälfte der Erde trocken ist. Lieber zu trocken als zu nass.\n\n**🧪 Düngen**  \nApril bis September alle 2–4 Wochen.\n\n**⚠️ Typische Probleme**  \nBraune Blattspitzen = trockene Heizungsluft oder kalkhaltiges Wasser. Untere Blätter vergilben mit der Zeit, das ist normal."
+                  "content": "**☀️ Licht**  \nHell, ohne pralle Mittagssonne.\n\n**💧 Wasser (Hydrokultur)**  \nHydrokultur: Erst auffüllen, wenn der Wasserstandsanzeiger auf Minimum steht, dann nur bis Optimum (Maximum nur vor dem Urlaub). Nach dem Minimum ruhig 2–3 Tage trocken stehen lassen, die Wurzeln brauchen Luft.\n\n**🧪 Düngen**  \nApril bis September alle 4–6 Wochen Hydrodünger, im Winter nicht.\n\n**⚠️ Typische Probleme**  \nFaulig riechendes Wasser = zu lange auf Maximum. Einmal komplett durchspülen und neu befüllen."
                 },
                 {
                   "type": "heading",
@@ -3253,7 +3253,7 @@
                 },
                 {
                   "type": "markdown",
-                  "content": "Hellgrünes, eher gelbliches Laub mit einzelnen braunen Spitzen: Sie bekommt am Regal wenig Licht. Heller stellen oder ab Frühjahr düngen."
+                  "content": "**☀️ Licht**  \nHell, ohne pralle Mittagssonne.\n\n**💧 Wasser (Hydrokultur)**  \nHydrokultur: Erst auffüllen, wenn der Wasserstandsanzeiger auf Minimum steht, dann nur bis Optimum (Maximum nur vor dem Urlaub). Nach dem Minimum ruhig 2–3 Tage trocken stehen lassen, die Wurzeln brauchen Luft.\n\n**🧪 Düngen**  \nApril bis September alle 4–6 Wochen Hydrodünger, im Winter nicht.\n\n**⚠️ Typische Probleme**  \nFaulig riechendes Wasser = zu lange auf Maximum. Einmal komplett durchspülen und neu befüllen."
                 }
               ]
             }
