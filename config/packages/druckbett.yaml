@@ -12,6 +12,15 @@
 # API-Schlüssel: secrets.yaml → bambuddy_api_key (Bambuddy → Einstellungen → API Keys,
 # Recht „Drucker steuern“). Fehlt er, meldet das Skript „Bambuddy-Schlüssel fehlt“;
 # der HA-Schalter wird trotzdem gesetzt.
+#
+# Rückweg (seit 20.12.2026): HA liest alle 30 s bei Bambuddy, ob es auf die Freigabe wartet
+# (awaiting_plate_clear) → binary_sensor.druckbett_wartet_<drucker>. Bambuddy nutzt diese
+# Sensoren als Sperre (Drucker → HA-Sensoren, „Druck sperren“): Solange einer an ist,
+# schaltet Bambuddy den Drucker nicht über die Steckdose ein und startet keinen Auftrag.
+# Ohne die Sperre schaltete Bambuddy bei wartendem Auftrag ein, HA nach 30 min Leerlauf aus,
+# Bambuddy wieder ein. Gibt jemand direkt in Bambuddy frei, setzt die Automation
+# druckbett_freigabe_aus_bambuddy den HA-Schalter mit. Ist Bambuddy nicht erreichbar, sind
+# die Sensoren nicht verfügbar und Bambuddy ignoriert die Sperre.
 
 input_boolean:
   druckbett_frei_prusa_xl:
@@ -31,6 +40,45 @@ rest_command:
     headers:
       X-API-Key: !secret bambuddy_api_key
     timeout: 10
+  bambuddy_druckerstatus:
+    url: "http://192.168.1.10:8040/api/v1/printers/{{ printer_id }}/status"
+    method: get
+    headers:
+      X-API-Key: !secret bambuddy_api_key
+    timeout: 10
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/30"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    actions:
+      - action: rest_command.bambuddy_druckerstatus
+        data:
+          printer_id: 1
+        response_variable: a1
+        continue_on_error: true
+      - action: rest_command.bambuddy_druckerstatus
+        data:
+          printer_id: 2
+        response_variable: h2c
+        continue_on_error: true
+    binary_sensor:
+      - name: A1 mini Druckbett wartet auf Freigabe
+        unique_id: druckbett_wartet_a1_mini
+        default_entity_id: binary_sensor.druckbett_wartet_a1_mini
+        icon: mdi:tray-alert
+        availability: "{{ a1 is defined and a1.status == 200 and a1.content is mapping }}"
+        state: "{{ a1 is defined and a1.status == 200 and a1.content is mapping and a1.content.awaiting_plate_clear | default(false) }}"
+      - name: H2C Druckbett wartet auf Freigabe
+        unique_id: druckbett_wartet_h2c
+        default_entity_id: binary_sensor.druckbett_wartet_h2c
+        icon: mdi:tray-alert
+        availability: "{{ h2c is defined and h2c.status == 200 and h2c.content is mapping }}"
+        state: "{{ h2c is defined and h2c.status == 200 and h2c.content is mapping and h2c.content.awaiting_plate_clear | default(false) }}"
 
 script:
   druckbett_freigeben:
@@ -97,5 +145,28 @@ automation:
         id: h2c
     actions:
       - action: input_boolean.turn_off
+        target:
+          entity_id: "input_boolean.druckbett_frei_{{ trigger.id }}"
+
+  - id: druckbett_freigabe_aus_bambuddy
+    alias: Druckbett-Freigabe aus Bambuddy übernehmen
+    description: >-
+      Gibt jemand das Druckbett direkt in Bambuddy frei, wartet Bambuddy nicht mehr
+      (binary_sensor.druckbett_wartet_<drucker> on → off). Dann den HA-Schalter
+      input_boolean.druckbett_frei_<drucker> mit anschalten.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.druckbett_wartet_a1_mini
+        from: "on"
+        to: "off"
+        id: a1_mini
+      - trigger: state
+        entity_id: binary_sensor.druckbett_wartet_h2c
+        from: "on"
+        to: "off"
+        id: h2c
+    actions:
+      - action: input_boolean.turn_on
         target:
           entity_id: "input_boolean.druckbett_frei_{{ trigger.id }}"
