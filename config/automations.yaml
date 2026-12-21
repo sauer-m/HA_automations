@@ -1325,8 +1325,9 @@
 - id: '1794305831938'
   alias: Prusa XL - Druckenergie bei Druckstart zurücksetzen
   description: Setzt sensor.prusa_xl_druck_energie bei jedem neuen Druck auf 0. Fortsetzen
-    nach Pause oder Rückkehr aus unavailable zählt nicht als neuer Druck. Basis für
-    Kosten pro Druck (Fabrication-Karte).
+    nach Pause zählt nicht als neuer Druck, Rückkehr aus unavailable nur, wenn in
+    sensor.druck_historie kein laufender XL-Druck gemerkt ist (HA verbindet teils
+    erst nach dem Druckstart). Basis für Kosten pro Druck (Fabrication-Karte).
   triggers:
   - trigger: state
     entity_id: sensor.prusa_xl
@@ -1334,9 +1335,12 @@
     not_from:
     - paused
     - attention
-    - unavailable
-    - unknown
-  conditions: []
+  conditions:
+  - condition: template
+    value_template: "{% set l = state_attr('sensor.druck_historie', 'laufend') %}
+      {{ (trigger.from_state is not none\n    and trigger.from_state.state not in
+      ['unavailable', 'unknown'])\n   or (l is not none\n       and l | selectattr('drucker',
+      'eq', 'Prusa XL') | list | count == 0) }}"
   actions:
   - action: utility_meter.calibrate
     target:

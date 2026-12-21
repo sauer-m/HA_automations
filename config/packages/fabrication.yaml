@@ -65,13 +65,25 @@ template:
       - trigger: state
         entity_id: sensor.prusa_xl
         to: printing
-        not_from: [paused, attention, unavailable, unknown]
+        not_from: [paused, attention]
         id: druckstart
       - trigger: state
         entity_id: sensor.prusa_xl
         to: finished
         for: "00:01:00"
         id: poll
+    # Nach unavailable zählt "printing" nur als neuer Druck, wenn für den XL keiner
+    # als laufend gemerkt ist (HA verbindet nach dem Einschalten teils erst Minuten
+    # nach dem Druckstart). Aussetzer mitten im Druck bleiben so außen vor.
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set l = state_attr('sensor.druck_historie', 'laufend') %}
+          {{ trigger.id != 'druckstart'
+             or (trigger.from_state is not none
+                 and trigger.from_state.state not in ['unavailable', 'unknown'])
+             or (l is not none
+                 and l | selectattr('drucker', 'eq', 'Prusa XL') | list | count == 0) }}
     actions:
       - action: rest_command.filaman_spulen
         response_variable: fm
@@ -349,7 +361,7 @@ template:
       - trigger: state
         entity_id: sensor.prusa_xl
         to: printing
-        not_from: [paused, attention, unavailable, unknown]
+        not_from: [paused, attention]
         for: "00:00:30"
         id: start|Prusa XL
       - trigger: state
@@ -413,6 +425,18 @@ template:
       - trigger: event
         event_type: fabrication_druck_import
         id: import|
+    # Nach unavailable zählt "printing" nur als neuer Druck, wenn für den XL keiner
+    # als laufend gemerkt ist (HA verbindet nach dem Einschalten teils erst Minuten
+    # nach dem Druckstart). Aussetzer mitten im Druck bleiben so außen vor.
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set l = state_attr('sensor.druck_historie', 'laufend') %}
+          {{ trigger.id != 'start|Prusa XL'
+             or (trigger.from_state is not none
+                 and trigger.from_state.state not in ['unavailable', 'unknown'])
+             or (l is not none
+                 and l | selectattr('drucker', 'eq', 'Prusa XL') | list | count == 0) }}
     actions:
       - variables:
           quellen:
@@ -614,9 +638,14 @@ template:
               {% set q = quellen[drucker] %}
               {% set d = states(q.datei) %}
               {% if d in ['unavailable', 'unknown', ''] and q.get('datei2') %}{% set d = states(q.datei2) %}{% endif %}
+              {# erst nach dem Druckstart verbunden: Startzeit vom Drucker nehmen #}
+              {% set st = trigger.to_state.last_changed %}
+              {% set ds = as_datetime(states(q.start), none) %}
+              {% if trigger.from_state is not none and trigger.from_state.state in ['unavailable', 'unknown']
+                    and ds is not none and ds < st %}{% set st = ds %}{% endif %}
               {{ rest + [{'drucker': drucker,
                           'datei': d,
-                          'start': (trigger.to_state.last_changed | as_local).isoformat(),
+                          'start': (st | as_local).isoformat(),
                           'slot': l.get('slot') or aktiv,
                           'e0': (states(q.zaehler) | float(none)) if q.get('zaehler') else none}] }}
             {% elif art == 'slot' %}
