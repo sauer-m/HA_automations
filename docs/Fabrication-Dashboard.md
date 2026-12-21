@@ -205,9 +205,16 @@ Neue Aufgaben erscheinen ohne Kartenänderung in der haushalt-card (sucht `binar
 - Sicherung: `packages/druckbett.yaml.bak-20261220`. Repo `HA_automations`: `config/packages/druckbett.yaml`.
 
 ## Druckkosten-Karte mit Blättern (21.12.2026)
-- `custom:druckkosten-card` (`/local/druckkosten-card.js?v=1`, Repo `www/druckkosten-card.js`) ersetzt auf Übersicht, Prusa XL, A1 Mini und H2C die Zeitraum-Kachel und die Markdown-Liste. Optionen: `drucker` (nur dieser Drucker), `anzahl` (Zeilen vor „Alle anzeigen“).
+- `custom:druckkosten-card` (`/local/druckkosten-card.js?v=3`, Repo `www/druckkosten-card.js`) ersetzt auf Übersicht, Prusa XL, A1 Mini und H2C die Zeitraum-Kachel und die Markdown-Liste. Optionen: `drucker` (nur dieser Drucker), `anzahl` (Zeilen vor „Alle anzeigen“).
 - Tag/Monat/Jahr mit Pfeilen zurück und vor, „Aktuell“ springt zurück. Die Auswahl gilt nur im jeweiligen Browser. `input_select.fabrication_zeitraum` wird im Dashboard nicht mehr benutzt, ist aber noch da.
-- Grenzen: Tageswerte hält `sensor.druck_historie` 40 Tage, Einzelheiten nur für die letzten 50 Drucke (`max_eintraege`). Darüber hinaus zeigt die Karte Summen und nennt die Zahl der Drucke ohne Einzelheiten.
+- `sensor.druck_historie` hält weiter nur 50 Drucke und 40 Tageswerte, alles Ältere holt die Karte aus dem Druckarchiv.
 - Preise: In FilaMan haben nur Kingroon PETG (6 €/kg) und Elegoo PLA Matte Weiß (16,12 €/kg) einen Preis, alles andere wird mit dem Schätzpreis gerechnet (≈).
-- Mögliche Quellen für ältere Drucke: Bambuddy `print_log_entries` (A1/H2C seit 24.11., Gramm, kein Strom) und FilaBridge `GET :5010/api/print-history` (Prusa seit 11.11., Gramm je Kopf, kein Strom). Ein dauerhaftes Archiv ist vorgeschlagen, nicht beschlossen.
 - Stand vorher: `backups\lovelace.dashboard_fabrication-2026-12-21-vor-druckkosten-card.json`.
+
+## Druckarchiv (21.12.2026)
+- `/config/druckarchiv/archiv.json` enthält alle Drucke, Periodensummen und Trocknerwerte dauerhaft (rund 330 Byte je Druck, etwa 0,6 MB im Jahr, im HA-Backup). Geschrieben und gelesen von `druckarchiv.py` im selben Ordner über `shell_command.druckarchiv_sync` / `druckarchiv_lesen` (`packages/druckarchiv.yaml`).
+- `automation.fabrication_druckarchiv_fortschreiben` läuft bei jeder Änderung des Attributs `drucke` und beim HA-Start. Im Zeitraum der 50 Sensor-Drucke ist der Sensor maßgeblich (Korrekturen und Löschungen kommen mit), alles davor bleibt unverändert. Korrekturen an älteren Drucken: direkt in `archiv.json`.
+- Einmalig nachgetragen: 187 von 226 Drucken im Detail. Teils mit vollen Kosten aus HA und alten Abzügen der Liste, der Rest aus Bambuddy (`print_log_entries`) und FilaBridge (`/api/print-history`), Feld `quelle`, in der Karte mit †. Stromkosten dazu aus den Energiezählern (ab 11.12.) und der Statistik von `sensor.prusa_xl_druck_stromkosten`; Filamentkosten so, dass sie zu den HA-Tagessummen passen. Unbekannt = „–“.
+- 39 Drucke gibt es nur als Summe (35 im November, 4 am 01./02.12.), meist A1 mini vor Bambuddy (ab 24.11.).
+- Bekannte Abweichung: 16.11. Prusa, HA-Summe 1,41 € Filament (234,5 g), FilaBridge hat nur 2 × 78 g gebucht (0,94 €).
+- Zurückbauen: `packages/druckarchiv.yaml` löschen, Automationen und Shell-Befehle neu laden. Die Karte zeigt dann nur die letzten 50 Drucke.

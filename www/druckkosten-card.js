@@ -1,11 +1,13 @@
-// druckkosten-card v1 (21.12.2026) – Druckkosten je Tag/Monat/Jahr mit Blättern und voller Liste.
+// druckkosten-card v2 (21.12.2026) – Druckkosten je Tag/Monat/Jahr mit Blättern und voller Liste.
+// v2: ältere Drucke, Tage und Trocknerwerte aus dem Druckarchiv (packages/druckarchiv.yaml).
 //
 // type: custom:druckkosten-card
 // drucker: A1 Mini      # optional: nur dieser Drucker
 // anzahl: 15            # Zeilen, bevor "Alle anzeigen" kommt
 //
 // Quellen: sensor.druck_historie (perioden = Summen, drucke = letzte 50 im Detail, laufend),
-// sensor.trockner_*_energie (kwh_perioden), input_number.energy_costs_electricity.
+// sensor.trockner_*_energie (kwh_perioden), input_number.energy_costs_electricity,
+// shell_command.druckarchiv_lesen {key} für alles, was der Sensor nicht mehr hält.
 // Zeitraum und Aufklappen gelten nur im jeweiligen Browser, nicht für alle Geräte.
 const H = 'sensor.druck_historie';
 const PREIS = 'input_number.energy_costs_electricity';
@@ -35,6 +37,7 @@ class DruckkostenCard extends HTMLElement {
     this._d = null; // null = aktueller Zeitraum
     this._alle = false;
     this._sig = null;
+    this._archiv = {}; // Zeitraum -> {stand, daten, fehler}
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
       this.shadowRoot.addEventListener('click', (e) => this._klick(e));
@@ -62,9 +65,31 @@ class DruckkostenCard extends HTMLElement {
     else { d.setMonth(0, 1); d.setFullYear(d.getFullYear() + n); }
     return d;
   }
-  // frühester Zeitraum mit Daten (Tageswerte hält der Sensor nur 40 Tage)
+  // Zeitraum aus dem Archiv holen; neu, sobald sich die Druckliste im Sensor ändert
+  async _lade(key) {
+    const stand = this._attr(H, 'drucke');
+    const c = this._archiv[key];
+    if (c && c.stand === stand) return;
+    const neu = this._archiv[key] = { stand, daten: c?.daten, laden: true };
+    // kurz warten: beim schnellen Durchblättern nur den Zeitraum laden, der stehen bleibt
+    await new Promise((ok) => setTimeout(ok, 250));
+    if (this._key(this._d || new Date()) !== key) { if (this._archiv[key] === neu) delete this._archiv[key]; return; }
+    try {
+      const a = await this._h.callService('shell_command', 'druckarchiv_lesen', { key }, undefined, false, true);
+      if (a.response.returncode !== 0) throw new Error(a.response.stderr);
+      neu.daten = JSON.parse(a.response.stdout);
+    } catch (e) {
+      neu.fehler = true;
+      console.warn('druckkosten-card: Archiv nicht lesbar', e);
+    }
+    neu.laden = false;
+    if (this._archiv[key] === neu && this._key(this._d || new Date()) === key) this._render();
+  }
+  // frühester Zeitraum mit Daten
   _min() {
     const n = MODI[this._mode];
+    const a = Object.values(this._archiv).find((x) => x.daten)?.daten.min?.[n];
+    if (a) return a;
     return (this._attr(H, 'perioden') || []).map((r) => String(r[0])).filter((k) => k.length === n).sort()[0] || this._key(new Date());
   }
   _klick(e) {
@@ -91,8 +116,16 @@ class DruckkostenCard extends HTMLElement {
     const titel = this._mode === 'Tag' ? `${aktuell ? 'Heute, ' : `${TAGE[d.getDay()]}, `}${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`
       : this._mode === 'Monat' ? `${MONATE[d.getMonth()]} ${d.getFullYear()}` : `Jahr ${d.getFullYear()}`;
     const passt = (n) => !nur || n === nur;
-    const rows = (this._attr(H, 'perioden') || []).filter((r) => String(r[0]) === key && passt(r[1]) && r[2] > 0);
-    const liste = (this._attr(H, 'drucke') || []).filter((e) => String(e.ende).startsWith(key) && passt(e.drucker));
+    this._lade(key);
+    const ar = this._archiv[key] || {};
+    const imKey = (r) => String(r[0]) === key;
+    const sensorRows = (this._attr(H, 'perioden') || []).filter(imKey);
+    const rows = (sensorRows.length ? sensorRows : ar.daten?.perioden || []).filter((r) => passt(r[1]) && r[2] > 0);
+    // Der Sensor ist für seine 50 Drucke maßgeblich, das Archiv für alles davor.
+    const frisch = this._attr(H, 'drucke') || [];
+    const grenze = Math.min(...frisch.map((e) => Date.parse(e.ende)));
+    const liste = [...frisch.filter((e) => String(e.ende).startsWith(key)), ...(ar.daten?.drucke || []).filter((e) => Date.parse(e.ende) < grenze)]
+      .filter((e) => passt(e.drucker));
     const anz = sum(rows, 2);
     const fehlen = Math.max(anz - liste.length, 0);
     const gesch = liste.filter((e) => e.fil_geschaetzt);
@@ -101,7 +134,7 @@ class DruckkostenCard extends HTMLElement {
       || (fehlen && rows.some((r) => (!n || r[1] === n) && r[5] > 0 && r[1] !== 'Prusa XL')) ? '≈' : '');
 
     const strompreis = Number(h.states[PREIS]?.state) || 0;
-    const tr = TROCKNER.filter((t) => passt(t[0])).map((t) => [t[1], Number((this._attr(t[2], 'kwh_perioden') || {})[key]) || 0]);
+    const tr = TROCKNER.filter((t) => passt(t[0])).map((t) => [t[1], Number((this._attr(t[2], 'kwh_perioden') || {})[key] ?? ar.daten?.trockner?.[t[0]]) || 0]);
     const kwh = sum(tr, 1);
 
     let o = `<div class="nav"><div class="modi" role="group" aria-label="Zeitraum">${Object.keys(MODI).map((m) => `<button data-a="modus" data-m="${m}" aria-pressed="${m === this._mode}">${m}</button>`).join('')}</div>
@@ -133,13 +166,16 @@ class DruckkostenCard extends HTMLElement {
       o += `<div class="scroll"><table><thead><tr><th>Datum</th>${nur ? '' : '<th>Drucker</th>'}<th>Teil</th><th class="r">Dauer</th><th class="r">Gramm</th><th class="r">Strom</th><th class="r">Filament</th><th class="r">Gesamt</th></tr></thead><tbody>${zeigen.map((e) => {
         const s = e.fil_geschaetzt ? '≈' : '';
         const da = (x) => x !== null && x !== undefined;
-        return `<tr><td class="n">${wann(e.ende)}</td>${nur ? '' : `<td class="n">${esc(e.drucker)}</td>`}<td class="teil">${esc(e.name)}${e.status === 'abgebrochen' ? ' ✕' : ''}${e.nachgetragen ? '*' : ''}</td>
+        return `<tr><td class="n">${wann(e.ende)}</td>${nur ? '' : `<td class="n">${esc(e.drucker)}</td>`}<td class="teil">${esc(e.name)}${e.status === 'abgebrochen' ? ' ✕' : ''}${e.nachgetragen ? '*' : ''}${e.quelle ? ' †' : ''}</td>
           <td class="r">${da(e.min) ? `${Math.floor(e.min / 60)}:${p2(e.min % 60)}` : '–'}</td><td class="r">${da(e.g) ? `${Math.round(e.g)} g` : '–'}</td>
           <td class="r">${da(e.strom) ? eur(e.strom) : '–'}</td><td class="r">${da(e.filament) ? s + eur(e.filament) : '–'}</td><td class="r"><b>${da(e.gesamt) ? s + eur(e.gesamt) : '–'}</b></td></tr>`;
       }).join('')}</tbody></table></div>`;
       if (liste.length > this._c.anzahl) o += `<button data-a="alle" class="alle">${this._alle ? 'Weniger anzeigen' : `Alle ${liste.length} anzeigen`}</button>`;
     } else if (!anz) o += '<div class="leer">Keine Drucke in diesem Zeitraum.</div>';
-    if (fehlen) o += `<div class="klein">${fehlen} ${liste.length ? 'weitere ' : ''}${fehlen === 1 ? 'Druck' : 'Drucke'} nur als Summe: Home Assistant speichert Einzelheiten nur für die letzten 50 Drucke.</div>`;
+    if (fehlen && ar.laden) o += '<div class="klein">Ältere Drucke werden geladen …</div>';
+    else if (fehlen && ar.fehler) o += `<div class="klein">Druckarchiv nicht erreichbar, ${fehlen} ältere Drucke fehlen in der Liste.</div>`;
+    else if (fehlen) o += `<div class="klein">${fehlen} ${fehlen === 1 ? 'Druck' : 'Drucke'} nur als Summe: aus der Zeit vor dem Archiv, Einzelheiten nicht mehr vorhanden.</div>`;
+    if (liste.some((e) => e.quelle)) o += '<div class="klein">† nachgetragen aus Bambuddy oder FilaBridge, Kosten teils unbekannt (–)</div>';
     if (liste.some((e) => e.status === 'abgebrochen')) o += '<div class="klein">✕ abgebrochen</div>';
     if (liste.some((e) => e.nachgetragen)) o += '<div class="klein">* nachgetragen, Filament mit 6 €/kg geschätzt</div>';
     if (zc()) o += `<div class="klein">≈ enthält Schätzwerte: Filament mit ${Math.round(Number(h.states[SCHAETZ]?.state) || 15)} € pro 1-kg-Spule gerechnet, wenn die Spule in FilaMan keinen Preis hat oder keinem Slot zugeordnet ist</div>`;

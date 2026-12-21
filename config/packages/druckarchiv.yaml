@@ -1,0 +1,43 @@
+# Druckarchiv (21.12.2026): dauerhafte Liste aller Drucke.
+# sensor.druck_historie hält nur 50 Drucke im Detail und Tageswerte 40 Tage lang.
+# Die Automation schreibt jede Änderung nach /config/druckarchiv/archiv.json
+# (rund 0,6 MB pro Jahr, im HA-Backup enthalten). Die druckkosten-card liest
+# von dort über shell_command.druckarchiv_lesen {key: "2026-11"}.
+shell_command:
+  druckarchiv_sync: "python3 /config/druckarchiv/druckarchiv.py sync {{ daten }}"
+  druckarchiv_lesen: "python3 /config/druckarchiv/druckarchiv.py lesen {{ key | default('') | string | regex_replace('[^0-9-]', '') }}"
+
+automation:
+  - id: fabrication_druckarchiv
+    alias: "Fabrication: Druckarchiv fortschreiben"
+    description: "Übernimmt neue, korrigierte und gelöschte Drucke aus sensor.druck_historie ins Archiv."
+    mode: queued
+    max: 5
+    triggers:
+      - trigger: state
+        entity_id: sensor.druck_historie
+        attribute: drucke
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ (state_attr('sensor.druck_historie', 'drucke') or []) | count > 0 }}"
+    actions:
+      - action: shell_command.druckarchiv_sync
+        data:
+          daten: >-
+            {{ {'drucke': state_attr('sensor.druck_historie', 'drucke'),
+                'perioden': state_attr('sensor.druck_historie', 'perioden') or [],
+                'trockner': {
+                  'Prusa XL': state_attr('sensor.trockner_prusa_xl_energie', 'kwh_perioden') or {},
+                  'A1 Mini': state_attr('sensor.trockner_a1_mini_energie', 'kwh_perioden') or {},
+                  'H2C': state_attr('sensor.trockner_h2c_energie', 'kwh_perioden') or {}}}
+               | to_json | base64_encode }}
+        response_variable: antwort
+      - if: "{{ antwort.returncode != 0 }}"
+        then:
+          - action: system_log.write
+            data:
+              level: error
+              logger: druckarchiv
+              message: "Druckarchiv nicht geschrieben: {{ antwort.stderr }}"
