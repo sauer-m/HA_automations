@@ -11,7 +11,7 @@
       },
       {
         "id": "77c2d5eb4ee64d01914fcd1c73930852",
-        "url": "/ha_washdata/ha-washdata-card.js?v=d91e727e4c",
+        "url": "/ha_washdata/ha-washdata-card.js?v=fe8a464504",
         "type": "module"
       },
       {
@@ -21,7 +21,7 @@
       },
       {
         "id": "7b6a5872db5f48bab077fc408e61b882",
-        "url": "/local/community/toothbrush-card/toothbrush-card.js?v=1088052689-v0.40.0",
+        "url": "/local/community/toothbrush-card/toothbrush-card.js?v=1088052689-v0.41.1",
         "type": "module"
       },
       {
@@ -36,7 +36,7 @@
       },
       {
         "id": "6653dffecc9e4283b1d25e271472b31e",
-        "url": "/plant/flower-card.js?v=2026.12.0",
+        "url": "/plant/flower-card.js?v=2026.12.2",
         "type": "module"
       },
       {
@@ -71,7 +71,7 @@
       },
       {
         "id": "812558194b56460780ca9c8f36441a88",
-        "url": "/local/bodyos-card.js?v=7",
+        "url": "/local/bodyos-card.js?v=8",
         "type": "module"
       },
       {
@@ -96,12 +96,7 @@
       },
       {
         "id": "079b301a060040239a95596567b13792",
-        "url": "/bambu_lab/ha-bambulab-cards.js?v=0.8.5",
-        "type": "module"
-      },
-      {
-        "id": "d5ccf6d44f4a4c91ab352637751be785",
-        "url": "/dreame_vacuum/frontend.js?v=da9f7c2bf8d2d9d7bd2f2cb92e6203ca",
+        "url": "/bambu_lab/ha-bambulab-cards.js?v=1.0.6",
         "type": "module"
       },
       {
@@ -112,6 +107,16 @@
       {
         "id": "ffe37d600d0d42c2afedd8e1e06d46d3",
         "url": "/local/fabrication/filament-scan-card.js?v=4",
+        "type": "module"
+      },
+      {
+        "id": "b3cc7e731e5b4195ac8de95ba657da6f",
+        "url": "/dreame_vacuum/frontend.js?v=c40519d4a3b53741c6b71473929459e8",
+        "type": "module"
+      },
+      {
+        "id": "411ef20890d0426d9db793a4bcc35c0c",
+        "url": "/local/druckkosten-card.js?v=1",
         "type": "module"
       }
     ]

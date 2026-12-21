@@ -118,14 +118,6 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
 - Automation „Fabrication: FilaMan-Spule ans AMS (A1 Mini)“ war seit 10.12.2026 ausgeschaltet und ist seit 18.12. gelöscht (Ersatz siehe unten). Sie kannte nur Generic-IDs und hätte genauere Profile zurückgestellt.
 - Stand vorher: `backups\fabrication-package-2026-12-10\`, FilaMan `/app/data/backups/filaman-vor-slotnamen-20261210.db`.
 
-## AMS-Slots aus FilaMan nachsetzen (18.12.2026)
-- Problem: Das Plugin schreibt Profil-ID und Farbe nur im Moment der Zuweisung in den Slot. Ist der Drucker dann aus (Auto-Aus nach 30 min), geht das verloren und wird nicht wiederholt. Bambu Studio zeigt beim Abgleich dann Generic, und gleiche Slots (z. B. zweimal `GFG99`, PETG, `#161616`) verwechselt es beim Senden.
-- `automation.fabrication_ams_slots_aus_filaman_nachsetzen_a1_mini_h2c` (UI-Automation, id `fabrication_ams_slots_aus_filaman`) vergleicht jeden Slot mit der FilaMan-Spule an diesem Ort: Profil-ID (neues Feld `slicer_id` in `sensor.filaman_spulen`, aus dem Spool-Extra `bambu_slicer_filament`) und Farbe. Bei Abweichung `bambu_lab.set_filament` mit Materialtyp und Temperaturbereich aus der Materialtabelle, plus Logbuch-Eintrag „AMS-Slots aus FilaMan“.
-- Auslöser: Drucker 2 min online, Änderung in FilaMan, Slotwechsel (30 s Ruhe wegen AMS-Aussetzern), Druckende (1 min).
-- Schreibt nur, wenn der Drucker online ist und `druckstatus` idle/finish/failed meldet. Nie bei Bambu-Spulen mit RFID, nie bei leeren Slots, nie bei Slots ohne FilaMan-Spule. Ohne Profil-ID in FilaMan: Generic-ID je Material.
-- FilaMan ist führend: Wer in Bambu Studio einen Slot mit FilaMan-Spule von Hand umstellt, bekommt ihn zurückgesetzt.
-- Nicht abgedeckt: H2C-Außenspulen (Zuordnung `ext. Slot 1/2` ↔ `externalspool`/`externalspool2` ungeprüft).
-- Geprüft 18.12.2026 am A1 mini: Slot 4 absichtlich auf `GFG99` gestellt, Drucker aus und wieder an, Automation hat `P45cd2e7` nachgesetzt.
 ## Druckbett-Freigabe, Bambuddy-Link, Auto-Aus grün (14.12.2026)
 
 - Package `packages/druckbett.yaml` (Quelle `Smarthome/ha/druckbett.yaml`): `input_boolean.druckbett_frei_{prusa_xl,a1_mini,h2c}`, Automation `druckbett_nach_druckende_belegt` (Druck endet → Schalter aus; nur aus aktiven Zuständen, damit offline → failed nichts auslöst), `script.druckbett_freigeben` (Feld `drucker`).
@@ -174,3 +166,48 @@ Vorgabe Marcel: Drucker sollen sich per Sprache und per Taste an den Leisten ein
   4. „Räumt ab“: Livebild, Laufzeit, Status; endet das Skript, grün „Abräumen fertig · Platte im Livebild prüfen“. Abschluss mit **„Bett ist frei · freigeben“** (ruft `script.druckbett_freigeben`), **„Nochmal abräumen“** oder **„Schließen“** (Bett bleibt belegt). In diesem Schritt schließt ein Klick daneben oder Esc den Dialog nicht.
 - Geprüft im Edge nur durch Setzen der Schritte, ohne Einschalten oder Abräumen. Ein echter Durchlauf steht aus.
 - `werkstatt-hud.js?v=15`, Backup `ha/werkstatt-hud.js.bak-20261214b`.
+
+## AMS-Slots aus FilaMan nachsetzen (18.12.2026)
+- Problem: Das Plugin schreibt Profil-ID und Farbe nur im Moment der Zuweisung in den Slot. Ist der Drucker dann aus (Auto-Aus nach 30 min), geht das verloren und wird nicht wiederholt. Bambu Studio zeigt beim Abgleich dann Generic, und gleiche Slots (z. B. zweimal `GFG99`, PETG, `#161616`) verwechselt es beim Senden.
+- `automation.fabrication_ams_slots_aus_filaman_nachsetzen_a1_mini_h2c` (UI-Automation, id `fabrication_ams_slots_aus_filaman`) vergleicht jeden Slot mit der FilaMan-Spule an diesem Ort: Profil-ID (neues Feld `slicer_id` in `sensor.filaman_spulen`, aus dem Spool-Extra `bambu_slicer_filament`) und Farbe. Bei Abweichung `bambu_lab.set_filament` mit Materialtyp und Temperaturbereich aus der Materialtabelle, plus Logbuch-Eintrag „AMS-Slots aus FilaMan“.
+- Auslöser: Drucker 2 min online, Änderung in FilaMan, Slotwechsel (30 s Ruhe wegen AMS-Aussetzern), Druckende (1 min).
+- Schreibt nur, wenn der Drucker online ist und `druckstatus` idle/finish/failed meldet. Nie bei Bambu-Spulen mit RFID, nie bei leeren Slots, nie bei Slots ohne FilaMan-Spule. Ohne Profil-ID in FilaMan: Generic-ID je Material.
+- FilaMan ist führend: Wer in Bambu Studio einen Slot mit FilaMan-Spule von Hand umstellt, bekommt ihn zurückgesetzt.
+- Nicht abgedeckt: H2C-Außenspulen (Zuordnung `ext. Slot 1/2` ↔ `externalspool`/`externalspool2` ungeprüft).
+- Geprüft 18.12.2026 am A1 mini: Slot 4 absichtlich auf `GFG99` gestellt, Drucker aus und wieder an, Automation hat `P45cd2e7` nachgesetzt.
+
+## Druckerwartung nur in HA (20.12.2026)
+
+HA (Maintenance Supporter) führt die Wartung von H2C und A1 mini. Die 12 Bambuddy-Wartungsaufgaben (Standardwerte in Druckstunden, keine Bambu-Vorgaben) sind in Bambuddy deaktiviert (`printer_maintenance.enabled = 0`, geprüft per DB). Backup der HA-Einträge vorher: `backups/maintenance-h2c-a1mini-2026-12-20-vorher.json`.
+
+Druckstunden kommen aus `sensor.*_gesamtnutzung` (ha-bambulab, `unavailable` solange der Drucker aus ist). Zähler im Delta-Modus, Kombination „was zuerst kommt“ mit dem Zeitintervall.
+
+| Objekt | Aufgabe | Intervall |
+|---|---|---|
+| H2C | PTFE-Schläuche prüfen (neu) | 3 Monate oder 500 h, Basis 0 h |
+| H2C | Luftfilter wechseln | 60 Tage oder 1440 h (Wiki), Basis 0 h |
+| H2C | Schienen und Rack ölen | monatlich, jetzt mit Schritt „Druckplatte waschen“ |
+| AMS 2 Pro (A1 mini) | Schläuche, Trichter und Hub prüfen | 3 Monate oder 500 h, Basis 874,84 h (Stand 29.11.), inkl. PTFE-Schlauch zum Extruder |
+
+Bewusst nicht übernommen: Riemenspannung (Bambu-Wiki: nur prüfen, wenn der Drucker es meldet; HMS-Fehler zeigt die Fehlerkarte), Druckplatte alle 25 h und Schienen ölen alle 50 h (Bambuddy-Standard, Bambu sagt monatlich). 500 h für PTFE stammt aus Bambuddy, Bambu nennt für den H2C keinen Stundenwert. Das Bambu-Wiki blockt automatische Abrufe (HTTP 402), Quelle sind die Objektnotizen vom 29.11.
+
+Neue Aufgaben erscheinen ohne Kartenänderung in der haushalt-card (sucht `binary_sensor.*_uberfallig`) und in `todo.maintenance`.
+
+## Bambuddy schaltet Drucker ein, Sperre bei belegtem Bett (20.12.2026)
+
+- Bambuddy (PrintHub) schaltet A1 mini und H2C selbst ein, wenn ein Auftrag wartet und der Drucker aus ist: Steckdosen in Bambuddy auf `switch.a1_mini_einschalten` und `switch.h2c_einschalten` (nur Einschalten, H2C samt AMS 2, AMS 3, AMS HT), Auto-An ja, Auto-Aus nein. Auto-Aus bleibt bei HA. HA-Zugang in Bambuddy: `http://192.168.1.165:8123` mit eigenem Langzeit-Token (Marcel). Test 20.12. 13:18: H2C nach ~50 s mit Bambuddy verbunden.
+- Problem ohne Sperre: Wartet ein Auftrag und das Bett ist nicht freigegeben, schaltet Bambuddy ein, HA nach 30 min Leerlauf aus, Bambuddy wieder ein.
+- Lösung in `packages/druckbett.yaml`: `rest_command.bambuddy_druckerstatus` (GET `/api/v1/printers/<id>/status`, gleicher Schlüssel `bambuddy_api_key`) und ein Template mit Auslöser alle 30 s, beim Start und nach Template-Reload → `binary_sensor.druckbett_wartet_a1_mini` / `_h2c` (`awaiting_plate_clear` aus Bambuddy). Nicht erreichbar → „nicht verfügbar“.
+- In Bambuddy sind beide Sensoren als Sperre eingetragen (Drucker → HA-Sensoren, Name „Druckbett nicht freigegeben“, sperrt bei `on`, „Druck sperren“ an). Bambuddy prüft Sperren vor dem Einschalten: kein Einschalten, kein Start, Auftrag zeigt „Waiting on Druckbett nicht freigegeben“. Ist der Sensor nicht verfügbar, ignoriert Bambuddy die Sperre.
+- Automation `druckbett_freigabe_aus_bambuddy` („Druckbett-Freigabe aus Bambuddy übernehmen“): Sensor `on` → `off` (Freigabe direkt in Bambuddy) → `input_boolean.druckbett_frei_<drucker>` an.
+- Nach einer Freigabe startet Bambuddy nach höchstens ~45 s (HA fragt alle 30 s, Bambuddy liest HA alle 15 s).
+- Stand beim Einrichten: HA meldete A1 mini und H2C „belegt“, Bambuddy beide frei. Kein Abgleich in diese Richtung, Freigabe über den Dashboard-Knopf.
+- Sicherung: `packages/druckbett.yaml.bak-20261220`. Repo `HA_automations`: `config/packages/druckbett.yaml`.
+
+## Druckkosten-Karte mit Blättern (21.12.2026)
+- `custom:druckkosten-card` (`/local/druckkosten-card.js?v=1`, Repo `www/druckkosten-card.js`) ersetzt auf Übersicht, Prusa XL, A1 Mini und H2C die Zeitraum-Kachel und die Markdown-Liste. Optionen: `drucker` (nur dieser Drucker), `anzahl` (Zeilen vor „Alle anzeigen“).
+- Tag/Monat/Jahr mit Pfeilen zurück und vor, „Aktuell“ springt zurück. Die Auswahl gilt nur im jeweiligen Browser. `input_select.fabrication_zeitraum` wird im Dashboard nicht mehr benutzt, ist aber noch da.
+- Grenzen: Tageswerte hält `sensor.druck_historie` 40 Tage, Einzelheiten nur für die letzten 50 Drucke (`max_eintraege`). Darüber hinaus zeigt die Karte Summen und nennt die Zahl der Drucke ohne Einzelheiten.
+- Preise: In FilaMan haben nur Kingroon PETG (6 €/kg) und Elegoo PLA Matte Weiß (16,12 €/kg) einen Preis, alles andere wird mit dem Schätzpreis gerechnet (≈).
+- Mögliche Quellen für ältere Drucke: Bambuddy `print_log_entries` (A1/H2C seit 24.11., Gramm, kein Strom) und FilaBridge `GET :5010/api/print-history` (Prusa seit 11.11., Gramm je Kopf, kein Strom). Ein dauerhaftes Archiv ist vorgeschlagen, nicht beschlossen.
+- Stand vorher: `backups\lovelace.dashboard_fabrication-2026-12-21-vor-druckkosten-card.json`.
