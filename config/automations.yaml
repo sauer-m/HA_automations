@@ -2618,7 +2618,8 @@
     mit dem Drucker verglichen und bei Abweichung per bambu_lab.set_filament gesetzt.
     Ohne Profil-ID in FilaMan: Generic-ID je Material. Nur wenn der Drucker online
     ist und nicht druckt (idle/finish/failed), nie bei Bambu-Spulen mit RFID, nie
-    bei leeren Slots. Temperaturbereich aus der Materialtabelle (FilaMan hat keinen).
+    bei leeren Slots, außer die Spule wurde gerade in FilaMan auf diesen Slot gesetzt
+    (seit 22.12.2026, Fall: RFID-Spule raus, Spule ohne Chip rein). Temperaturbereich aus der Materialtabelle (FilaMan hat keinen).
     H2C-Außenspulen fehlen bewusst (Zuordnung ext. Slot 1/2 nicht geprüft). Ersetzt
     seit 18.12.2026 „FilaMan-Spule ans AMS (A1 Mini)“, das nur Generic-IDs kannte.
     Code: Repo HA_automations.'
@@ -2678,14 +2679,18 @@
   actions:
   - variables:
       todo: '{% set sp = state_attr(''sensor.filaman_spulen'', ''spulen'') or [] %}{%
-        set ns = namespace(l=[]) %}{% for s in slots %}{% set d = drucker[s.d] %}{%
+        set ns = namespace(l=[]) %}{% set alt = (trigger.from_state.attributes.spulen
+        if trigger is defined and trigger.entity_id | default('''') == ''sensor.filaman_spulen''
+        and trigger.from_state else []) or [] %}{% for s in slots %}{% set d = drucker[s.d] %}{%
         set bereit = is_state(d.online, ''on'') and states(d.status) in [''idle'',
         ''finish'', ''failed''] %}{% set f = sp | selectattr(''ort'', ''eq'', s.ort)
         | first | default(none) %}{% set st = states[s.e] %}{% if bereit and f and
         st is not none and st.state not in [''unavailable'', ''unknown''] %}{% set
         a = st.attributes %}{% set rfid = (a.get(''tag_uid'') or ''0'') | replace(''0'',
         '''') != '''' %}{% set typ = (f.material or '''') | upper %}{% set g = generic.get(typ)
-        %}{% if g and not rfid and not a.get(''empty'', true) %}{% set soll_id = f.get(''slicer_id'')
+        %}{% set vorher = alt | selectattr(''id'', ''eq'', f.id) | map(attribute=''ort'')
+        | first | default(none) %}{% set scan_neu = (alt | count > 0) and vorher !=
+        f.ort %}{% if g and not rfid and (scan_neu or not a.get(''empty'', true)) %}{% set soll_id = f.get(''slicer_id'')
         or g[0] %}{% set soll_farbe = (f.farbe | replace(''#'', '''') | upper)[:6]
         ~ ''FF'' %}{% if (a.get(''filament_id'') or '''') != soll_id or ((a.get(''color'')
         or '''') | replace(''#'', '''') | upper) != soll_farbe %}{% set ns.l = ns.l
@@ -2695,8 +2700,11 @@
         '' ('' ~ soll_id ~ '', #'' ~ soll_farbe[:6] ~ ''), vorher '' ~ (a.get(''filament_id'')
         or ''-'') ~ '' '' ~ (a.get(''color'') or ''-'')}] %}{% endif %}{% endif %}{%
         endif %}{% endfor %}{{ ns.l }}'
-    note: Erst im Lauf berechnen (nicht beim Auslösen), damit eine Warteschlange den
-      Stand nach dem vorigen Lauf sieht
+    note: 'Erst im Lauf berechnen (nicht beim Auslösen), damit eine Warteschlange den
+      Stand nach dem vorigen Lauf sieht. Seit 22.12.2026: Wurde eine Spule gerade in
+      FilaMan auf diesen Slot gesetzt (Lagerort neu, z. B. per Scan), wird auch ein
+      als leer gemeldeter Slot beschrieben. Grund: Nach einer Bambu-RFID-Spule meldet
+      der Drucker eine Spule ohne Chip als Empty.'
   - condition: template
     value_template: '{{ todo | count > 0 }}'
     note: Nichts zu tun, wenn alle Slots zu FilaMan passen
