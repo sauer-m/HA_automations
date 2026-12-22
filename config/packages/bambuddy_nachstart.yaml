@@ -1,0 +1,103 @@
+# Bambuddy: Aufträge nach dem Einschalten nachstarten (seit 22.12.2026)
+#
+# Bambuddy 1.3.2 schaltet einen ausgeschalteten Drucker über die Steckdose ein, wartet
+# 30 s plus 5 s und gleicht dann die Filamente ab. Das AMS des A1 mini meldet seine Slots
+# erst später, also findet Bambuddy nichts („Needs PETG #000000“) und stuft den Auftrag
+# auf „Bereitgestellt“ (manual_start) zurück. Den prüft es nie wieder von selbst.
+# Trat vom 15. bis 22.12.2026 achtmal auf (Aufträge 28, 44, 50, 65, 66, 73, 77, 83).
+#
+# Diese Automation holt minütlich die wartenden Aufträge. Steht einer auf „Bereitgestellt“
+# mit Grund „Needs …“, ist sein Drucker verbunden und meldet das AMS Slots, drückt sie
+# Start (POST /api/v1/queue/<id>/start). Bambuddy prüft dabei selbst die echte Belegung:
+# fehlt das Filament wirklich, antwortet es 409 und der Auftrag bleibt liegen.
+# Ist der Drucker aus, passiert nichts (sonst würde Bambuddy ihn immer wieder einschalten).
+#
+# API-Schlüssel: secrets.yaml → bambuddy_api_key (wie druckbett.yaml). Braucht in Bambuddy
+# zusätzlich das Recht „Warteschlange“ (can_queue). Fehlt es, endet der Lauf mit Fehler.
+# Entfernen, sobald Bambuddy nach dem Einschalten auf die AMS-Daten wartet (Issue gemeldet).
+
+rest_command:
+  bambuddy_warteschlange:
+    url: "http://192.168.1.10:8040/api/v1/queue/?status=pending"
+    method: get
+    headers:
+      X-API-Key: !secret bambuddy_api_key
+    timeout: 10
+  bambuddy_auftrag_starten:
+    url: "http://192.168.1.10:8040/api/v1/queue/{{ item_id }}/start"
+    method: post
+    headers:
+      X-API-Key: !secret bambuddy_api_key
+    timeout: 15
+
+automation:
+  - id: bambuddy_filament_hold_nachstarten
+    alias: "Bambuddy: Aufträge nach Einschalten nachstarten"
+    description: >-
+      Startet Bambuddy-Aufträge, die nach dem Einschalten per Steckdose fälschlich mit
+      „Needs <Filament>“ auf Bereitgestellt zurückgestuft wurden, sobald der Drucker
+      verbunden ist und das AMS seine Slots meldet. Siehe packages/bambuddy_nachstart.yaml.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - action: rest_command.bambuddy_warteschlange
+        response_variable: liste
+        continue_on_error: true
+      - condition: template
+        value_template: "{{ liste is defined and liste.status == 200 and liste.content is list }}"
+      - variables:
+          kandidaten: >-
+            {{ liste.content
+               | selectattr('manual_start', 'eq', true)
+               | selectattr('printer_id', 'in', [1, 2])
+               | selectattr('waiting_reason', 'string')
+               | selectattr('waiting_reason', 'match', 'Needs ')
+               | list }}
+      - condition: template
+        value_template: "{{ kandidaten | count > 0 }}"
+      - repeat:
+          for_each: "{{ kandidaten }}"
+          sequence:
+            - action: rest_command.bambuddy_druckerstatus
+              data:
+                printer_id: "{{ repeat.item.printer_id }}"
+              response_variable: drucker
+              continue_on_error: true
+            - variables:
+                bereit: >-
+                  {% set c = drucker.content if (drucker is defined and drucker.status == 200
+                     and drucker.content is mapping) else {} %}
+                  {% set trays = c.get('ams', []) | map(attribute='tray') | sum(start=[]) %}
+                  {{ c.get('connected', false)
+                     and c.get('state') in ['IDLE', 'FINISH', 'FAILED']
+                     and not c.get('awaiting_plate_clear', false)
+                     and trays | selectattr('tray_type') | list | count > 0 }}
+            - if:
+                - condition: template
+                  value_template: "{{ bereit }}"
+              then:
+                - action: rest_command.bambuddy_auftrag_starten
+                  data:
+                    item_id: "{{ repeat.item.id }}"
+                  response_variable: start
+                  continue_on_error: true
+                # 409 = Filament fehlt wirklich: still liegen lassen, nächste Minute erneut.
+                - if:
+                    - condition: template
+                      value_template: "{{ start is defined and start.status == 200 }}"
+                  then:
+                    - action: logbook.log
+                      data:
+                        name: Bambuddy
+                        message: >-
+                          Auftrag {{ repeat.item.id }} nachgestartet
+                          ({{ repeat.item.waiting_reason }} nach dem Einschalten)
+                - if:
+                    - condition: template
+                      value_template: "{{ start is defined and start.status in [401, 403] }}"
+                  then:
+                    - stop: "Bambuddy-Schlüssel ohne Recht Warteschlange (can_queue)"
+                      error: true
