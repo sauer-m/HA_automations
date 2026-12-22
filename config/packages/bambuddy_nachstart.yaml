@@ -49,12 +49,13 @@ automation:
       - condition: template
         value_template: "{{ liste is defined and liste.status == 200 and liste.content is list }}"
       - variables:
+          # Grund in 1.3.2: „Needs PETG …“, ab 1.4.0: „A1 Mini needs PETG …“
           kandidaten: >-
             {{ liste.content
                | selectattr('manual_start', 'eq', true)
                | selectattr('printer_id', 'in', [1, 2])
                | selectattr('waiting_reason', 'string')
-               | selectattr('waiting_reason', 'match', 'Needs ')
+               | selectattr('waiting_reason', 'search', '(?i)\\bneeds ')
                | list }}
       - condition: template
         value_template: "{{ kandidaten | count > 0 }}"
