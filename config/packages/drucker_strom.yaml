@@ -13,6 +13,13 @@
 #   Leerlauf (~14 W) die 30 W gar nicht überschreitet.
 # - Sunlu S4 (Werkstatt) läuft dauerhaft: 40 min ohne Heizimpuls = Störung, Push aufs
 #   Samsung (seit 09.12.2026).
+# - Trocknungstemperatur (seit 24.12.2026) nach Material: es gilt der niedrigste Wert aller
+#   Spulen im AMS (Quelle: Bambu-Studio-Profile, filament_dev_ams_drying_temperature),
+#   die Temperaturregler sind nur noch die Obergrenze.
+# - Trocknen im Druck geht am H2C (Firmware 01.03.00.00, beobachtet 23.12.2026): das
+#   druckende AMS senkt der Drucker selbst auf 45 °C (cooling_temp der Integration).
+# - Die Feuchte misst die Luft und fällt schon durchs Aufheizen. Der Auto-Stopp braucht
+#   deshalb zusätzlich eine Mindestdauer.
 # Ein-/Ausschalten läuft immer über script.drucker_steckdose_schalten (Drucksperre).
 
 input_boolean:
@@ -33,7 +40,7 @@ input_number:
     icon: mdi:water-percent
     mode: slider
   ams_trocknung_temp:
-    name: Trocknungstemperatur AMS 2 Pro
+    name: Max. Trocknungstemperatur AMS 2 Pro
     min: 45
     max: 65
     step: 1
@@ -41,7 +48,7 @@ input_number:
     icon: mdi:thermometer
     mode: slider
   ams_ht_trocknung_temp:
-    name: Trocknungstemperatur AMS HT
+    name: Max. Trocknungstemperatur AMS HT
     min: 45
     max: 85
     step: 1
@@ -55,6 +62,14 @@ input_number:
     step: 1
     unit_of_measurement: h
     icon: mdi:timer-outline
+    mode: slider
+  ams_trocknung_mindestdauer:
+    name: Trocknung Mindestdauer bis Auto-Stopp
+    min: 1
+    max: 12
+    step: 1
+    unit_of_measurement: h
+    icon: mdi:timer-check-outline
     mode: slider
 
 template:
@@ -263,8 +278,9 @@ script:
     alias: AMS - Trocknung starten
     description: >-
       Startet die Trocknung eines AMS am H2C. Schaltet den H2C (mit AMS-Netzteilen)
-      vorher ein, falls er aus ist. Temperatur und Dauer aus den Reglern der
-      Trocknungs-Seite, Dauer optional überschreibbar.
+      vorher ein, falls er aus ist. Temperatur nach Material: niedrigster Wert aller
+      Spulen im AMS, höchstens der Temperaturregler; unbekanntes Material zählt als
+      45 °C. Dauer aus dem Regler, optional überschreibbar.
     icon: mdi:fan-chevron-up
     mode: queued
     fields:
@@ -285,9 +301,6 @@ script:
             "2": 4e2fac0c77e18df692c686b8049f7870
             "3": 08b9fb9a5e279714cefd629054e869de
             "ht": 05b57156e30abe2eb589632272995a1b
-          temp: >-
-            {{ states('input_number.ams_ht_trocknung_temp' if ams == 'ht'
-                       else 'input_number.ams_trocknung_temp') | int(55) }}
           stunden: >-
             {{ (dauer if dauer is defined and dauer
                 else states('input_number.ams_trocknung_dauer')) | int(8) }}
@@ -308,6 +321,28 @@ script:
             timeout: "00:10:00"
             continue_on_timeout: false
           - delay: "00:02:00"
+      # Erst hier rechnen: vorher sind die Slots bei ausgeschaltetem H2C unbekannt.
+      - variables:
+          temp: >-
+            {% set ht = ams | string == 'ht' %}
+            {% set grenze = states('input_number.ams_ht_trocknung_temp' if ht
+                                   else 'input_number.ams_trocknung_temp') | int(45) %}
+            {% set tabelle = {'PLA': 45, 'PETG': 65, 'PET': 65, 'TPU': 65,
+                              'ABS': 80 if ht else 65, 'ASA': 80 if ht else 65,
+                              'PC': 80 if ht else 65, 'PA': 85 if ht else 65,
+                              'PAHT': 85 if ht else 65} %}
+            {% set basis = {'1': 'sensor.buro_h2c_31b8bp611801347_ams_1_slot_',
+                            '2': 'sensor.buro_h2c_31b8bp611801347_ams_2_slot_',
+                            '3': 'sensor.h2c_31b8bp611801347_ams_3_slot_',
+                            'ht': 'sensor.h2c_31b8bp611801347_ams_128_slot_'}[ams | string] %}
+            {% set ns = namespace(t=[]) %}
+            {% for n in range(1, 2 if ht else 5) %}
+              {% if state_attr(basis ~ n, 'empty') is not true %}
+                {% set typ = (state_attr(basis ~ n, 'type') or '') | string | upper %}
+                {% set ns.t = ns.t + [tabelle.get(typ.split('-')[0].split(' ')[0], 45)] %}
+              {% endif %}
+            {% endfor %}
+            {{ [45, [grenze, (ns.t | min) if ns.t else 45] | min] | max }}
       - action: bambu_lab.start_filament_drying
         data:
           device_id: "{{ geraete[ams | string] }}"
@@ -409,7 +444,7 @@ automation:
       Um 21:00 schaltet HA den H2C ein (falls aus), wartet 20 min auf stabile
       Feuchtewerte und startet die Trocknung jedes AMS, das über der Schwelle liegt
       (Hysterese 5 Punkte, 15 min entprellt). Steigt die Feuchte später in der Nacht,
-      startet die Trocknung ebenfalls. Nur 21-7 Uhr, nie während eines Drucks; die
+      startet die Trocknung ebenfalls. Nur 21-7 Uhr, auch während eines Drucks; die
       Dauer wird so gekürzt, dass sie um 7 Uhr endet. Danach schaltet die
       Auto-Aus-Automation den H2C ab.
     mode: single
@@ -433,11 +468,6 @@ automation:
       - condition: time
         after: "21:00:00"
         before: "07:00:00"
-      - condition: not
-        conditions:
-          - condition: state
-            entity_id: sensor.buro_h2c_31b8bp611801347_druckstatus
-            state: [prepare, slicing, running, pause]
     actions:
       - if:
           - condition: state
@@ -479,6 +509,68 @@ automation:
                     ams: "{{ repeat.item.key }}"
                     dauer: "{{ stunden }}"
                 - delay: "00:00:10"
+
+  - id: ams_trocknung_auto_stopp
+    alias: "AMS: Trocknung stoppen, wenn trocken genug (H2C)"
+    description: >-
+      Stoppt die Trocknung eines AMS, sobald die Mindestdauer gelaufen ist
+      (input_number.ams_trocknung_mindestdauer) und die Feuchte 10 min lang 5 Punkte
+      unter der Schwelle liegt. Gilt auch für von Hand gestartete Trocknungen.
+      Schalter: input_boolean.ams_auto_trocknung.
+    mode: queued
+    triggers:
+      - trigger: template
+        id: "1"
+        for: { minutes: 10 }
+        value_template: >-
+          {% set d = states('sensor.buro_h2c_31b8bp611801347_ams_1_trocknungsdauer') %}
+          {% set r = states('sensor.buro_h2c_31b8bp611801347_ams_1_verbleibende_trocknungszeit') %}
+          {% set h = states('sensor.buro_h2c_31b8bp611801347_ams_1_luftfeuchtigkeit') %}
+          {{ is_state('binary_sensor.buro_h2c_31b8bp611801347_ams_1_trocknen', 'on')
+             and is_number(d) and is_number(r) and is_number(h)
+             and d | float - r | float >= states('input_number.ams_trocknung_mindestdauer') | float(4)
+             and h | float <= states('input_number.ams_trocknung_schwelle') | float(25) - 5 }}
+      - trigger: template
+        id: "2"
+        for: { minutes: 10 }
+        value_template: >-
+          {% set d = states('sensor.buro_h2c_31b8bp611801347_ams_2_trocknungsdauer') %}
+          {% set r = states('sensor.buro_h2c_31b8bp611801347_ams_2_verbleibende_trocknungszeit') %}
+          {% set h = states('sensor.buro_h2c_31b8bp611801347_ams_2_luftfeuchtigkeit') %}
+          {{ is_state('binary_sensor.buro_h2c_31b8bp611801347_ams_2_trocknen', 'on')
+             and is_number(d) and is_number(r) and is_number(h)
+             and d | float - r | float >= states('input_number.ams_trocknung_mindestdauer') | float(4)
+             and h | float <= states('input_number.ams_trocknung_schwelle') | float(25) - 5 }}
+      - trigger: template
+        id: "3"
+        for: { minutes: 10 }
+        value_template: >-
+          {% set d = states('sensor.h2c_31b8bp611801347_ams_3_trocknungsdauer') %}
+          {% set r = states('sensor.h2c_31b8bp611801347_ams_3_verbleibende_trocknungszeit') %}
+          {% set h = states('sensor.h2c_31b8bp611801347_ams_3_luftfeuchtigkeit') %}
+          {{ is_state('binary_sensor.h2c_31b8bp611801347_ams_3_trocknen', 'on')
+             and is_number(d) and is_number(r) and is_number(h)
+             and d | float - r | float >= states('input_number.ams_trocknung_mindestdauer') | float(4)
+             and h | float <= states('input_number.ams_trocknung_schwelle') | float(25) - 5 }}
+      - trigger: template
+        id: "ht"
+        for: { minutes: 10 }
+        value_template: >-
+          {% set d = states('sensor.h2c_31b8bp611801347_ams_128_trocknungsdauer') %}
+          {% set r = states('sensor.h2c_31b8bp611801347_ams_128_verbleibende_trocknungszeit') %}
+          {% set h = states('sensor.h2c_31b8bp611801347_ams_128_luftfeuchtigkeit') %}
+          {{ is_state('binary_sensor.h2c_31b8bp611801347_ams_128_trocknen', 'on')
+             and is_number(d) and is_number(r) and is_number(h)
+             and d | float - r | float >= states('input_number.ams_trocknung_mindestdauer') | float(4)
+             and h | float <= states('input_number.ams_trocknung_schwelle') | float(25) - 5 }}
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ams_auto_trocknung
+        state: "on"
+    actions:
+      - action: script.ams_trocknung_stoppen
+        data:
+          ams: "{{ trigger.id }}"
 
   # Seit 09.12.2026: Push bei Sunlu-S4-Störung. Nur off → on, damit ein HA-Neustart
   # (unavailable → on) keinen Push auslöst. Heizt er wieder, verschwindet die Meldung.
