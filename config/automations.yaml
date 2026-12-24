@@ -2835,3 +2835,88 @@
     - d: h2c
       ort: H2C - AMS HT Slot 1
       e: sensor.h2c_31b8bp611801347_ams_128_slot_1
+- id: '1798103081230'
+  alias: 'Schlafzimmer: Lüften erinnern'
+  description: 'Push an Marcel: um 9:00 und 21:30 Uhr lüften, wenn CO₂ über 1.000
+    ppm oder Feuchte ab 60 % liegt (Dräger X-node), das Fenster zu ist und Marcel
+    zu Hause ist. Nach 1 Stunde Lüften Meldung zum Schließen (7 bis 23 Uhr). Schwellen
+    wie in willkommen-card.js. Angelegt 24.12.2026.'
+  triggers:
+  - trigger: time
+    at:
+    - 09:00:00
+    - '21:30:00'
+    id: lueften
+  - trigger: state
+    entity_id: binary_sensor.schlafzimmerfenster
+    to: 'on'
+    id: offen
+  - trigger: state
+    entity_id: binary_sensor.schlafzimmerfenster
+    to: 'on'
+    for:
+      hours: 1
+    id: schliessen
+  - trigger: state
+    entity_id: binary_sensor.schlafzimmerfenster
+    to: 'off'
+    id: zu
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: lueften
+      - condition: state
+        entity_id: person.sauerm
+        state: home
+      - condition: state
+        entity_id: binary_sensor.schlafzimmerfenster
+        state: 'off'
+      - condition: or
+        conditions:
+        - condition: numeric_state
+          entity_id: sensor.draeger_schlafzimmer_co2
+          above: 1000
+        - condition: numeric_state
+          entity_id: sensor.draeger_schlafzimmer_humidity
+          above: 59.9
+      sequence:
+      - action: notify.mobile_app_sm_f741b
+        data:
+          title: Schlafzimmer lüften
+          message: CO₂ {{ states('sensor.draeger_schlafzimmer_co2') }} ppm, Feuchte
+            {{ states('sensor.draeger_schlafzimmer_humidity') }} %. Fenster etwa 1
+            Stunde kippen.
+          data:
+            tag: schlafzimmer-lueften
+            clickAction: /dashboard-beleuctung/klima
+    - conditions:
+      - condition: trigger
+        id: schliessen
+      - condition: time
+        after: 07:00:00
+        before: '23:00:00'
+      sequence:
+      - action: notify.mobile_app_sm_f741b
+        data:
+          title: Schlafzimmerfenster schließen
+          message: Seit 1 Stunde offen. CO₂ {{ states('sensor.draeger_schlafzimmer_co2')
+            }} ppm, Feuchte {{ states('sensor.draeger_schlafzimmer_humidity') }} %.
+          data:
+            tag: schlafzimmer-lueften
+            clickAction: /dashboard-beleuctung/klima
+    - conditions:
+      - condition: trigger
+        id:
+        - offen
+        - zu
+      sequence:
+      - action: notify.mobile_app_sm_f741b
+        data:
+          message: clear_notification
+          data:
+            tag: schlafzimmer-lueften
+        note: Erledigte Meldung vom Handy entfernen, sobald das Fenster geöffnet oder
+          geschlossen wird
+  mode: queued
+  max: 5

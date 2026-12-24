@@ -66,8 +66,9 @@ const PRUSA = { idle: 'bereit', busy: 'beschäftigt', printing: 'druckt', paused
 const WEATHER = 'weather.weather_23554_lubeck_deutschland';
 const PERSONS = ['person.sauerm', 'person.sarah'];
 const WIN = [['binary_sensor.wohnzimmerfenster', 'Wohnzimmerfenster'], ['binary_sensor.esszimmerfenster', 'Esszimmerfenster'], ['binary_sensor.schlafzimmerfenster', 'Schlafzimmerfenster'], ['binary_sensor.badezimmerfenster', 'Badezimmerfenster'], ['binary_sensor.terrassentur', 'Terrassentür']];
+const SZ = { win: 'binary_sensor.schlafzimmerfenster', co2: 'sensor.draeger_schlafzimmer_co2', hum: 'sensor.draeger_schlafzimmer_humidity', co2Max: 1000, humMax: 60, min: 60 };
 const GERAETE = [['sensor.waschmaschine_zustand', 'Waschmaschine', 'hwr_waschmaschine'], ['sensor.trockner_zustand', 'Trockner', 'hwr_trockner'], ['sensor.spulmaschine_zustand', 'Spülmaschine', 'kuche_spulmaschine']];
-const LIGHTS = ['light.wohnzimmerlicht', 'light.stehlampe', 'light.ecklampe_wohnzimmer', 'light.schlafzimmerlicht', 'light.nachttischlampe', 'light.badezimmerlicht', 'light.badezimmerlicht_hintergrundbeleuchtung', 'light.kuche_schaltausgang_kuchenlicht', 'light.esszimmerlicht', 'light.schalter_flurlicht', 'light.ambilight_buro', 'light.terrassenlicht', 'light.teelichter_esszimmer', 'light.teelichter_schlafzimmer'];
+const LIGHTS = ['light.wohnzimmerlicht', 'light.stehlampe', 'light.ecklampe_wohnzimmer', 'light.schlafzimmerlicht', 'light.nachttischlampe', 'light.nachttischlampe_rechts', 'light.badezimmerlicht', 'light.badezimmerlicht_hintergrundbeleuchtung', 'light.kuche_schaltausgang_kuchenlicht', 'light.esszimmerlicht', 'light.schalter_flurlicht', 'light.ambilight_buro', 'light.terrassenlicht', 'light.teelichter_esszimmer', 'light.teelichter_schlafzimmer'];
 // Briefing-Sensor je Benutzer (user.id). Wer keinen hat, sieht keine Briefing-Inhalte.
 const BRIEFING = { d2389a10564e41eb9bd0bed86ae20b40: 'sensor.briefing', c9575fe71bdd4630abbd97185a784bfa: 'sensor.briefing_sarah' };
 // Persönliche Home-Tasks-Listen je Benutzer (user.id): nur dieser Benutzer sieht ihre Hinweise.
@@ -195,7 +196,16 @@ class WillkommenCard extends HTMLElement {
   _alerts() {
     const A = [];
     const nobody = PERSONS.every((p) => this._s(p) !== 'home');
+    // Schlafzimmer lüften (Dräger X-node): Kippfenster, etwa 1 Stunde reicht. Schwellen wie automation.schlafzimmer_luften_erinnern
+    const co2 = this._n(SZ.co2), hum = this._n(SZ.hum), szo = this._o(SZ.win), szOpen = this._s(SZ.win) === 'on';
+    const szMin = szOpen ? Math.floor((Date.now() - new Date(szo.last_changed)) / 60000) : 0;
+    const airing = szOpen && !nobody && szMin < SZ.min;
+    const air = [co2 != null ? `CO₂ ${fmt(co2, 0)} ppm` : '', hum != null ? `Feuchte ${fmt(hum, 0)} %` : ''].filter(Boolean).join(' · ');
+    if (airing) A.push({ sev: 'info', ic: 'window', t: 'Schlafzimmer wird gelüftet', s: `noch etwa ${SZ.min - szMin} min${air ? ' · ' + air : ''}`, go: ['Klima', '/dashboard-beleuctung/klima'] });
+    else if (this._s(SZ.win) === 'off' && ((co2 != null && co2 > SZ.co2Max) || (hum != null && hum >= SZ.humMax)))
+      A.push({ sev: 'warn', ic: 'window', t: 'Schlafzimmer lüften', s: `${air} · Fenster etwa 1 Stunde kippen`, go: ['Klima', '/dashboard-beleuctung/klima'] });
     WIN.forEach(([id, label]) => {
+      if (id === SZ.win && airing) return; // geplantes Lüften ist kein Alarm
       if (this._s(id) === 'on') A.push({ sev: 'crit', ic: id.includes('terrasse') ? 'door' : 'window', t: `${label} offen`, s: this._ago(id), go: ['Klima', '/dashboard-beleuctung/klima'] });
     });
     const lk = this._s('lock.wohnungstur');
