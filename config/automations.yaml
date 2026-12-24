@@ -2837,15 +2837,29 @@
       e: sensor.h2c_31b8bp611801347_ams_128_slot_1
 - id: '1798103081230'
   alias: 'Schlafzimmer: Lüften erinnern'
-  description: 'Push an Marcel. 9:00 Uhr: lüften, wenn CO₂ über 1.000 ppm oder Feuchte
-    ab 60 % liegt (Dräger X-node, Schwellen wie in willkommen-card.js). 21:00 Uhr:
-    immer, unabhängig von den Werten. Beide nur, wenn Marcel zu Hause und das Fenster
-    nicht offen ist. Nach 1 Stunde Lüften Meldung zum Schließen (7 bis 23 Uhr). Verlässt
-    Marcel das Haus bei offenem Fenster: Meldung. Angelegt 24.12.2026.'
+  description: 'Push an Marcel. Morgens: 5 Minuten nachdem das Handy zwischen 5 und
+    11 Uhr vom Ladegerät genommen wurde, spätestens 9:30 Uhr, höchstens einmal, wenn
+    CO₂ über 1.000 ppm oder Feuchte ab 60 % liegt (Dräger X-node, Schwellen wie in
+    willkommen-card.js). Testphase bis 07.01.2027. 21:00 Uhr: immer, unabhängig von
+    den Werten. Beide nur, wenn Marcel zu Hause und das Fenster nicht offen ist. Nach
+    1 Stunde Lüften Meldung zum Schließen (7 bis 23 Uhr). Verlässt Marcel das Haus
+    bei offenem Fenster: Meldung. Angelegt 24.12.2026.'
   triggers:
+  - trigger: state
+    entity_id: sensor.sm_f741b_battery_state
+    from:
+    - charging
+    - full
+    - not_charging
+    to: discharging
+    for:
+      minutes: 5
+    id: aufgestanden
+    note: 'Test bis 07.01.2027: Handy vom Ladegerät genommen = aufgestanden'
   - trigger: time
-    at: 09:00:00
+    at: 09:30:00
     id: morgen
+    note: Rückfall, falls das Aufstehen nicht erkannt wurde
   - trigger: time
     at: '21:00:00'
     id: abend
@@ -2877,31 +2891,47 @@
   - choose:
     - conditions:
       - condition: trigger
-        id: morgen
+        id:
+        - aufgestanden
+        - morgen
+      - condition: time
+        after: 05:00:00
+        before: '11:00:00'
       - condition: state
         entity_id: person.sauerm
         state: home
-      - condition: state
-        entity_id: binary_sensor.schlafzimmerfenster
-        state: 'off'
-      - condition: or
-        conditions:
-        - condition: numeric_state
-          entity_id: sensor.draeger_schlafzimmer_co2
-          above: 1000
-        - condition: numeric_state
-          entity_id: sensor.draeger_schlafzimmer_humidity
-          above: 59.9
+      - condition: template
+        value_template: '{{ (state_attr(''input_datetime.schlafzimmer_aufstehen_erkannt'',
+          ''timestamp'') or 0) < today_at(''05:00'').timestamp() }}'
+        note: Höchstens einmal pro Morgen
       sequence:
-      - action: notify.mobile_app_sm_f741b
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.schlafzimmer_aufstehen_erkannt
         data:
-          title: Schlafzimmer lüften
-          message: CO₂ {{ states('sensor.draeger_schlafzimmer_co2') }} ppm, Feuchte
-            {{ states('sensor.draeger_schlafzimmer_humidity') }} %. Fenster etwa 1
-            Stunde kippen.
+          datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+      - if:
+        - condition: state
+          entity_id: binary_sensor.schlafzimmerfenster
+          state: 'off'
+        - condition: or
+          conditions:
+          - condition: numeric_state
+            entity_id: sensor.draeger_schlafzimmer_co2
+            above: 1000
+          - condition: numeric_state
+            entity_id: sensor.draeger_schlafzimmer_humidity
+            above: 59.9
+        then:
+        - action: notify.mobile_app_sm_f741b
           data:
-            tag: schlafzimmer-lueften
-            clickAction: /dashboard-beleuctung/klima
+            title: Schlafzimmer lüften
+            message: CO₂ {{ states('sensor.draeger_schlafzimmer_co2') }} ppm, Feuchte
+              {{ states('sensor.draeger_schlafzimmer_humidity') }} %. Fenster etwa
+              1 Stunde kippen.
+            data:
+              tag: schlafzimmer-lueften
+              clickAction: /dashboard-beleuctung/klima
     - conditions:
       - condition: trigger
         id: abend
