@@ -2999,14 +2999,17 @@
   max: 5
 - id: '1798157096494'
   alias: Bilderrahmen – Zeiten, Wohnungstür und Flurlicht
-  description: 'Rahmen steht im Flur, Lichtsensor dort Tag und Nacht 0-1 lx (25.12.2026),
-    darum steuert HA das Display. 05:00-23:00 dauerhaft an, solange jemand zu Hause
-    ist. 23:00-05:00 oder wenn Marcel und Sarah beide weg sind: aus; Wohnungstür (LOQED),
-    Flurlicht oder Berührung wecken dann für 5 min. ''Bildschirm aus bei Dunkelheit''
-    in Frameware ist aus und muss es bleiben.'
+  description: 'Ziel: Rahmen im Flur ist an, solange jemand wach ist. 06:00-23:00
+    an, wenn jemand zu Hause ist. Ab 05:00 schon früher, sobald in der Wohnung ein
+    Licht angeht oder die Lüftungsregel das Aufstehen erkennt (Handy seit 5 min vom
+    Ladegerät). Nachts an, solange in Wohnzimmer, Esszimmer, Küche oder Büro Licht
+    brennt; 3 min nach dem letzten Licht aus. Sind Marcel und Sarah beide weg: aus.
+    In den Aus-Zeiten wecken Wohnungstür (LOQED), Flurlicht oder Berührung für 5 min.
+    Der Lichtsensor im Rahmen misst im Flur immer 0-1 lx, ''Bildschirm aus bei Dunkelheit''
+    in Frameware muss aus bleiben.'
   triggers:
   - trigger: time
-    at: 05:00:00
+    at: 06:00:00
     id: start
   - trigger: state
     entity_id:
@@ -3015,6 +3018,23 @@
     to: home
     id: start
     note: Jemand kommt heim
+  - trigger: state
+    entity_id:
+    - light.wohnzimmer_gesamt
+    - light.esszimmer_gesamt
+    - light.kuche_gesamt
+    - light.buro_gesamt
+    - light.flur_gesamt
+    - light.badezimmer_gesamt
+    - light.schlafzimmer_gesamt
+    from: 'off'
+    to: 'on'
+    id: morgen
+    note: Irgendein Licht in der Wohnung, zählt nur 05:00-07:00
+  - trigger: state
+    entity_id: input_datetime.schlafzimmer_aufstehen_erkannt
+    id: morgen
+    note: 'Wird von ''Schlafzimmer: Lüften erinnern'' gesetzt (Handy vom Ladegerät)'
   - trigger: time
     at: '23:00:00'
     id: ende
@@ -3024,6 +3044,23 @@
     for: 00:05:00
     id: ende
     note: Beide ausdrücklich weg, unknown zählt nicht
+  - trigger: template
+    value_template: '{{ not (is_state(''light.wohnzimmer_gesamt'',''on'') or is_state(''light.esszimmer_gesamt'',''on'')
+      or is_state(''light.kuche_gesamt'',''on'') or is_state(''light.buro_gesamt'',''on''))
+      }}'
+    for: 00:03:00
+    id: ende
+    note: Letztes Raumlicht seit 3 min aus
+  - trigger: state
+    entity_id:
+    - light.wohnzimmer_gesamt
+    - light.esszimmer_gesamt
+    - light.kuche_gesamt
+    - light.buro_gesamt
+    - light.flur_gesamt
+    from: 'off'
+    to: 'on'
+    id: anlass
   - trigger: state
     entity_id: lock.wohnungstur
     from: locked
@@ -3040,17 +3077,37 @@
     note: LOQED meldet beim Öffnen ca. 30 s lang die Schlüssel-ID, danach 255. Erfasst
       auch das Öffnen einer nur zugezogenen Tür.
   - trigger: state
-    entity_id: light.schalter_flurlicht
-    from: 'off'
-    to: 'on'
-    id: anlass
-  - trigger: state
     entity_id: switch.bilderrahmen_screen
     from: 'off'
     to: 'on'
     id: anlass
-    note: 'Berührung: außerhalb der Anzeigezeit nach 5 min wieder aus'
+    note: Berührung
   conditions:
+  - alias: Morgensignale nur 05:00-07:00
+    condition: or
+    conditions:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: morgen
+    - condition: time
+      after: 05:00:00
+      before: 07:00:00
+  - alias: 06:00 und Heimkommen nur tagsüber und wenn jemand da ist
+    condition: or
+    conditions:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: start
+    - condition: and
+      conditions:
+      - condition: time
+        after: 06:00:00
+        before: '23:00:00'
+      - condition: template
+        value_template: '{{ states(''person.sauerm'') in [''home'',''unknown'',''unavailable'']
+          or states(''person.sarah'') in [''home'',''unknown'',''unavailable''] }}'
   - alias: Schloss nur kurz nicht erreichbar zählt nicht als Öffnen
     condition: or
     conditions:
@@ -3069,27 +3126,6 @@
         id: ende
     then:
     - if:
-      - alias: Heimkommen nachts weckt nur über Tür oder Licht
-        condition: or
-        conditions:
-        - condition: not
-          conditions:
-          - condition: trigger
-            id: start
-        - condition: time
-          after: 05:00:00
-          before: '23:00:00'
-      - alias: 05:00 nur, wenn jemand da ist
-        condition: or
-        conditions:
-        - condition: not
-          conditions:
-          - condition: trigger
-            id: start
-        - condition: template
-          value_template: '{{ not (states(''person.sauerm'') not in [''home'',''unknown'',''unavailable'']
-            and states(''person.sarah'') not in [''home'',''unknown'',''unavailable''])
-            }}'
       - condition: state
         entity_id: switch.bilderrahmen_screen
         state: 'off'
@@ -3098,16 +3134,30 @@
         target:
           entity_id: switch.bilderrahmen_screen
     - delay: 00:05:00
-  - alias: Nur außerhalb der Anzeigezeit oder wenn beide weg sind
+  - alias: Aus nur, wenn beide weg sind oder nachts kein Raumlicht brennt
     condition: or
     conditions:
-    - condition: time
-      after: '23:00:00'
-      before: 05:00:00
     - condition: template
       value_template: '{{ states(''person.sauerm'') not in [''home'',''unknown'',''unavailable'']
         and states(''person.sarah'') not in [''home'',''unknown'',''unavailable'']
         }}'
+    - condition: and
+      conditions:
+      - condition: time
+        after: '23:00:00'
+        before: 05:05:00
+        note: 5 min Überhang, damit ein kurz vor 05:00 gelöschtes Licht den Rahmen
+          noch ausschaltet
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id:
+          - light.wohnzimmer_gesamt
+          - light.esszimmer_gesamt
+          - light.kuche_gesamt
+          - light.buro_gesamt
+          state: 'on'
+          match: any
   - condition: state
     entity_id: switch.bilderrahmen_screen
     state: 'on'
