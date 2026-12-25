@@ -2997,3 +2997,121 @@
           geschlossen wird
   mode: queued
   max: 5
+- id: '1798157096494'
+  alias: Bilderrahmen – Zeiten, Wohnungstür und Flurlicht
+  description: 'Rahmen steht im Flur, Lichtsensor dort Tag und Nacht 0-1 lx (25.12.2026),
+    darum steuert HA das Display. 05:00-23:00 dauerhaft an, solange jemand zu Hause
+    ist. 23:00-05:00 oder wenn Marcel und Sarah beide weg sind: aus; Wohnungstür (LOQED),
+    Flurlicht oder Berührung wecken dann für 5 min. ''Bildschirm aus bei Dunkelheit''
+    in Frameware ist aus und muss es bleiben.'
+  triggers:
+  - trigger: time
+    at: 05:00:00
+    id: start
+  - trigger: state
+    entity_id:
+    - person.sauerm
+    - person.sarah
+    to: home
+    id: start
+    note: Jemand kommt heim
+  - trigger: time
+    at: '23:00:00'
+    id: ende
+  - trigger: template
+    value_template: '{{ states(''person.sauerm'') not in [''home'',''unknown'',''unavailable'']
+      and states(''person.sarah'') not in [''home'',''unknown'',''unavailable''] }}'
+    for: 00:05:00
+    id: ende
+    note: Beide ausdrücklich weg, unknown zählt nicht
+  - trigger: state
+    entity_id: lock.wohnungstur
+    from: locked
+    to: unlocked
+    id: anlass
+    note: Aufgeschlossen
+  - trigger: state
+    entity_id: lock.wohnungstur
+    attribute: changed_by
+    not_to:
+    - KeyID 255
+    - 'KeyID '
+    id: tuer
+    note: LOQED meldet beim Öffnen ca. 30 s lang die Schlüssel-ID, danach 255. Erfasst
+      auch das Öffnen einer nur zugezogenen Tür.
+  - trigger: state
+    entity_id: light.schalter_flurlicht
+    from: 'off'
+    to: 'on'
+    id: anlass
+  - trigger: state
+    entity_id: switch.bilderrahmen_screen
+    from: 'off'
+    to: 'on'
+    id: anlass
+    note: 'Berührung: außerhalb der Anzeigezeit nach 5 min wieder aus'
+  conditions:
+  - alias: Schloss nur kurz nicht erreichbar zählt nicht als Öffnen
+    condition: or
+    conditions:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: tuer
+    - condition: state
+      entity_id: lock.wohnungstur
+      state: unlocked
+  actions:
+  - if:
+    - condition: not
+      conditions:
+      - condition: trigger
+        id: ende
+    then:
+    - if:
+      - alias: Heimkommen nachts weckt nur über Tür oder Licht
+        condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: trigger
+            id: start
+        - condition: time
+          after: 05:00:00
+          before: '23:00:00'
+      - alias: 05:00 nur, wenn jemand da ist
+        condition: or
+        conditions:
+        - condition: not
+          conditions:
+          - condition: trigger
+            id: start
+        - condition: template
+          value_template: '{{ not (states(''person.sauerm'') not in [''home'',''unknown'',''unavailable'']
+            and states(''person.sarah'') not in [''home'',''unknown'',''unavailable''])
+            }}'
+      - condition: state
+        entity_id: switch.bilderrahmen_screen
+        state: 'off'
+      then:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.bilderrahmen_screen
+    - delay: 00:05:00
+  - alias: Nur außerhalb der Anzeigezeit oder wenn beide weg sind
+    condition: or
+    conditions:
+    - condition: time
+      after: '23:00:00'
+      before: 05:00:00
+    - condition: template
+      value_template: '{{ states(''person.sauerm'') not in [''home'',''unknown'',''unavailable'']
+        and states(''person.sarah'') not in [''home'',''unknown'',''unavailable'']
+        }}'
+  - condition: state
+    entity_id: switch.bilderrahmen_screen
+    state: 'on'
+  - action: switch.turn_off
+    target:
+      entity_id: switch.bilderrahmen_screen
+  mode: restart

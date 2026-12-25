@@ -13,6 +13,7 @@ Erwartete Entities nach dem ersten MQTT-Connect (im Gerät prüfen, ggf. `_2`):
 
 Automationen:
 - `automation.bilderrahmen_nach_verbindung_neu_laden`: MQTT `availability = online` → reload, dann Schoner an.
+- `automation.bilderrahmen_zeiten_wohnungstur_und_flurlicht` (25.12.2026): Display 05:00–23:00 an, solange jemand zu Hause ist; nachts oder bei Abwesenheit wecken Wohnungstür (LOQED), Flurlicht oder Berührung für 5 min. Die Lichtabschaltung der App (im Flur immer 0–1 lx) muss aus bleiben.
 - Klingel → Dashboard: offen, es gibt noch keine Klingel-Entity.
 
 Ausführliche Doku (Gerät, ADB, WebView-Update): Projektordner `Smarthome/Doku/Bilderrahmen-PF1007.md`.
@@ -20,7 +21,7 @@ Ausführliche Doku (Gerät, ADB, WebView-Update): Projektordner `Smarthome/Doku/
 ## Spiegel-Dashboard (27.11.2026)
 
 `dashboard-spiegel` (nicht in der Seitenleiste), Panel-View `start` mit `custom:spiegel-card`
-(`www/spiegel-card.js`, Ressource `/local/spiegel-card.js?v=1`). Start-URL des Rahmens:
+(`www/spiegel-card.js`, Ressource `/local/spiegel-card.js?v=5`). Start-URL des Rahmens:
 `/dashboard-spiegel/start?kiosk` (`?kiosk` = Vollbild über Kopfzeile und Seitenleiste).
 
 Inhalt, nur gemeinsame Infos: Uhr, Datum, Wetter mit 4-Tage-Vorhersage, Innenklima, Sonne;

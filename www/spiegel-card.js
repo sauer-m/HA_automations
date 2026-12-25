@@ -304,7 +304,8 @@ const CSS = `
   font-family: Inter, 'Segoe UI', Roboto, sans-serif; display: grid; grid-template-columns: 1.08fr 1fr 1fr; grid-template-rows: 1fr auto;
   grid-column-gap: 44px; padding: 36px 44px 26px; overflow: hidden; -webkit-font-smoothing: antialiased; transition: opacity 1s; }
 .m.fs { position: fixed; left: 0; top: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; min-height: 0; z-index: 9999; }
-.m.night { opacity: .55; }
+/* Nachts abdunkeln per Schicht, nie per opacity: sonst scheint das HA-Seitenmenü durch */
+.m.night::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); pointer-events: none; z-index: 10; }
 section { min-width: 0; min-height: 0; }
 .i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .h { font-size: 13px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.42); margin: 4px 0 18px; }
