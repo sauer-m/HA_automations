@@ -1232,9 +1232,10 @@
   mode: queued
 - id: '1794090985861'
   alias: 'Haushaltsgeräte fertig: Alexa-Ansage'
-  description: Ansage auf 5 Echos, wenn WashData das Ende von Waschmaschine, Trockner
+  description: 'Ansage auf 5 Echos, wenn WashData das Ende von Waschmaschine, Trockner
     oder Spülmaschine meldet. Ruhezeit 21:00–07:00 (Marcel, 07.11.2026); Push kommt
-    unabhängig davon von WashData selbst.
+    unabhängig davon von WashData selbst. Seit 26.12.2026 über script.echo_ansage_leise:
+    feste Lautstärke je Echo, läuft dort schon etwas, bleibt die Lautstärke unverändert.'
   triggers:
   - trigger: state
     entity_id: sensor.waschmaschine_zustand
@@ -1257,18 +1258,20 @@
     before: '21:00:00'
     note: Ruhezeit laut Marcel 21–7 Uhr
   actions:
-  - action: notify.send_message
+  - action: script.turn_on
     target:
-      entity_id:
-      - notify.echo_dot_badezimmer_sprechen
-      - notify.echo_show_kuche_sprechen
-      - notify.fire_tv_cube_sprechen
-      - notify.echo_dot_esszimmer_sprechen
-      - notify.echo_dot_keller_sprechen
+      entity_id: script.echo_ansage_leise
     data:
-      message: '{{ meldung }}'
-    continue_on_error: true
-    note: Gleiche Räume wie die früheren alexa_media-Ansagen
+      variables:
+        echos:
+        - bad
+        - kueche
+        - wohnzimmer
+        - esszimmer
+        - keller
+        meldung: '{{ meldung }}'
+    note: Gleiche Räume wie bisher. Ohne titel, damit das Skript keinen eigenen Push
+      schickt (den schickt WashData).
   mode: parallel
 - id: '1794096366871'
   alias: 'Haushalt: tägliche Erinnerung'
@@ -3193,21 +3196,17 @@
   actions:
   - variables:
       drucker: '{{ trigger.id }}'
-      geraet: '{{ {''prusa_xl'': {''name'': ''Prusa'', ''player'': ''media_player.echo_dot_keller_2'',
-        ''echo'': ''notify.echo_dot_keller_sprechen'', ''lautstaerke'': 0.5, ''steckdose'':
+      geraet: '{{ {''prusa_xl'': {''name'': ''Prusa'', ''echo'': ''keller'', ''steckdose'':
         ''switch.prusa_xl_keller'', ''status'': ''sensor.prusa_xl'', ''leistung'':
         ''sensor.prusa_xl_keller_leistung'', ''max_watt'': 30, ''trocknung'': [],
-        ''zubehoer'': []}, ''a1_mini'': {''name'': ''A1 mini'', ''player'': ''media_player.echo_dot_esszimmer_2'',
-        ''echo'': ''notify.echo_dot_esszimmer_sprechen'', ''lautstaerke'': 0.4, ''steckdose'':
-        ''switch.buro_bambu_lab_a1_mini'', ''status'': ''sensor.a1mini_0309da442500462_druckstatus'',
+        ''zubehoer'': []}, ''a1_mini'': {''name'': ''A1 mini'', ''echo'': ''esszimmer'',
+        ''steckdose'': ''switch.buro_bambu_lab_a1_mini'', ''status'': ''sensor.a1mini_0309da442500462_druckstatus'',
         ''leistung'': ''sensor.buro_bambu_lab_a1_mini_leistung'', ''max_watt'': 30,
-        ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''name'': ''H2C'', ''player'':
-        ''media_player.echo_dot_esszimmer_2'', ''echo'': ''notify.echo_dot_esszimmer_sprechen'',
-        ''lautstaerke'': 0.4, ''steckdose'': ''switch.buro_bambu_lab_h2c'', ''status'':
-        ''sensor.buro_h2c_31b8bp611801347_druckstatus'', ''leistung'': ''sensor.buro_bambu_lab_h2c_leistung'',
-        ''max_watt'': 60, ''trocknung'': [''binary_sensor.h2c_ams_trocknet''], ''zubehoer'':
-        [''switch.buro_ams_2_pro_01'', ''switch.buro_ams_2_pro_02'', ''switch.buro_ams_ht'']}}[trigger.id]
-        }}'
+        ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''name'': ''H2C'', ''echo'':
+        ''esszimmer'', ''steckdose'': ''switch.buro_bambu_lab_h2c'', ''status'': ''sensor.buro_h2c_31b8bp611801347_druckstatus'',
+        ''leistung'': ''sensor.buro_bambu_lab_h2c_leistung'', ''max_watt'': 60, ''trocknung'':
+        [''binary_sensor.h2c_ams_trocknet''], ''zubehoer'': [''switch.buro_ams_2_pro_01'',
+        ''switch.buro_ams_2_pro_02'', ''switch.buro_ams_ht'']}}[trigger.id] }}'
       status: '{{ states(geraet.status) }}'
       aktiv: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'', ''running'',
         ''pause'', ''prepare'', ''slicing'', ''init''] }}'
@@ -3268,9 +3267,8 @@
           entity_id: script.echo_ansage_leise
         data:
           variables:
-            player: '{{ geraet.player }}'
-            sprechen: '{{ geraet.echo }}'
-            lautstaerke: '{{ geraet.lautstaerke }}'
+            echos:
+            - '{{ geraet.echo }}'
             meldung: '{{ meldung }}'
             titel: Druckbett {{ geraet.name }}
         note: script.turn_on wartet nicht auf das Ende der Ansage, die Taster bleiben

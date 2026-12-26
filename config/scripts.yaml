@@ -840,115 +840,164 @@ filament_zuweisen:
     response_variable: antwort
 echo_ansage_leise:
   alias: Echo-Ansage mit fester Lautstärke
-  description: 'Sagt eine Meldung auf einem Echo in fester Lautstärke an und stellt
-    danach die vorherige Lautstärke wieder her (Marcel, 26.12.2026: Ansagen dürfen
-    nie zu laut sein). Gesprochen wird erst, wenn der Echo die neue Lautstärke bestätigt
-    hat. In der Ruhezeit 21-7 Uhr, bei nicht erreichbarem Echo oder unbestätigter
-    Lautstärke kommt stattdessen ein Push an Marcel. Mode queued, damit eine zweite
-    Ansage nicht die abgesenkte Lautstärke als vorherige merkt.'
+  description: 'Sagt eine Meldung auf einem oder mehreren Echos an (Marcel, 26.12.2026:
+    Ansagen dürfen nie zu laut sein). Läuft auf einem Echo gerade etwas, bleibt dessen
+    Lautstärke unverändert. Sonst wird vorher die feste Lautstärke aus der Tabelle
+    eingestellt und danach die alte wiederhergestellt; gesprochen wird dort erst,
+    wenn der Echo die neue Lautstärke bestätigt hat. Ruhezeit 21-7 Uhr: keine Ansage.
+    Mit Feld titel kommt ein Push an Marcel, wenn kein Echo sprechen konnte. Mode
+    queued, damit eine zweite Ansage nicht die abgesenkte Lautstärke als alte merkt.'
   icon: mdi:volume-medium
   mode: queued
   max: 5
   fields:
-    player:
-      name: Echo (Media Player)
-      description: Entität der Integration Alexa Devices
+    echos:
+      name: Echos
+      description: Ein oder mehrere Räume
       required: true
       selector:
-        entity:
-          domain: media_player
-    sprechen:
-      name: Echo (Sprechen)
-      required: true
-      selector:
-        entity:
-          domain: notify
-    lautstaerke:
-      name: Lautstärke
-      description: 0.4 = 40 %
-      default: 0.4
-      selector:
-        number:
-          min: 0.1
-          max: 0.7
-          step: 0.05
+        select:
+          multiple: true
+          options:
+          - bad
+          - kueche
+          - wohnzimmer
+          - esszimmer
+          - keller
     meldung:
       name: Meldung
       required: true
       selector:
         text:
     titel:
-      name: Titel für den Push
-      required: true
+      name: Titel für den Ersatz-Push
+      description: Leer = kein Push, wenn nicht gesprochen werden kann
       selector:
         text:
   sequence:
   - variables:
-      ziel: '{{ lautstaerke | default(0.4) | float(0.4) }}'
-      vorher: '{{ state_attr(player, ''volume_level'') }}'
+      tabelle:
+        bad:
+          player: media_player.echo_dot_badezimmer_2
+          sprechen: notify.echo_dot_badezimmer_sprechen
+          ziel: 0.35
+        kueche:
+          player: media_player.echo_show_kuche_2
+          sprechen: notify.echo_show_kuche_sprechen
+          ziel: 0.4
+        wohnzimmer:
+          player: media_player.fire_tv_cube_2
+          sprechen: notify.fire_tv_cube_sprechen
+          ziel: 0
+        esszimmer:
+          player: media_player.echo_dot_esszimmer_2
+          sprechen: notify.echo_dot_esszimmer_sprechen
+          ziel: 0.4
+        keller:
+          player: media_player.echo_dot_keller_2
+          sprechen: notify.echo_dot_keller_sprechen
+          ziel: 0.5
+      plan: '{% set ns = namespace(l=[]) %}{% for e in ([echos] if echos is string
+        else echos) if e in tabelle and states(tabelle[e].player) not in [''unavailable'',
+        ''unknown''] %}{% set g = tabelle[e] %}{% set v = state_attr(g.player, ''volume_level'')
+        | float(-1) %}{% set ns.l = ns.l + [{''player'': g.player, ''sprechen'': g.sprechen,
+        ''ziel'': g.ziel, ''vorher'': v, ''stellen'': g.ziel > 0 and states(g.player)
+        != ''playing'' and (v - g.ziel) | abs >= 0.02}] %}{% endfor %}{{ ns.l }}'
+      stellen: '{{ plan | selectattr(''stellen'') | list }}'
+      bereit: []
+      zurueck: []
       gestellt: false
-      bereit: false
+    note: 'ziel = feste Lautstärke je Echo. ziel 0 beim Fire TV Cube: Er nimmt über
+      die Schnittstelle keine Lautstärke an (getestet 26.12.2026) und spricht mit
+      seiner eigenen.'
   - if:
     - condition: time
       after: 07:00:00
       before: '21:00:00'
-      note: Ruhezeit laut Marcel 21-7 Uhr, wie bei den Haushaltsgeräten.
-    - condition: template
-      value_template: '{{ is_number(vorher) }}'
+      note: Ruhezeit laut Marcel 21-7 Uhr.
     then:
-    - action: media_player.volume_set
-      target:
-        entity_id: '{{ player }}'
-      data:
-        volume_level: '{{ ziel }}'
-      continue_on_error: true
-    - wait_template: '{{ (state_attr(player, ''volume_level'') | float(9) - ziel)
-        | abs < 0.02 }}'
-      timeout:
-        seconds: 12
-      continue_on_timeout: true
-      note: Amazon bestätigt meist nach 1 s, manchmal erst nach etwa 8 s (gemessen
-        26.12.2026).
+    - if:
+      - condition: template
+        value_template: '{{ stellen | count > 0 }}'
+      then:
+      - repeat:
+          for_each: '{{ stellen }}'
+          sequence:
+          - action: media_player.volume_set
+            target:
+              entity_id: '{{ repeat.item.player }}'
+            data:
+              volume_level: '{{ repeat.item.ziel }}'
+            continue_on_error: true
+      - wait_template: '{% set ns = namespace(ok=true) %}{% for g in stellen %}{%
+          if (state_attr(g.player, ''volume_level'') | float(9) - g.ziel) | abs >=
+          0.02 %}{% set ns.ok = false %}{% endif %}{% endfor %}{{ ns.ok }}'
+        timeout:
+          seconds: 12
+        continue_on_timeout: true
+        note: Amazon bestätigt meist nach 1 s, manchmal erst nach etwa 8 s (gemessen
+          26.12.2026).
+      - variables:
+          gestellt: true
     - variables:
-        gestellt: true
-        bereit: '{{ wait.completed }}'
+        bereit: '{% set ns = namespace(l=[]) %}{% for g in plan if not g.stellen or
+          (state_attr(g.player, ''volume_level'') | float(9) - g.ziel) | abs < 0.02
+          %}{% set ns.l = ns.l + [g.sprechen] %}{% endfor %}{{ ns.l }}'
   - if:
     - condition: template
-      value_template: '{{ bereit }}'
+      value_template: '{{ bereit | count > 0 }}'
     then:
     - action: notify.send_message
       target:
-        entity_id: '{{ sprechen }}'
+        entity_id: '{{ bereit }}'
       data:
         message: '{{ meldung }}'
       continue_on_error: true
-    - delay:
-        seconds: '{{ 5 + (meldung | length / 12) | round(0, ''ceil'') | int }}'
-      note: 'Ansage ausreden lassen: 5 s Anlauf plus etwa 12 Zeichen pro Sekunde.
-        Zu früh zurückgestellt wäre das Ende wieder laut.'
+    - if:
+      - condition: template
+        value_template: '{{ stellen | count > 0 }}'
+      then:
+      - delay:
+          seconds: '{{ 5 + (meldung | length / 12) | round(0, ''ceil'') | int }}'
+        note: 'Ansage ausreden lassen: 5 s Anlauf plus etwa 12 Zeichen pro Sekunde.
+          Zu früh zurückgestellt wäre das Ende wieder laut.'
     else:
-    - action: notify.mobile_app_sm_f741b
-      data:
-        title: '{{ titel }}'
-        message: '{{ meldung }}'
+    - if:
+      - condition: template
+        value_template: '{{ titel | default('''', true) | length > 0 }}'
+      then:
+      - action: notify.mobile_app_sm_f741b
         data:
-          tag: '{{ titel | slugify }}'
-      continue_on_error: true
+          title: '{{ titel }}'
+          message: '{{ meldung }}'
+          data:
+            tag: '{{ titel | slugify }}'
+        continue_on_error: true
   - if:
     - condition: template
-      value_template: '{{ gestellt and (not bereit or (state_attr(player, ''volume_level'')
-        | float(9) - ziel) | abs < 0.02) }}'
+      value_template: '{{ gestellt }}'
     then:
+    - variables:
+        zurueck: '{% set ns = namespace(l=[]) %}{% for g in stellen if g.vorher >=
+          0 and (g.sprechen not in bereit or (state_attr(g.player, ''volume_level'')
+          | float(9) - g.ziel) | abs < 0.02) %}{% set ns.l = ns.l + [g] %}{% endfor
+          %}{{ ns.l }}'
+      note: Nicht zurückstellen, wenn jemand die Lautstärke während der Ansage selbst
+        geändert hat.
     - repeat:
         sequence:
-        - action: media_player.volume_set
-          target:
-            entity_id: '{{ player }}'
-          data:
-            volume_level: '{{ vorher }}'
-          continue_on_error: true
-        - wait_template: '{{ (state_attr(player, ''volume_level'') | float(9) - vorher)
-            | abs < 0.02 }}'
+        - repeat:
+            for_each: '{{ zurueck }}'
+            sequence:
+            - action: media_player.volume_set
+              target:
+                entity_id: '{{ repeat.item.player }}'
+              data:
+                volume_level: '{{ repeat.item.vorher }}'
+              continue_on_error: true
+        - wait_template: '{% set ns = namespace(ok=true) %}{% for g in zurueck %}{%
+            if (state_attr(g.player, ''volume_level'') | float(9) - g.vorher) | abs
+            >= 0.02 %}{% set ns.ok = false %}{% endif %}{% endfor %}{{ ns.ok }}'
           timeout:
             seconds: 12
           continue_on_timeout: true
@@ -956,6 +1005,4 @@ echo_ansage_leise:
         - condition: template
           value_template: '{{ wait.completed or repeat.index >= 2 }}'
       note: Auf die Bestätigung warten, sonst merkt sich eine direkt folgende Ansage
-        den abgesenkten Wert als vorherigen.
-    note: Nicht zurückstellen, wenn jemand die Lautstärke während der Ansage selbst
-      geändert hat.
+        den abgesenkten Wert als alten.
