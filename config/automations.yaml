@@ -3171,10 +3171,11 @@
     Belegung nach Marcels Vorgabe vom 26.12.2026: Oben kurz = einschalten. Oben halten
     = ausschalten, aber nur wenn erlaubt (Drucksperre im Skript drucker_steckdose_schalten:
     Druck, AMS-Trocknung, zu hohe Leistung; zusätzlich gesperrt bei unbekanntem Druckstatus).
-    Unten halten = Druckbett freigeben, gesperrt solange der Drucker druckt. Achtung:
-    Die Freigabe startet bei A1 mini und H2C den nächsten Auftrag der Bambuddy-Warteschlange,
-    deshalb Halten statt kurzem Druck. Das + im Topic passt auf beide Zigbee-Netze
-    (zigbee2mqtt und zigbee2mqtt_keller).'
+    Unten halten = Druckbett freigeben, gesperrt solange der Drucker druckt; Bestätigung
+    per Sprache (Büro: Echo Dot Esszimmer, Prusa: Echo Dot Keller), in der Ruhezeit
+    21-7 Uhr stattdessen als Push an Marcel. Achtung: Die Freigabe startet bei A1
+    mini und H2C den nächsten Auftrag der Bambuddy-Warteschlange, deshalb Halten statt
+    kurzem Druck. Das + im Topic passt auf beide Zigbee-Netze (zigbee2mqtt und zigbee2mqtt_keller).'
   triggers:
   - trigger: mqtt
     topic: +/Taster Prusa XL/action
@@ -3192,17 +3193,23 @@
   actions:
   - variables:
       drucker: '{{ trigger.id }}'
-      geraet: '{{ {''prusa_xl'': {''steckdose'': ''switch.prusa_xl_keller'', ''status'':
-        ''sensor.prusa_xl'', ''leistung'': ''sensor.prusa_xl_keller_leistung'', ''max_watt'':
-        30, ''trocknung'': [], ''zubehoer'': []}, ''a1_mini'': {''steckdose'': ''switch.buro_bambu_lab_a1_mini'',
-        ''status'': ''sensor.a1mini_0309da442500462_druckstatus'', ''leistung'': ''sensor.buro_bambu_lab_a1_mini_leistung'',
-        ''max_watt'': 30, ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''steckdose'':
-        ''switch.buro_bambu_lab_h2c'', ''status'': ''sensor.buro_h2c_31b8bp611801347_druckstatus'',
-        ''leistung'': ''sensor.buro_bambu_lab_h2c_leistung'', ''max_watt'': 60, ''trocknung'':
-        [''binary_sensor.h2c_ams_trocknet''], ''zubehoer'': [''switch.buro_ams_2_pro_01'',
-        ''switch.buro_ams_2_pro_02'', ''switch.buro_ams_ht'']}}[trigger.id] }}'
+      geraet: '{{ {''prusa_xl'': {''name'': ''Prusa'', ''echo'': ''notify.echo_dot_keller_sprechen'',
+        ''steckdose'': ''switch.prusa_xl_keller'', ''status'': ''sensor.prusa_xl'',
+        ''leistung'': ''sensor.prusa_xl_keller_leistung'', ''max_watt'': 30, ''trocknung'':
+        [], ''zubehoer'': []}, ''a1_mini'': {''name'': ''A1 mini'', ''echo'': ''notify.echo_dot_esszimmer_sprechen'',
+        ''steckdose'': ''switch.buro_bambu_lab_a1_mini'', ''status'': ''sensor.a1mini_0309da442500462_druckstatus'',
+        ''leistung'': ''sensor.buro_bambu_lab_a1_mini_leistung'', ''max_watt'': 30,
+        ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''name'': ''H2C'', ''echo'':
+        ''notify.echo_dot_esszimmer_sprechen'', ''steckdose'': ''switch.buro_bambu_lab_h2c'',
+        ''status'': ''sensor.buro_h2c_31b8bp611801347_druckstatus'', ''leistung'':
+        ''sensor.buro_bambu_lab_h2c_leistung'', ''max_watt'': 60, ''trocknung'': [''binary_sensor.h2c_ams_trocknet''],
+        ''zubehoer'': [''switch.buro_ams_2_pro_01'', ''switch.buro_ams_2_pro_02'',
+        ''switch.buro_ams_ht'']}}[trigger.id] }}'
       status: '{{ states(geraet.status) }}'
-    note: Dieselben Werte wie im Auto-Aus (packages/drucker_strom.yaml).
+      aktiv: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'', ''running'',
+        ''pause'', ''prepare'', ''slicing'', ''init''] }}'
+      bett: {}
+    note: Schaltwerte wie im Auto-Aus (packages/drucker_strom.yaml).
   - choose:
     - conditions:
       - condition: template
@@ -3240,12 +3247,52 @@
       sequence:
       - if:
         - condition: template
-          value_template: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'',
-            ''running'', ''pause'', ''prepare'', ''slicing'', ''init''] }}'
+          value_template: '{{ not aktiv }}'
         then:
-        - stop: 'Freigabe gesperrt: Drucker ist aktiv ({{ status }}).'
-      - action: script.druckbett_freigeben
-        data:
-          drucker: '{{ drucker }}'
-  mode: queued
-  max: 5
+        - action: script.druckbett_freigeben
+          data:
+            drucker: '{{ drucker }}'
+          response_variable: bett
+          continue_on_error: true
+      - variables:
+          meldung: '{{ ''Druckbett nicht freigegeben. '' ~ geraet.name ~ '' ist noch
+            beschäftigt.'' if aktiv else ''Druckbett '' ~ geraet.name ~ '' freigegeben.''
+            if (bett | default({}, true)).get(''bambuddy'') in [''ok'', ''ohne'']
+            else ''Achtung: Bambuddy hat die Freigabe für '' ~ geraet.name ~ '' nicht
+            angenommen.'' }}'
+      - parallel:
+        - choose:
+          - conditions:
+            - condition: time
+              after: 07:00:00
+              before: '21:00:00'
+              note: Ruhezeit laut Marcel 21-7 Uhr, wie bei den Haushaltsgeräten.
+            - condition: template
+              value_template: '{{ states(geraet.echo) != ''unavailable'' }}'
+            sequence:
+            - action: notify.send_message
+              target:
+                entity_id: '{{ geraet.echo }}'
+              data:
+                message: '{{ meldung }}'
+              continue_on_error: true
+          default:
+          - action: notify.mobile_app_sm_f741b
+            data:
+              title: Druckbett {{ geraet.name }}
+              message: '{{ meldung }}'
+              data:
+                tag: druckbett_{{ drucker }}
+            continue_on_error: true
+            note: 'Ruhezeit oder Echo nicht erreichbar: Push statt Sprache.'
+        - wait_for_trigger:
+          - trigger: mqtt
+            topic: '{{ trigger.topic }}'
+            payload: brightness_stop
+          timeout:
+            seconds: 5
+          continue_on_timeout: true
+          note: Der Taster meldet das Halten mehrfach. Bis zum Loslassen warten, damit
+            nur eine Bestätigung kommt (mode single).
+  mode: single
+  max_exceeded: silent

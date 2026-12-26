@@ -119,6 +119,16 @@ script:
             then:
               - stop: "Bett frei gemerkt, aber Bambuddy-Schlüssel fehlt oder ist ungültig"
                 error: true
+      # Rückmeldung für Aufrufer (Drucker-Taster, seit 26.12.2026):
+      # ok = angenommen oder Bambuddy wartete nicht, ohne = Drucker nicht in Bambuddy.
+      - variables:
+          ergebnis:
+            bambuddy: >-
+              {{ 'ohne' if bambuddy_id | int(0) == 0
+                 else 'ok' if antwort is defined and antwort.status in [200, 400]
+                 else 'fehler' }}
+      - stop: Druckbett freigegeben
+        response_variable: ergebnis
 
 automation:
   - id: druckbett_nach_druckende_belegt
