@@ -3166,13 +3166,15 @@
       entity_id: switch.bilderrahmen_screen
   mode: restart
 - id: '1798239247374'
-  alias: 'Drucker-Taster BILRESA: einschalten und Druckbett freigeben'
+  alias: 'Drucker-Taster BILRESA: einschalten, ausschalten und Druckbett freigeben'
   description: 'Drei IKEA BILRESA (zwei Tasten, E2489) per Zigbee, je einer pro Drucker.
-    Oben kurz = Drucker einschalten (nie aus, Vorgabe 11.12.2026). Unten ca. 1 s halten
-    = Druckbett freigeben, gesperrt solange der Drucker druckt. Achtung: Die Freigabe
-    startet bei A1 mini und H2C den nächsten Auftrag der Bambuddy-Warteschlange, deshalb
-    Halten statt kurzem Druck. Das + im Topic passt auf beide Zigbee-Netze (zigbee2mqtt
-    und zigbee2mqtt_keller).'
+    Belegung nach Marcels Vorgabe vom 26.12.2026: Oben kurz = einschalten. Oben halten
+    = ausschalten, aber nur wenn erlaubt (Drucksperre im Skript drucker_steckdose_schalten:
+    Druck, AMS-Trocknung, zu hohe Leistung; zusätzlich gesperrt bei unbekanntem Druckstatus).
+    Unten halten = Druckbett freigeben, gesperrt solange der Drucker druckt. Achtung:
+    Die Freigabe startet bei A1 mini und H2C den nächsten Auftrag der Bambuddy-Warteschlange,
+    deshalb Halten statt kurzem Druck. Das + im Topic passt auf beide Zigbee-Netze
+    (zigbee2mqtt und zigbee2mqtt_keller).'
   triggers:
   - trigger: mqtt
     topic: +/Taster Prusa XL/action
@@ -3185,28 +3187,65 @@
     id: h2c
   conditions:
   - condition: template
-    value_template: '{{ trigger.payload in [''on'', ''brightness_move_down''] }}'
+    value_template: '{{ trigger.payload in [''on'', ''brightness_move_up'', ''brightness_move_down'']
+      }}'
   actions:
   - variables:
       drucker: '{{ trigger.id }}'
-      status: '{{ states({''prusa_xl'': ''sensor.prusa_xl'', ''a1_mini'': ''sensor.a1mini_0309da442500462_druckstatus'',
-        ''h2c'': ''sensor.buro_h2c_31b8bp611801347_druckstatus''}[trigger.id]) }}'
-  - if:
-    - condition: template
-      value_template: '{{ trigger.payload == ''on'' }}'
-    then:
-    - action: switch.turn_on
-      target:
-        entity_id: switch.{{ drucker }}_einschalten
-    else:
-    - if:
+      geraet: '{{ {''prusa_xl'': {''steckdose'': ''switch.prusa_xl_keller'', ''status'':
+        ''sensor.prusa_xl'', ''leistung'': ''sensor.prusa_xl_keller_leistung'', ''max_watt'':
+        30, ''trocknung'': [], ''zubehoer'': []}, ''a1_mini'': {''steckdose'': ''switch.buro_bambu_lab_a1_mini'',
+        ''status'': ''sensor.a1mini_0309da442500462_druckstatus'', ''leistung'': ''sensor.buro_bambu_lab_a1_mini_leistung'',
+        ''max_watt'': 30, ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''steckdose'':
+        ''switch.buro_bambu_lab_h2c'', ''status'': ''sensor.buro_h2c_31b8bp611801347_druckstatus'',
+        ''leistung'': ''sensor.buro_bambu_lab_h2c_leistung'', ''max_watt'': 60, ''trocknung'':
+        [''binary_sensor.h2c_ams_trocknet''], ''zubehoer'': [''switch.buro_ams_2_pro_01'',
+        ''switch.buro_ams_2_pro_02'', ''switch.buro_ams_ht'']}}[trigger.id] }}'
+      status: '{{ states(geraet.status) }}'
+    note: Dieselben Werte wie im Auto-Aus (packages/drucker_strom.yaml).
+  - choose:
+    - conditions:
       - condition: template
-        value_template: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'',
-          ''running'', ''pause'', ''prepare'', ''slicing'', ''init''] }}'
-      then:
-      - stop: 'Freigabe gesperrt: Drucker ist aktiv ({{ status }}).'
-    - action: script.druckbett_freigeben
-      data:
-        drucker: '{{ drucker }}'
+        value_template: '{{ trigger.payload == ''on'' }}'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.{{ drucker }}_einschalten
+    - conditions:
+      - condition: template
+        value_template: '{{ trigger.payload == ''brightness_move_up'' }}'
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ status in [''unavailable'', ''unknown'', ''offline'']
+            }}'
+        then:
+        - stop: 'Ausschalten gesperrt: Druckstatus unbekannt ({{ status }}).'
+        note: Ohne Status lässt sich ein laufender Druck nicht ausschließen.
+      - action: script.drucker_steckdose_schalten
+        continue_on_error: true
+        data:
+          steckdose: '{{ geraet.steckdose }}'
+          status: '{{ geraet.status }}'
+          leistung: '{{ geraet.leistung }}'
+          max_watt: '{{ geraet.max_watt }}'
+          trocknung: '{{ geraet.trocknung }}'
+          zubehoer: '{{ geraet.zubehoer }}'
+          aktion: aus
+        note: Das Skript bricht bei gesperrtem Ausschalten mit Fehler ab, das ist
+          gewollt.
+    - conditions:
+      - condition: template
+        value_template: '{{ trigger.payload == ''brightness_move_down'' }}'
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'',
+            ''running'', ''pause'', ''prepare'', ''slicing'', ''init''] }}'
+        then:
+        - stop: 'Freigabe gesperrt: Drucker ist aktiv ({{ status }}).'
+      - action: script.druckbett_freigeben
+        data:
+          drucker: '{{ drucker }}'
   mode: queued
   max: 5
