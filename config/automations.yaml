@@ -3284,3 +3284,137 @@
           nur eine Bestätigung kommt (mode single).
   mode: single
   max_exceeded: silent
+- id: '1798319919899'
+  alias: Badlicht bei Ausfall neu starten
+  description: 'Lampe 5 Min. offline, Bad seit 2 Min. leer und Relais an -> Lampe
+    über den Shelly 15 s stromlos machen, höchstens zweimal pro Ausfall. Danach Hauptlicht
+    wieder aus, wenn es laut Verbrauch vorher aus war. Anlass 26.12.2026: Lampe kam
+    nach einer WLAN-Störung 8 Stunden nicht von selbst zurück.'
+  triggers:
+  - trigger: state
+    entity_id: light.badezimmerlicht
+    to: unavailable
+    for:
+      minutes: 5
+    id: lampe_offline
+  - trigger: state
+    entity_id: binary_sensor.prasenzmelder_badezimmer_presence
+    to: 'off'
+    for:
+      minutes: 2
+    id: bad_leer
+  - trigger: state
+    entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+    to: 'on'
+    for:
+      minutes: 5
+    id: shelly_zurueck
+    note: Falls der Shelly bei derselben WLAN-Störung auch weg war.
+  conditions:
+  - condition: state
+    entity_id: light.badezimmerlicht
+    state: unavailable
+    for:
+      minutes: 5
+  - condition: state
+    entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+    state: 'on'
+    note: Shelly hängt am selben Repeater. Ist er nicht erreichbar, ist das WLAN gestört
+      und ein Neustart sinnlos.
+  - condition: state
+    entity_id: binary_sensor.prasenzmelder_badezimmer_presence
+    state: 'off'
+    for:
+      minutes: 2
+  - condition: template
+    value_template: '{{ this.attributes.get(''last_triggered'') is none or this.attributes.last_triggered
+      < states[''light.badezimmerlicht''].last_changed }}'
+    note: 'Nur ein Lauf pro Ausfall: letzter Lauf muss vor Beginn dieses Ausfalls
+      liegen.'
+  actions:
+  - variables:
+      leistung_vorher: '{{ states(''sensor.badezimmer_schaltausgang_badezimmerlicht_leistung'')
+        | float(0) }}'
+  - alias: Höchstens zwei Neustarts
+    repeat:
+      while:
+      - condition: template
+        value_template: '{{ repeat.index <= 2 }}'
+      - condition: state
+        entity_id: light.badezimmerlicht
+        state: unavailable
+      - condition: state
+        entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+        state: 'on'
+      - condition: state
+        entity_id: binary_sensor.prasenzmelder_badezimmer_presence
+        state: 'off'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+        continue_on_error: true
+      - delay:
+          seconds: 15
+      - alias: Relais sicher wieder an
+        note: Bis zu 10 Min. wiederholen, damit die Lampe bei einem WLAN-Aussetzer
+          nicht stromlos bleibt.
+        repeat:
+          sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+            continue_on_error: true
+          - wait_template: '{{ is_state(''switch.badezimmer_schaltausgang_badezimmerlicht'',
+              ''on'') }}'
+            timeout:
+              seconds: 10
+            continue_on_timeout: true
+          until:
+          - condition: or
+            conditions:
+            - condition: state
+              entity_id: switch.badezimmer_schaltausgang_badezimmerlicht
+              state: 'on'
+            - condition: template
+              value_template: '{{ repeat.index >= 60 }}'
+      - wait_template: '{{ states(''light.badezimmerlicht'') in [''on'', ''off'']
+          }}'
+        timeout:
+          minutes: 2
+        continue_on_timeout: true
+  - condition: state
+    entity_id: light.badezimmerlicht
+    state:
+    - 'on'
+    - 'off'
+  - delay:
+      seconds: 3
+  - alias: Hauptlicht aus, wenn es vorher aus war
+    note: Standby 0 W, Backlight bis ca. 2 W, Hauptlicht darüber.
+    if:
+    - condition: template
+      value_template: '{{ leistung_vorher < 3 }}'
+    - condition: state
+      entity_id: light.badezimmerlicht
+      state: 'on'
+    then:
+    - action: light.turn_off
+      target:
+        entity_id: light.badezimmerlicht
+      continue_on_error: true
+  - alias: Backlight aus, wenn das Bad leer ist
+    if:
+    - condition: state
+      entity_id: binary_sensor.prasenzmelder_badezimmer_presence
+      state: 'off'
+    - condition: state
+      entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+      state: 'on'
+    then:
+    - action: light.turn_off
+      target:
+        entity_id: light.badezimmerlicht_hintergrundbeleuchtung
+      continue_on_error: true
+  mode: single
+  max_exceeded: silent
