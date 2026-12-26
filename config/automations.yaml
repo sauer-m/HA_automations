@@ -3418,3 +3418,160 @@
       continue_on_error: true
   mode: single
   max_exceeded: silent
+- id: '1798320894336'
+  alias: Wartung - Funkgeräte an Uptime Kuma
+  description: Meldet alle 10 Minuten je Funkgerät (Zigbee, Thread, Homematic, LoRaWAN)
+    an Uptime Kuma, ob es erreichbar ist. Schweigt, wenn die zugehörige Zentrale weg
+    ist, denn die hat eigene Monitore. min = Minuten nicht verfügbar bis zur Störung,
+    alter = Minuten ohne neue Daten bis zur Störung. Schlüssel k gehört zu Wartung/uptime-kuma/funkgeraete_anlegen.py.
+    Seit 26.12.2026.
+  triggers:
+  - trigger: time_pattern
+    minutes: /10
+  conditions: []
+  actions:
+  - repeat:
+      for_each:
+      - k: zbpraesbuero
+        e: binary_sensor.prasenzmelder_buro_presence
+        n: zb
+        min: 10
+      - k: zbpraesbad
+        e: binary_sensor.prasenzmelder_badezimmer_presence
+        n: zb
+        min: 10
+      - k: zbstarkvind
+        e: fan.luftreiniger_schlafzimmer
+        n: zb
+        min: 10
+      - k: zbvindstyrka
+        e: sensor.0x348d13fffe52a975_humidity
+        n: zb
+        min: 10
+      - k: zbrollo
+        e: cover.rollo_schlafzimmer
+        n: zb
+        min: 10
+      - k: zbmonstera
+        e: sensor.pflanze_monstera_wohnzimmer_soil_moisture
+        n: zb
+        min: 10
+      - k: zbrauch
+        e: binary_sensor.rauchmelder_flur_smoke
+        n: zb
+        min: 10
+      - k: zbschalterbad
+        e: sensor.lichtschalter_badezimmer_zb_battery
+        n: zb
+        min: 10
+      - k: zbkaffee
+        e: sensor.schalter_kuche_kaffeemaschine_battery
+        n: zb
+        min: 10
+      - k: zbprusaxl
+        e: sensor.0xb4e3f9fffebdf326_battery
+        n: zb
+        min: 10
+      - k: zbknopfnacht
+        e: sensor.lichtschalter_nachttischlampe_battery
+        n: zb
+        min: 10
+      - k: zbtasterh2c
+        e: sensor.taster_h2c_battery
+        n: zb
+        min: 10
+      - k: zbtastera1
+        e: sensor.taster_a1_mini_battery
+        n: zb
+        min: 10
+      - k: zbtasterxl
+        e: sensor.taster_prusa_xl_battery
+        n: zb
+        min: 10
+      - k: thsz
+        e: sensor.schlafzimmer_timmerflotte_3_temperatur
+        n: th
+        min: 180
+      - k: thbad
+        e: sensor.badezimmer_timmerflotte_temperatur
+        n: th
+        min: 180
+      - k: thbilresa
+        e: sensor.schlafzimmer_bilresa_scroll_wheel_sz_ntl_batterie
+        n: th
+        min: 720
+      - k: hmcloud
+        e: binary_sensor.cloud_connection
+        n: ''
+        min: 30
+      - k: hmhkbad
+        e: sensor.heizkorperthermostat_badezimmer_temperature
+        n: hm
+        min: 30
+      - k: hmhksz
+        e: sensor.heizkorperthermostat_schlafzimmer_temperature
+        n: hm
+        min: 30
+      - k: hmhkez
+        e: sensor.heizkorperthermostat_esszimmer_temperature
+        n: hm
+        min: 30
+      - k: hmhkwz
+        e: sensor.heizkorperthermostat_wohnzimmer_temperature
+        n: hm
+        min: 30
+      - k: hmwandwz
+        e: sensor.wohnzimmerthermostat_temperature
+        n: hm
+        min: 30
+      - k: hmfbad
+        e: binary_sensor.badezimmerfenster
+        n: hm
+        min: 30
+      - k: hmfsz
+        e: binary_sensor.schlafzimmerfenster
+        n: hm
+        min: 30
+      - k: hmfez
+        e: binary_sensor.esszimmerfenster
+        n: hm
+        min: 30
+      - k: hmfwz
+        e: binary_sensor.wohnzimmerfenster
+        n: hm
+        min: 30
+      - k: hmterrasse
+        e: binary_sensor.terrassentur
+        n: hm
+        min: 30
+      - k: hmsteckdose
+        e: switch.steckdose_schlafzimmer
+        n: hm
+        min: 30
+      - k: lorastrom
+        e: sensor.stromzaehler_ais01_rssi
+        n: ''
+        alter: 180
+      sequence:
+      - variables:
+          status: '{% set i = repeat.item %}{% set s = states[i.e] %}{% set th = [''sensor.schlafzimmer_timmerflotte_3_temperatur'',''sensor.badezimmer_timmerflotte_temperatur'',''sensor.schlafzimmer_bilresa_scroll_wheel_sz_ntl_batterie'']
+            %}{% set zentrale = {''zb'': is_state(''binary_sensor.zigbee2mqtt_bridge_connection_state'',''on''),
+            ''hm'': is_state(''binary_sensor.cloud_connection'',''on''), ''th'': th
+            | reject(''is_state'',''unavailable'') | list | count > 0}.get(i.n, true)
+            %}{% if not zentrale %}still{% elif s is none %}down{% elif i.alter is
+            defined %}{{ ''down'' if (now() - s.last_reported).total_seconds() > i.alter
+            * 60 else ''up'' }}{% elif s.state == ''unavailable'' or (i.k == ''hmcloud''
+            and s.state != ''on'') %}{{ ''down'' if (now() - s.last_changed).total_seconds()
+            > i.min * 60 else ''still'' }}{% else %}up{% endif %}'
+      - if:
+        - condition: template
+          value_template: '{{ status in [''up'',''down''] }}'
+        then:
+        - action: rest_command.kuma_funk
+          data:
+            key: '{{ repeat.item.k }}'
+            status: '{{ status }}'
+            msg: '{{ ''OK'' if status == ''up'' else ''Nicht erreichbar laut Home
+              Assistant'' }}'
+          continue_on_error: true
+  mode: single
