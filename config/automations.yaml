@@ -3193,18 +3193,21 @@
   actions:
   - variables:
       drucker: '{{ trigger.id }}'
-      geraet: '{{ {''prusa_xl'': {''name'': ''Prusa'', ''echo'': ''notify.echo_dot_keller_sprechen'',
-        ''steckdose'': ''switch.prusa_xl_keller'', ''status'': ''sensor.prusa_xl'',
-        ''leistung'': ''sensor.prusa_xl_keller_leistung'', ''max_watt'': 30, ''trocknung'':
-        [], ''zubehoer'': []}, ''a1_mini'': {''name'': ''A1 mini'', ''echo'': ''notify.echo_dot_esszimmer_sprechen'',
-        ''steckdose'': ''switch.buro_bambu_lab_a1_mini'', ''status'': ''sensor.a1mini_0309da442500462_druckstatus'',
+      geraet: '{{ {''prusa_xl'': {''name'': ''Prusa'', ''player'': ''media_player.echo_dot_keller_2'',
+        ''echo'': ''notify.echo_dot_keller_sprechen'', ''lautstaerke'': 0.5, ''steckdose'':
+        ''switch.prusa_xl_keller'', ''status'': ''sensor.prusa_xl'', ''leistung'':
+        ''sensor.prusa_xl_keller_leistung'', ''max_watt'': 30, ''trocknung'': [],
+        ''zubehoer'': []}, ''a1_mini'': {''name'': ''A1 mini'', ''player'': ''media_player.echo_dot_esszimmer_2'',
+        ''echo'': ''notify.echo_dot_esszimmer_sprechen'', ''lautstaerke'': 0.4, ''steckdose'':
+        ''switch.buro_bambu_lab_a1_mini'', ''status'': ''sensor.a1mini_0309da442500462_druckstatus'',
         ''leistung'': ''sensor.buro_bambu_lab_a1_mini_leistung'', ''max_watt'': 30,
-        ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''name'': ''H2C'', ''echo'':
-        ''notify.echo_dot_esszimmer_sprechen'', ''steckdose'': ''switch.buro_bambu_lab_h2c'',
-        ''status'': ''sensor.buro_h2c_31b8bp611801347_druckstatus'', ''leistung'':
-        ''sensor.buro_bambu_lab_h2c_leistung'', ''max_watt'': 60, ''trocknung'': [''binary_sensor.h2c_ams_trocknet''],
-        ''zubehoer'': [''switch.buro_ams_2_pro_01'', ''switch.buro_ams_2_pro_02'',
-        ''switch.buro_ams_ht'']}}[trigger.id] }}'
+        ''trocknung'': [], ''zubehoer'': []}, ''h2c'': {''name'': ''H2C'', ''player'':
+        ''media_player.echo_dot_esszimmer_2'', ''echo'': ''notify.echo_dot_esszimmer_sprechen'',
+        ''lautstaerke'': 0.4, ''steckdose'': ''switch.buro_bambu_lab_h2c'', ''status'':
+        ''sensor.buro_h2c_31b8bp611801347_druckstatus'', ''leistung'': ''sensor.buro_bambu_lab_h2c_leistung'',
+        ''max_watt'': 60, ''trocknung'': [''binary_sensor.h2c_ams_trocknet''], ''zubehoer'':
+        [''switch.buro_ams_2_pro_01'', ''switch.buro_ams_2_pro_02'', ''switch.buro_ams_ht'']}}[trigger.id]
+        }}'
       status: '{{ states(geraet.status) }}'
       aktiv: '{{ status in [''printing'', ''busy'', ''paused'', ''attention'', ''running'',
         ''pause'', ''prepare'', ''slicing'', ''init''] }}'
@@ -3260,39 +3263,26 @@
             if (bett | default({}, true)).get(''bambuddy'') in [''ok'', ''ohne'']
             else ''Achtung: Bambuddy hat die Freigabe für '' ~ geraet.name ~ '' nicht
             angenommen.'' }}'
-      - parallel:
-        - choose:
-          - conditions:
-            - condition: time
-              after: 07:00:00
-              before: '21:00:00'
-              note: Ruhezeit laut Marcel 21-7 Uhr, wie bei den Haushaltsgeräten.
-            - condition: template
-              value_template: '{{ states(geraet.echo) != ''unavailable'' }}'
-            sequence:
-            - action: notify.send_message
-              target:
-                entity_id: '{{ geraet.echo }}'
-              data:
-                message: '{{ meldung }}'
-              continue_on_error: true
-          default:
-          - action: notify.mobile_app_sm_f741b
-            data:
-              title: Druckbett {{ geraet.name }}
-              message: '{{ meldung }}'
-              data:
-                tag: druckbett_{{ drucker }}
-            continue_on_error: true
-            note: 'Ruhezeit oder Echo nicht erreichbar: Push statt Sprache.'
-        - wait_for_trigger:
-          - trigger: mqtt
-            topic: '{{ trigger.topic }}'
-            payload: brightness_stop
-          timeout:
-            seconds: 5
-          continue_on_timeout: true
-          note: Der Taster meldet das Halten mehrfach. Bis zum Loslassen warten, damit
-            nur eine Bestätigung kommt (mode single).
+      - action: script.turn_on
+        target:
+          entity_id: script.echo_ansage_leise
+        data:
+          variables:
+            player: '{{ geraet.player }}'
+            sprechen: '{{ geraet.echo }}'
+            lautstaerke: '{{ geraet.lautstaerke }}'
+            meldung: '{{ meldung }}'
+            titel: Druckbett {{ geraet.name }}
+        note: script.turn_on wartet nicht auf das Ende der Ansage, die Taster bleiben
+          frei. Ruhezeit, Lautstärke und Push-Ersatz regelt das Skript.
+      - wait_for_trigger:
+        - trigger: mqtt
+          topic: '{{ trigger.topic }}'
+          payload: brightness_stop
+        timeout:
+          seconds: 5
+        continue_on_timeout: true
+        note: Der Taster meldet das Halten mehrfach. Bis zum Loslassen warten, damit
+          nur eine Bestätigung kommt (mode single).
   mode: single
   max_exceeded: silent

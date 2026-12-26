@@ -838,3 +838,124 @@ filament_zuweisen:
         mapping else ''keine Antwort''))} }}'
   - stop: fertig
     response_variable: antwort
+echo_ansage_leise:
+  alias: Echo-Ansage mit fester Lautstärke
+  description: 'Sagt eine Meldung auf einem Echo in fester Lautstärke an und stellt
+    danach die vorherige Lautstärke wieder her (Marcel, 26.12.2026: Ansagen dürfen
+    nie zu laut sein). Gesprochen wird erst, wenn der Echo die neue Lautstärke bestätigt
+    hat. In der Ruhezeit 21-7 Uhr, bei nicht erreichbarem Echo oder unbestätigter
+    Lautstärke kommt stattdessen ein Push an Marcel. Mode queued, damit eine zweite
+    Ansage nicht die abgesenkte Lautstärke als vorherige merkt.'
+  icon: mdi:volume-medium
+  mode: queued
+  max: 5
+  fields:
+    player:
+      name: Echo (Media Player)
+      description: Entität der Integration Alexa Devices
+      required: true
+      selector:
+        entity:
+          domain: media_player
+    sprechen:
+      name: Echo (Sprechen)
+      required: true
+      selector:
+        entity:
+          domain: notify
+    lautstaerke:
+      name: Lautstärke
+      description: 0.4 = 40 %
+      default: 0.4
+      selector:
+        number:
+          min: 0.1
+          max: 0.7
+          step: 0.05
+    meldung:
+      name: Meldung
+      required: true
+      selector:
+        text:
+    titel:
+      name: Titel für den Push
+      required: true
+      selector:
+        text:
+  sequence:
+  - variables:
+      ziel: '{{ lautstaerke | default(0.4) | float(0.4) }}'
+      vorher: '{{ state_attr(player, ''volume_level'') }}'
+      gestellt: false
+      bereit: false
+  - if:
+    - condition: time
+      after: 07:00:00
+      before: '21:00:00'
+      note: Ruhezeit laut Marcel 21-7 Uhr, wie bei den Haushaltsgeräten.
+    - condition: template
+      value_template: '{{ is_number(vorher) }}'
+    then:
+    - action: media_player.volume_set
+      target:
+        entity_id: '{{ player }}'
+      data:
+        volume_level: '{{ ziel }}'
+      continue_on_error: true
+    - wait_template: '{{ (state_attr(player, ''volume_level'') | float(9) - ziel)
+        | abs < 0.02 }}'
+      timeout:
+        seconds: 12
+      continue_on_timeout: true
+      note: Amazon bestätigt meist nach 1 s, manchmal erst nach etwa 8 s (gemessen
+        26.12.2026).
+    - variables:
+        gestellt: true
+        bereit: '{{ wait.completed }}'
+  - if:
+    - condition: template
+      value_template: '{{ bereit }}'
+    then:
+    - action: notify.send_message
+      target:
+        entity_id: '{{ sprechen }}'
+      data:
+        message: '{{ meldung }}'
+      continue_on_error: true
+    - delay:
+        seconds: '{{ 5 + (meldung | length / 12) | round(0, ''ceil'') | int }}'
+      note: 'Ansage ausreden lassen: 5 s Anlauf plus etwa 12 Zeichen pro Sekunde.
+        Zu früh zurückgestellt wäre das Ende wieder laut.'
+    else:
+    - action: notify.mobile_app_sm_f741b
+      data:
+        title: '{{ titel }}'
+        message: '{{ meldung }}'
+        data:
+          tag: '{{ titel | slugify }}'
+      continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ gestellt and (not bereit or (state_attr(player, ''volume_level'')
+        | float(9) - ziel) | abs < 0.02) }}'
+    then:
+    - repeat:
+        sequence:
+        - action: media_player.volume_set
+          target:
+            entity_id: '{{ player }}'
+          data:
+            volume_level: '{{ vorher }}'
+          continue_on_error: true
+        - wait_template: '{{ (state_attr(player, ''volume_level'') | float(9) - vorher)
+            | abs < 0.02 }}'
+          timeout:
+            seconds: 12
+          continue_on_timeout: true
+        until:
+        - condition: template
+          value_template: '{{ wait.completed or repeat.index >= 2 }}'
+      note: Auf die Bestätigung warten, sonst merkt sich eine direkt folgende Ansage
+        den abgesenkten Wert als vorherigen.
+    note: Nicht zurückstellen, wenn jemand die Lautstärke während der Ansage selbst
+      geändert hat.
