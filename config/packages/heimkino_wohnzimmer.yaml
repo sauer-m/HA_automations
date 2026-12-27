@@ -58,6 +58,20 @@ template:
             state: Switch
           - action: script.heimkino_ausschalten
 
+  # Beamer an/aus nach Strom am Shelly Plug (seit 11.12.2026). Der RS232-Status
+  # des BenQ meldete nach dem Ausschalten teils weiter "An". Werte: Betrieb
+  # ~320 W, ohne Signal ~145 W, Abkuehlen ~38 W (zaehlt als aus), aus 0 W.
+  - binary_sensor:
+      - name: Beamer Wohnzimmer laeuft
+        unique_id: beamer_wohnzimmer_laeuft_strom
+        device_class: power
+        icon: mdi:projector
+        state: >-
+          {{ states('sensor.wohnzimmer_schaltausgang_beamer_wohnzimmer_leistung')
+               | float(0) > 50 }}
+        availability: >-
+          {{ has_value('sensor.wohnzimmer_schaltausgang_beamer_wohnzimmer_leistung') }}
+
 scene:
   - name: Heimkino Beleuchtung
     icon: mdi:movie-open
@@ -299,7 +313,7 @@ script:
                 entity_id: button.benq_tk850i_benq_tk850i_status_aktualisieren
             - wait_template: >-
                 {{ is_state(
-                     'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                     'binary_sensor.beamer_wohnzimmer_laeuft',
                      'on') }}
               timeout: "00:00:20"
               continue_on_timeout: true
@@ -307,24 +321,40 @@ script:
             - condition: template
               value_template: >-
                 {{ is_state(
-                     'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                     'binary_sensor.beamer_wohnzimmer_laeuft',
                      'on') or repeat.index >= 3 }}
 
-      # Den Eingang bewusst neu initialisieren: zuerst HDMI 1, danach mit
-      # Abstand auf den fuer FireTV und Switch benoetigten Eingang HDMI 2.
-      # Das verhindert, dass ein bereits angezeigtes HDMI 2 vom Beamer nur
-      # bestaetigt, aber intern nicht wirklich erneut geschaltet wird.
-      - action: select.select_option
-        continue_on_error: true
-        target:
-          entity_id: select.benq_tk850i_benq_tk850i_quelle
-        data:
-          option: "HDMI 1"
-      - delay:
-          seconds: 5
+      # Der BenQ ignoriert Eingangsbefehle waehrend des Hochfahrens, HA zeigt
+      # dann weiter den alten Wert "HDMI 2" (27.12.2026). Darum HDMI 1 so lange
+      # senden, bis der Beamer es zurueckmeldet. Erst dann nimmt er Befehle an
+      # und die folgende HDMI-2-Pruefung ist echt.
+      - repeat:
+          sequence:
+            - action: select.select_option
+              continue_on_error: true
+              target:
+                entity_id: select.benq_tk850i_benq_tk850i_quelle
+              data:
+                option: "HDMI 1"
+            - wait_template: >-
+                {{ is_state(
+                     'select.benq_tk850i_benq_tk850i_quelle',
+                     'HDMI 1') }}
+              timeout: "00:00:05"
+              continue_on_timeout: true
+            - delay:
+                seconds: 2
+          until:
+            - condition: template
+              value_template: >-
+                {{ is_state(
+                     'select.benq_tk850i_benq_tk850i_quelle',
+                     'HDMI 1') or repeat.index >= 10 }}
+      - variables:
+          beamer_nimmt_befehle_an: >-
+            {{ is_state('select.benq_tk850i_benq_tk850i_quelle', 'HDMI 1') }}
 
-      # HDMI 2 anschliessend wie bisher kontrollieren und bei Bedarf
-      # insgesamt bis zu dreimal erneut setzen.
+      # HDMI 2 setzen, kontrollieren und bei Bedarf bis zu fuenfmal wiederholen.
       - repeat:
           sequence:
             - action: select.select_option
@@ -350,7 +380,12 @@ script:
               value_template: >-
                 {{ is_state(
                      'select.benq_tk850i_benq_tk850i_quelle',
-                     'HDMI 2') or repeat.index >= 3 }}
+                     'HDMI 2') or repeat.index >= 5 }}
+
+      # HDMI 2 spaeter noch einmal senden, ohne den Start aufzuhalten.
+      - action: script.turn_on
+        target:
+          entity_id: script.heimkino_beamer_eingang_nachsetzen
 
       # Denon einschalten.
       - repeat:
@@ -462,8 +497,9 @@ script:
               {{ states('media_player.wohnzimmer_fire_tv_cube')
                    in ['off', 'unavailable', 'unknown']
                  or not is_state(
-                      'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                      'binary_sensor.beamer_wohnzimmer_laeuft',
                       'on')
+                 or not beamer_nimmt_befehle_an
                  or not is_state(
                       'select.benq_tk850i_benq_tk850i_quelle',
                       'HDMI 2')
@@ -478,14 +514,38 @@ script:
               title: Heimkino nicht vollstaendig gestartet
               message: >-
                 Fire TV: {{ states('media_player.wohnzimmer_fire_tv_cube') }};
-                Beamer: {{ states('sensor.benq_tk850i_benq_tk850i_betriebszustand') }};
+                Beamer: {{ states('sensor.wohnzimmer_schaltausgang_beamer_wohnzimmer_leistung') }} W (RS232: {{ states('sensor.benq_tk850i_benq_tk850i_betriebszustand') }});
                 Beamer-Eingang:
-                {{ states('select.benq_tk850i_benq_tk850i_quelle') }};
+                {{ states('select.benq_tk850i_benq_tk850i_quelle') }}
+                (Rueckmeldung beim Umschalten:
+                {{ 'ja' if beamer_nimmt_befehle_an else 'nein' }});
                 Beamer RS232-Fehler:
                 {{ states('sensor.wohnzimmer_benq_tk850i_benq_tk850i_letzter_rs232_fehler') }};
                 Denon: {{ states('media_player.denon_avr_x1200w') }};
                 Denon-Eingang:
                 {{ state_attr('media_player.denon_avr_x1200w', 'source') }}.
+
+  heimkino_beamer_eingang_nachsetzen:
+    alias: Heimkino Beamer-Eingang nachsetzen
+    description: >-
+      Sendet HDMI 2 nach dem Start noch einmal, unabhaengig von der Anzeige
+      in HA. Wird von Heimkino einschalten gestartet.
+    icon: mdi:video-input-hdmi
+    mode: restart
+    sequence:
+      - delay:
+          seconds: 40
+      - condition: state
+        entity_id: input_boolean.heimkino_aktiv
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.beamer_wohnzimmer_laeuft
+        state: "on"
+      - action: select.select_option
+        target:
+          entity_id: select.benq_tk850i_benq_tk850i_quelle
+        data:
+          option: "HDMI 2"
 
   heimkino_ausschalten:
     alias: Heimkino ausschalten
@@ -501,7 +561,7 @@ script:
             entity_id: input_boolean.heimkino_aktiv
             state: "on"
           - condition: state
-            entity_id: binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet
+            entity_id: binary_sensor.beamer_wohnzimmer_laeuft
             state: "on"
           - condition: not
             conditions:
@@ -519,6 +579,7 @@ script:
             - script.heimkino_firetv_aktivieren
             - script.heimkino_switch_aktivieren
             - script.heimkino_einschalten
+            - script.heimkino_beamer_eingang_nachsetzen
 
       # Denon maximal dreimal ausschalten.
       - repeat:
@@ -552,7 +613,7 @@ script:
                 entity_id: button.benq_tk850i_benq_tk850i_status_aktualisieren
             - wait_template: >-
                 {{ is_state(
-                     'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                     'binary_sensor.beamer_wohnzimmer_laeuft',
                      'off') }}
               timeout: "00:00:30"
               continue_on_timeout: true
@@ -560,7 +621,7 @@ script:
             - condition: template
               value_template: >-
                 {{ is_state(
-                     'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                     'binary_sensor.beamer_wohnzimmer_laeuft',
                      'off') or repeat.index >= 3 }}
 
       # Den Snapshot gibt es nur nach einem Start ueber HA und nur bis zum
@@ -614,7 +675,7 @@ script:
             value_template: >-
               {{ not is_state('media_player.denon_avr_x1200w', 'off')
                  or not is_state(
-                      'binary_sensor.benq_tk850i_benq_tk850i_eingeschaltet',
+                      'binary_sensor.beamer_wohnzimmer_laeuft',
                       'off') }}
         then:
           - action: persistent_notification.create
@@ -622,7 +683,7 @@ script:
               notification_id: heimkino_aus_fehler
               title: Heimkino nicht vollstaendig ausgeschaltet
               message: >-
-                Beamer: {{ states('sensor.benq_tk850i_benq_tk850i_betriebszustand') }};
+                Beamer: {{ states('sensor.wohnzimmer_schaltausgang_beamer_wohnzimmer_leistung') }} W (RS232: {{ states('sensor.benq_tk850i_benq_tk850i_betriebszustand') }});
                 Beamer RS232-Fehler:
                 {{ states('sensor.wohnzimmer_benq_tk850i_benq_tk850i_letzter_rs232_fehler') }};
                 Denon: {{ states('media_player.denon_avr_x1200w') }}.
@@ -720,3 +781,85 @@ automation:
         data:
           brightness_pct: 5
           transition: 2
+
+  - id: heimkino_beamer_standby_rest_aus
+    alias: Heimkino - Rest aus, wenn der Beamer im Standby ist
+    description: >-
+      Geht der BenQ von selbst aus (etwa ohne Signal, nachdem der Fire TV
+      eingeschlafen ist), erkannt am Shelly Plug (unter 5 W), schaltet das
+      nach 5 Minuten Denon und Fire TV aus
+      und setzt den Heimkino-Merker zurueck. War das Heimkino aktiv, gehen
+      seit 27.12.2026 auch Steh- und Ecklampe aus.
+    mode: single
+    # Strom statt RS232: Der BenQ meldet per RS232 nach dem Ausschalten
+    # teils weiter "An" (11.12.2026). Shelly-Werte: Betrieb ~320 W,
+    # ohne Signal ~145 W, Abkuehlen ~38 W, aus 0 W.
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.wohnzimmer_schaltausgang_beamer_wohnzimmer_leistung
+        below: 5
+        for:
+          minutes: 5
+    conditions:
+      - condition: state
+        entity_id: script.heimkino_einschalten
+        state: "off"
+      - condition: state
+        entity_id: script.heimkino_ausschalten
+        state: "off"
+      - condition: or
+        conditions:
+          - condition: state
+            entity_id: input_boolean.heimkino_aktiv
+            state: "on"
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: media_player.denon_avr_x1200w
+                state: ["off", "unavailable", "unknown"]
+          - condition: not
+            conditions:
+              - condition: state
+                entity_id: media_player.wohnzimmer_fire_tv_cube
+                state: ["off", "unavailable", "unknown"]
+    actions:
+      - action: media_player.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - media_player.denon_avr_x1200w
+            - media_player.wohnzimmer_fire_tv_cube
+      # Vor dem Zuruecksetzen des Merkers; bis zu drei Versuche, weil bei den
+      # Tuya-Lampen einzelne Befehle verloren gehen.
+      - if:
+          - condition: state
+            entity_id: input_boolean.heimkino_aktiv
+            state: "on"
+        then:
+          - repeat:
+              sequence:
+                - action: light.turn_off
+                  continue_on_error: true
+                  target:
+                    entity_id:
+                      - light.stehlampe
+                      - light.ecklampe_wohnzimmer
+                - wait_template: >-
+                    {{ not is_state('light.stehlampe', 'on')
+                       and not is_state('light.ecklampe_wohnzimmer', 'on') }}
+                  timeout: "00:00:05"
+                  continue_on_timeout: true
+              until:
+                - condition: template
+                  value_template: >-
+                    {{ (not is_state('light.stehlampe', 'on')
+                        and not is_state('light.ecklampe_wohnzimmer', 'on'))
+                       or repeat.index >= 3 }}
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.heimkino_aktiv
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.heimkino_quelle
+        data:
+          option: Aus
