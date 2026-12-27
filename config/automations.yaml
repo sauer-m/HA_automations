@@ -1705,10 +1705,10 @@
 - id: luftreiniger_zeitplan
   alias: Luftreiniger Zeitplan (Nachtmodus)
   description: Abends in den leisesten Modus (So-Do und Fr-Sa getrennte Zeiten), morgens
-    zurück auf Auto. Nur wenn der jeweilige Zeitplan-Schalter an ist und der Reiniger
-    läuft. Wohnzimmer = Philips 1000i (Preset sleep), Schlafzimmer = IKEA Starkvind
-    (Stufe 1 = 11 %). Zeiten in den input_datetime-Helfern, einstellbar auf der Seite
-    Luftreiniger im Dashboard Zuhause.
+    zurück auf Auto (Wohnzimmer Mo-Fr und Sa-So getrennt). Nur wenn der jeweilige
+    Zeitplan-Schalter an ist und der Reiniger läuft. Wohnzimmer = Philips 1000i (Preset
+    sleep), Schlafzimmer = IKEA Starkvind (Stufe 1 = 11 %). Zeiten in den input_datetime-Helfern,
+    einstellbar auf der Seite Luftreiniger im Dashboard Zuhause.
   triggers:
   - trigger: time
     at: input_datetime.luftreiniger_wz_nacht_so_do
@@ -1718,7 +1718,10 @@
     id: wz_nacht_we
   - trigger: time
     at: input_datetime.luftreiniger_wz_morgens_auto
-    id: wz_morgen
+    id: wz_morgen_woche
+  - trigger: time
+    at: input_datetime.luftreiniger_wz_morgens_sa_so
+    id: wz_morgen_we
   - trigger: time
     at: input_datetime.luftreiniger_sz_nacht_so_do
     id: sz_nacht_woche
@@ -1768,8 +1771,27 @@
           preset_mode: sleep
     - alias: 'Wohnzimmer: morgens zurück auf Auto'
       conditions:
-      - condition: trigger
-        id: wz_morgen
+      - condition: or
+        conditions:
+        - condition: and
+          conditions:
+          - condition: trigger
+            id: wz_morgen_woche
+          - condition: time
+            weekday:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+        - condition: and
+          conditions:
+          - condition: trigger
+            id: wz_morgen_we
+          - condition: time
+            weekday:
+            - sat
+            - sun
       - condition: state
         entity_id: input_boolean.luftreiniger_wz_zeitplan
         state: 'on'
