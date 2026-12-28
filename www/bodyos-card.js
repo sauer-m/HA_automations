@@ -207,13 +207,15 @@ class BodyOSCard extends HTMLElement {
       this._hist = r; this._render();
     } catch (e) { console.warn('bodyos-card history', e); }
   }
-  // Wiegungen aus der Langzeitstatistik (Recorder hält nur 10 Tage): Stunden mit konstantem Wert, je Wertwechsel ein Punkt
+  // Wiegungen aus der Langzeitstatistik (Recorder hält nur 10 Tage): Stunden mit konstantem Wert, je Wertwechsel ein Punkt;
+  // nachgetragene Einzelwerte (Lücke > 12 h) zählen immer
   async _weightStats(start) {
     const s = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(start).toISOString(),
       statistic_ids: [E.weight], period: 'hour', types: ['min', 'max'] }).catch(() => ({}));
-    const out = [];
-    for (const x of s[E.weight] || []) { if (x.min == null || x.min !== x.max || x.min === out.at(-1)?.[1]) continue;
-      out.push([typeof x.start === 'number' ? x.start : Date.parse(x.start), x.min]); }
+    const out = []; let prev = 0;
+    for (const x of s[E.weight] || []) { if (x.min == null) continue;
+      const t = typeof x.start === 'number' ? x.start : Date.parse(x.start), gap = t - prev > 12 * 36e5; prev = t;
+      if (x.min === x.max && (gap || x.min !== out.at(-1)?.[1])) out.push([t, x.min]); }
     return out;
   }
   // letzter gültiger Wert je Kalendertag (lokal) für die letzten n Tage, ältester zuerst; heute inkl. Livewert
@@ -279,13 +281,13 @@ class BodyOSCard extends HTMLElement {
     if (this._chart !== ch) return;
     pts = ws.concat(sp, pts);
     const live = this._n(id); if (live != null) pts.push([end, conv(live)]);
-    ch.pts = pts; ch.start = start; ch.end = end; this._drawChart();
+    ch.pts = pts; ch.start = days > 365 && pts.length ? pts[0][0] : start; ch.end = end; this._drawChart();
   }
   _drawChart() {
     const ch = this._chart, pop = this.shadowRoot.getElementById('pop'); if (!ch) return;
     const W = 640, H = 240, L = 46, R = 14, T = 14, B = 28, pts = ch.pts || [];
     const head = `<div class="pbox"><div class="ph"><h2>${esc(ch.name)}</h2><button data-close aria-label="Schließen">✕</button></div>
-      <div class="rng">${[7, 30, 90].map((d) => `<button data-range="${d}" class="${d === ch.days ? 'on' : ''}">${d} T</button>`).join('')}<button class="ha" data-native>In HA öffnen</button></div>`;
+      <div class="rng">${(ch.id === E.weight ? [7, 30, 90, 365, 9999] : [7, 30, 90]).map((d) => `<button data-range="${d}" class="${d === ch.days ? 'on' : ''}">${d > 365 ? 'Alle' : d === 365 ? '1 J' : `${d} T`}</button>`).join('')}<button class="ha" data-native>In HA öffnen</button></div>`;
     if (!ch.pts || pts.length < 2) { pop.innerHTML = `${head}<div class="hint" style="padding:40px 0;text-align:center">${ch.pts ? 'Zu wenig Werte in diesem Zeitraum' : 'Lade Verlauf …'}</div></div>`; return; }
     const vs = pts.map((p) => p[1]); let mn = Math.min(...vs), mx = Math.max(...vs);
     const pad = (mx - mn) * 0.12 || Math.max(1, Math.abs(mx) * 0.02); mn -= pad; mx += pad;
@@ -302,7 +304,13 @@ class BodyOSCard extends HTMLElement {
     for (let i = 0; i <= ticks; i++) { const v = mn + (mx - mn) * i / ticks, y = Y(v);
       grid += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(120,200,255,.10)"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${soft ? de(v) : fmt(v)}</text>`; }
     const step = ch.days <= 7 ? 1 : ch.days <= 30 ? 5 : 15, d0 = new Date(ch.start); d0.setHours(24, 0, 0, 0);
-    for (let d = new Date(d0), i = 0; d.getTime() < ch.end; d.setDate(d.getDate() + 1), i++) {
+    if (ch.days > 90) { // lange Zeiträume: Monats- bzw. Jahresraster
+      const yr = ch.end - ch.start > 730 * 864e5, a = new Date(ch.start);
+      for (let d = yr ? new Date(a.getFullYear() + 1, 0, 1) : new Date(a.getFullYear(), a.getMonth() + 1, 1); d.getTime() < ch.end; yr ? d.setFullYear(d.getFullYear() + 1) : d.setMonth(d.getMonth() + 2)) {
+        const x = X(d.getTime()), lb = yr ? d.getFullYear() : d.toLocaleDateString('de-DE', { month: 'short', year: '2-digit' });
+        grid += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(120,200,255,.07)"/><text x="${x}" y="${H - 9}" text-anchor="middle">${lb}</text>`;
+      }
+    } else for (let d = new Date(d0), i = 0; d.getTime() < ch.end; d.setDate(d.getDate() + 1), i++) {
       if (i % step) continue; const x = X(d.getTime());
       const lb = ch.days <= 7 ? `${TAGK[d.getDay()]} ${d.getDate()}.` : `${d.getDate()}.${d.getMonth() + 1}.`;
       grid += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(120,200,255,.07)"/><text x="${x}" y="${H - 9}" text-anchor="middle">${lb}</text>`;
@@ -327,7 +335,7 @@ class BodyOSCard extends HTMLElement {
       svg.getElementById('hc').setAttribute('cx', px); svg.getElementById('hc').setAttribute('cy', py);
       const tx = svg.getElementById('ht'), right = px > W / 2;
       tx.setAttribute('x', right ? px - 8 : px + 8); tx.setAttribute('y', Math.max(T + 10, py - 8)); tx.setAttribute('text-anchor', right ? 'end' : 'start');
-      tx.textContent = `${fmt(pts[k][1])} ${ch.unit} · ${TAGK[t.getDay()]} ${t.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      tx.textContent = `${fmt(pts[k][1])} ${ch.unit} · ${TAGK[t.getDay()]} ${t.toLocaleString('de-DE', ch.days > 90 ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
       hv.setAttribute('visibility', 'visible');
     };
     svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);

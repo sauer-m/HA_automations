@@ -1,7 +1,7 @@
 # BodyOS – Gesundheits-Cockpit
 
 Stand 23.11.2026. Zusätzlich als Reiter `bodyos` in `dashboard-willkommen`. Dashboard `dashboard-bodyos` (Seitenleiste „Themen“, nach Energie), eine Panel-View `heute`
-mit `custom:bodyos-card` (`www/bodyos-card.js`, in HA `/config/www/bodyos-card.js`, Ressource `/local/bodyos-card.js?v=11`).
+mit `custom:bodyos-card` (`www/bodyos-card.js`, in HA `/config/www/bodyos-card.js`, Ressource `/local/bodyos-card.js?v=12`).
 Bei Änderungen Datei per Samba kopieren und `?v=` hochzählen. Sichtbar nur für Marcel (view `visible`); Custom Sidebar blendet den Eintrag für Sarah aus.
 
 ## Aufbau (eine lange Seite, Reiter oben = Sprungmarken, bleiben beim Scrollen stehen)
@@ -36,9 +36,10 @@ Punkte linear verbunden (HA zeichnet Sensoren als Treppe), Start mit 7 Tagen, um
 Unten Aktuell/Min/Max/Ø, Antippen zeigt Wert und Zeit. „In HA öffnen“ führt zum normalen Dialog.
 `input_*`-Entitäten (Waage-Platzhalter) öffnen weiter direkt den HA-Dialog.
 
-## Gewichtsverlauf (seit 28.12.2026, v11)
+## Gewichtsverlauf (seit 28.12.2026, v12)
 
 - Y-Achse in ganzen kg. Fester Bereich über die Karten-Option `weight_range: [min, max]`, ohne Angabe aus den Werten; die Achse wächst mit, wenn Werte an den Rand kommen.
 - Weiche Kurve (monoton kubisch): geht durch jeden Messwert, kein Überschwingen. Andere Verläufe bleiben linear.
-- Der Recorder hält 10 Tage. Ältere Wiegungen kommen aus der stündlichen Langzeitstatistik, ein Punkt je Wertwechsel.
+- Der Recorder hält 10 Tage. Ältere Wiegungen kommen aus der stündlichen Langzeitstatistik, ein Punkt je Wertwechsel; nachgetragene Einzelwerte (Lücke > 12 h) zählen immer.
+- Beim Gewicht gibt es zusätzlich die Zeiträume „1 J“ und „Alle“ (Raster in Monaten bzw. Jahren).
 - `weight_range` ist persönlich und gehört nur in die Dashboard-Konfiguration in HA, nicht ins Repo (vor einem Export von `dashboards/` entfernen).
