@@ -4,8 +4,10 @@
 // Health Connect (Garmin, sensor.sm_f741b_*); aktive kcal aus Oura (HC liefert dort nur Einzelwerte). Nie addieren.
 // Schritte seit 04.12.2026 direkt aus Garmin Connect: HC-Schritte summieren Garmin + Samsung Health + Handy (~doppelt).
 //
+// Gewicht seit 28.12.2026 aus sensor.marcel_gewicht (Waage S400 über bodymiscale, mit Langzeitstatistik) statt Health Connect.
+//
 // type: custom:bodyos-card
-// optional: steps_goal (7000), sport_goal (2), yoga_goal (2), kcal/protein/fat/carbs (2250/170/75/225),
+// optional: weight_range ([min, max], Y-Achse Gewicht in kg; ohne Angabe automatisch), steps_goal (7000), sport_goal (2), yoga_goal (2), kcal/protein/fat/carbs (2250/170/75/225),
 //           tandoor_url (https://cookbook.sauerstofff.de, nur Essensplan), shopping_entity (todo.mealprep = Bring-Liste Mealprep),
 //           meals: [{day: Mo, breakfast: .., lunch: ..}, ...]
 
@@ -18,7 +20,7 @@ const E = {
   light: O('light_sleep_duration'), awake: O('awake_time'), low: O('lowest_sleep_heart_rate'), sync: O('ring_last_sync'),
   activeKcal: O('active_calories'), breath: O('average_breathing_rate'),
   rhr: H('resting_heart_rate'), steps: 'sensor.garmin_connect_schritte', dist: H('daily_distance'), floors: H('daily_floors'),
-  totalKcal: H('total_calories_burned'), weight: H('weight'), fat: H('body_fat'), lean: H('lean_body_mass'),
+  totalKcal: H('total_calories_burned'), weight: 'sensor.marcel_gewicht', fat: H('body_fat'), lean: H('lean_body_mass'),
   weightIn: 'input_number.marcel_gewicht', fatIn: 'input_number.marcel_koerperfett',
   bb: 'sensor.garmin_connect_body_battery', bbLow: 'sensor.garmin_connect_body_battery_tiefstwert', bbHigh: 'sensor.garmin_connect_body_battery_hochstwert',
   tr: 'sensor.garmin_connect_trainingsbereitschaft', stress: 'sensor.garmin_connect_durchschnittliches_stresslevel',
@@ -147,12 +149,26 @@ function ring(r, w, val, col) {
   return `<circle cx="60" cy="60" r="${r}" stroke="rgba(255,255,255,.07)" stroke-width="${w}" fill="none"/>` +
     `<circle cx="60" cy="60" r="${r}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - v / 100)}" style="filter:drop-shadow(0 0 5px ${col});transition:stroke-dashoffset 1s"/>`;
 }
-function spark(vals, col) {
+// Weiche Kurve (monoton kubisch): geht durch jeden Messwert und schwingt nicht über Min/Max hinaus.
+function smooth(xy) {
+  const q = xy.map((a) => a.map(Number)).filter((a, i, l) => i === 0 || a[0] > l[i - 1][0]), N = q.length;
+  if (N < 3) return 'M' + q.map((a) => a.join(',')).join('L');
+  const h = [], s = [], m = [];
+  for (let i = 0; i < N - 1; i++) { h[i] = q[i + 1][0] - q[i][0]; s[i] = (q[i + 1][1] - q[i][1]) / h[i]; }
+  m[0] = s[0]; m[N - 1] = s[N - 2];
+  for (let i = 1; i < N - 1; i++) { const a = 2 * h[i] + h[i - 1], b = h[i] + 2 * h[i - 1];
+    m[i] = s[i - 1] * s[i] <= 0 ? 0 : (a + b) / (a / s[i - 1] + b / s[i]); }
+  let d = `M${q[0].join(',')}`;
+  for (let i = 0; i < N - 1; i++) { const k = h[i] / 3;
+    d += `C${[q[i][0] + k, q[i][1] + m[i] * k, q[i + 1][0] - k, q[i + 1][1] - m[i + 1] * k, ...q[i + 1]].map((x) => +x.toFixed(2)).join(',')}`; }
+  return d;
+}
+function spark(vals, col, soft) {
   const v = (vals || []).filter((x) => isFinite(x));
   if (v.length < 2) return '<svg class="spark"></svg>';
   const mn = Math.min(...v), mx = Math.max(...v), W = 100, Hh = 22;
   const p = v.map((x, i) => [i * W / (v.length - 1), Hh - 2 - (x - mn) / ((mx - mn) || 1) * (Hh - 4)]);
-  return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><polyline points="${p.map((q) => q.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px ${col})"/><circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="2.2" fill="${col}"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${soft ? smooth(p) : 'M' + p.map((q) => q.join(',')).join('L')}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px ${col})"/><circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="2.2" fill="${col}"/></svg>`;
 }
 
 class BodyOSCard extends HTMLElement {
@@ -185,8 +201,20 @@ class BodyOSCard extends HTMLElement {
     try {
       const r = await this._hass.callWS({ type: 'history/history_during_period', start_time: start.toISOString(), entity_ids: HIST,
         minimal_response: true, no_attributes: true, significant_changes_only: false });
+      const w = r[E.weight] || [], first = w.length ? (w[0].lu ?? w[0].lc) * 1000 : Date.now();
+      const old = (await this._weightStats(Date.now() - 30 * 864e5)).filter(([t]) => t < first);
+      r[E.weight] = old.map(([t, v]) => ({ s: String(v), lu: t / 1000 })).concat(w);
       this._hist = r; this._render();
     } catch (e) { console.warn('bodyos-card history', e); }
+  }
+  // Wiegungen aus der Langzeitstatistik (Recorder hält nur 10 Tage): Stunden mit konstantem Wert, je Wertwechsel ein Punkt
+  async _weightStats(start) {
+    const s = await this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(start).toISOString(),
+      statistic_ids: [E.weight], period: 'hour', types: ['min', 'max'] }).catch(() => ({}));
+    const out = [];
+    for (const x of s[E.weight] || []) { if (x.min == null || x.min !== x.max || x.min === out.at(-1)?.[1]) continue;
+      out.push([typeof x.start === 'number' ? x.start : Date.parse(x.start), x.min]); }
+    return out;
   }
   // letzter gültiger Wert je Kalendertag (lokal) für die letzten n Tage, ältester zuerst; heute inkl. Livewert
   _daily(id, n, conv = (x) => x) {
@@ -230,13 +258,13 @@ class BodyOSCard extends HTMLElement {
   async _openChart(id, days) {
     const pop = this.shadowRoot.getElementById('pop'), st = this._hass.states[id];
     const kg = id === E.weight || id === E.lean, conv = kg ? (x) => (x > 500 ? x / 1000 : x) : (x) => x;
-    const ch = this._chart = { id, days, name: (st?.attributes?.friendly_name || id).replace(/^(Oura Ring|SM-F741B|Garmin Connect)\s*/i, ''),
+    const ch = this._chart = { id, days, name: (st?.attributes?.friendly_name || id).replace(/^(Oura Ring|SM-F741B|Garmin Connect|Marcel)\s*/i, ''),
       unit: kg ? 'kg' : st?.attributes?.unit_of_measurement || '', pts: null };
     pop.hidden = false; this._drawChart();
     const end = Date.now(), start = end - days * 864e5;
     const hist = this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(),
       entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }).catch(() => ({}));
-    const stats = days > 7 && st?.attributes?.state_class ? this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(start).toISOString(),
+    const stats = days > 7 && id !== E.weight && st?.attributes?.state_class ? this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(start).toISOString(),
       statistic_ids: [id], period: 'day', types: ['mean', 'max'] }).catch(() => ({})) : Promise.resolve({});
     const [h, s] = await Promise.all([hist, stats]);
     if (this._chart !== ch) return;
@@ -247,7 +275,9 @@ class BodyOSCard extends HTMLElement {
     const total = st?.attributes?.state_class === 'total_increasing' || /schritte|steps|calories|kalorien/i.test(id);
     const sp = (s[id] || []).map((r) => [(typeof r.start === 'number' ? r.start : Date.parse(r.start)) + 12 * 36e5, total ? r.max : r.mean])
       .filter(([t, v]) => isFinite(v) && t < first - 6 * 36e5).map(([t, v]) => [t, conv(v)]);
-    pts = sp.concat(pts);
+    const ws = id === E.weight && days > 7 ? (await this._weightStats(start)).filter(([t]) => t < first) : [];
+    if (this._chart !== ch) return;
+    pts = ws.concat(sp, pts);
     const live = this._n(id); if (live != null) pts.push([end, conv(live)]);
     ch.pts = pts; ch.start = start; ch.end = end; this._drawChart();
   }
@@ -259,24 +289,31 @@ class BodyOSCard extends HTMLElement {
     if (!ch.pts || pts.length < 2) { pop.innerHTML = `${head}<div class="hint" style="padding:40px 0;text-align:center">${ch.pts ? 'Zu wenig Werte in diesem Zeitraum' : 'Lade Verlauf …'}</div></div>`; return; }
     const vs = pts.map((p) => p[1]); let mn = Math.min(...vs), mx = Math.max(...vs);
     const pad = (mx - mn) * 0.12 || Math.max(1, Math.abs(mx) * 0.02); mn -= pad; mx += pad;
-    const dec = mx - mn < 6 ? 1 : 0, fmt = (v) => (ch.unit === 'h' ? hm(v * 60) : de(v, dec));
+    // Gewicht: Achse in ganzen kg, fest über Option weight_range, sonst aus den Werten; wächst in ganzen kg mit, wenn Werte an den Rand kommen
+    const soft = ch.id === E.weight; let ticks = 4;
+    if (soft) {
+      const [lo, hi] = this._c.weight_range || [Infinity, -Infinity];
+      mn = Math.min(lo, Math.floor(Math.min(...vs) - 0.3)); mx = Math.max(hi, Math.ceil(Math.max(...vs) + 0.3));
+      const st = Math.ceil((mx - mn) / 10); mx = mn + Math.ceil((mx - mn) / st) * st; ticks = (mx - mn) / st;
+    }
+    const dec = soft || mx - mn < 6 ? 1 : 0, fmt = (v) => (ch.unit === 'h' ? hm(v * 60) : de(v, dec));
     const X = (t) => L + (t - ch.start) / (ch.end - ch.start) * (W - L - R), Y = (v) => T + (mx - v) / (mx - mn) * (H - T - B);
     let grid = '';
-    for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4, y = Y(v);
-      grid += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(120,200,255,.10)"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${fmt(v)}</text>`; }
+    for (let i = 0; i <= ticks; i++) { const v = mn + (mx - mn) * i / ticks, y = Y(v);
+      grid += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(120,200,255,.10)"/><text x="${L - 6}" y="${y + 3}" text-anchor="end">${soft ? de(v) : fmt(v)}</text>`; }
     const step = ch.days <= 7 ? 1 : ch.days <= 30 ? 5 : 15, d0 = new Date(ch.start); d0.setHours(24, 0, 0, 0);
     for (let d = new Date(d0), i = 0; d.getTime() < ch.end; d.setDate(d.getDate() + 1), i++) {
       if (i % step) continue; const x = X(d.getTime());
       const lb = ch.days <= 7 ? `${TAGK[d.getDay()]} ${d.getDate()}.` : `${d.getDate()}.${d.getMonth() + 1}.`;
       grid += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(120,200,255,.07)"/><text x="${x}" y="${H - 9}" text-anchor="middle">${lb}</text>`;
     }
-    const xy = pts.map(([t, v]) => [X(t).toFixed(1), Y(v).toFixed(1)]), line = xy.map((p) => p.join(',')).join(' ');
+    const xy = pts.map(([t, v]) => [X(t).toFixed(1), Y(v).toFixed(1)]), line = soft ? smooth(xy) : 'M' + xy.map((p) => p.join(',')).join('L');
     const dots = pts.length <= 90 ? xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${C.cyan}"/>`).join('') : '';
     const avg = vs.reduce((a, b) => a + b, 0) / vs.length;
     pop.innerHTML = `${head}
       <svg class="chart" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity=".28"/><stop offset="1" stop-color="${C.cyan}" stop-opacity="0"/></linearGradient></defs>
-        ${grid}<polygon points="${xy[0][0]},${H - B} ${line} ${xy.at(-1)[0]},${H - B}" fill="url(#g)"/>
-        <polyline points="${line}" fill="none" stroke="${C.cyan}" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px ${C.cyan})"/>${dots}
+        ${grid}<path d="${line}L${xy.at(-1)[0]},${H - B}L${xy[0][0]},${H - B}Z" fill="url(#g)"/>
+        <path d="${line}" fill="none" stroke="${C.cyan}" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px ${C.cyan})"/>${dots}
         <g id="hv" visibility="hidden"><line id="hl" y1="${T}" y2="${H - B}" stroke="rgba(230,241,255,.35)" stroke-dasharray="3 3"/><circle id="hc" r="4.5" fill="${C.cyan}" stroke="#0d1422" stroke-width="2"/><text id="ht" style="fill:var(--ink);font-size:11px"></text></g>
         <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/></svg>
       <div class="stats">${[['Aktuell', vs.at(-1)], ['Min', Math.min(...vs)], ['Max', Math.max(...vs)], ['Ø', avg]]
@@ -399,7 +436,7 @@ class BodyOSCard extends HTMLElement {
     const body = w == null
       ? `<div class="placeholder"><div style="font-size:12px;color:var(--ink2)">Noch kein Gewicht. Ziel Rekomposition: Fett ↓, Magermasse halten oder ↑.</div><button class="btn" data-more="${E.weightIn}">${ICON.scale}Waage verbinden</button></div>`
       : `<div class="tiles">
-          <div class="tile" data-more="${E.weight}" style="cursor:pointer"><span class="lbl">Gewicht</span><span class="v">${de(w, 1)}<span class="unit">kg</span></span><span class="d ${wTrend == null ? 'flat' : wTrend <= 0 ? 'up' : 'down'}">${wTrend == null ? 'Trend folgt' : `${wTrend > 0 ? '▲' : '▼'} ${de(Math.abs(wTrend), 1)} / 30 T`}</span>${spark(wD, C.amber)}</div>
+          <div class="tile" data-more="${E.weight}" style="cursor:pointer"><span class="lbl">Gewicht</span><span class="v">${de(w, 1)}<span class="unit">kg</span></span><span class="d ${wTrend == null ? 'flat' : wTrend <= 0 ? 'up' : 'down'}">${wTrend == null ? 'Trend folgt' : `${wTrend > 0 ? '▲' : '▼'} ${de(Math.abs(wTrend), 1)} / 30 T`}</span>${spark(wD, C.amber, true)}</div>
           <div class="tile"><span class="lbl">Körperfett</span><span class="v">${fat == null ? '<span class="na">—</span>' : de(fat, 1)}<span class="unit">%</span></span><span class="d flat">${fat == null ? 'Waage misst noch nicht' : 'Ziel ↓'}</span></div>
           <div class="tile"><span class="lbl">Magermasse</span><span class="v">${lean == null ? '<span class="na">—</span>' : de(lean, 1)}<span class="unit">kg</span></span><span class="d flat">${lean == null ? 'braucht Körperfett' : 'Ziel halten ↑'}</span></div>
         </div>`;
