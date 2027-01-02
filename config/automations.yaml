@@ -1353,11 +1353,9 @@
   mode: single
 - id: '1794305839828'
   alias: 'Pflanzen: Gießerinnerung'
-  description: 'Jeden Morgen um 9 Uhr Push an Marcel mit allen Pflanzen, die Wasser
-    brauchen: Plant-Monitor-Pflanzen (Sensor, Bodenfeuchte unter Minimum) und Simple-Plant-Pflanzen
-    (Gießplan fällig). Iteriert über states.plant und binary_sensor.simple_plant_todo_*,
-    damit neue Pflanzen automatisch dabei sind. Hydrokultur-Pflanzen (Modell enthält
-    ''Hydrokultur'') werden als ''Wasserstand prüfen'' gemeldet (Marcel, 10.11./15.11.2026).'
+  description: 'Jeden Morgen um 9 Uhr Push an Marcel mit allen Pflanzen, deren Wasserstand
+    zu prüfen ist (seit 01.01.2027 alle in Hydrokultur: Blähton oder PON). Monstera
+    per Bodenfeuchtesensor, alle anderen per Simple-Plant-Plan (binary_sensor.simple_plant_todo_*).'
   triggers:
   - trigger: time
     at: 09:00:00
@@ -1375,16 +1373,25 @@
     note: 'Template nötig: Die Pflanzenlisten sind dynamisch, kein natives Pendant'
   - action: notify.mobile_app_sm_f741b
     data:
-      title: "\U0001F33F {{ anzahl }} {{ 'Pflanze braucht' if anzahl | int(0) == 1
-        else 'Pflanzen brauchen' }} Wasser"
-      message: '{% for p in durstig %}{% set m = p.attributes.problems | default([])
-        | selectattr(''sensor_type'', ''eq'', ''moisture'') | first %}• {{ p.name
-        }}{% if m %} ({{ m.current | float | round(0) | int }} %, min {{ m.min }}
-        %){% endif %}
+      title: "\U0001F4A7 {{ anzahl }} {{ 'Wasserstand' if anzahl | int(0) == 1 else
+        'Wasserstände' }} prüfen"
+      message: '{% set n_map = {''drachenbaum_sofa'': ''#002 Drachen-WG'', ''yucca_fenster'':
+        ''#003 Yucca Norris'', ''duftdracaena_fenster'': ''#005 Darth Duft'', ''grunlilie_wohnzimmer'':
+        ''#007 Lilly Wuschelkopf'', ''elefantenfuss'': ''#008 Benjamin Stamm'', ''efeutute_regal'':
+        ''#009 Tutanrankamun'', ''ficus_fenster'': ''#010 Ficus Pocus'', ''duftdracaena_regal'':
+        ''#011 Duftin Hoffman'', ''duftdracaena_turm'': ''#012 Eure Hochduft'', ''grunlilie_esszimmer'':
+        ''#013 Mama Ableger'', ''sukkulenten_schale'': ''#014 Dickblatt-Gang'', ''echeveria_topf'':
+        ''#015 Eche Guevara'', ''haworthia'': ''#016 Rita Haworthia'', ''echeveria_glas'':
+        ''#017 Rosi Glashaus'', ''aloe'': ''#018 Aloehomora'', ''dracaena_warneckii'':
+        ''#019 Streifen-Werner'', ''schefflera'': ''#020 Der Scheff'', ''calathea_schlafzimmer'':
+        ''#021 Thea Klappblatt'', ''clusia_bad'': ''#022 Santa Clusia'', ''bogenhanf_bad_breit'':
+        ''#023 Breitney Spears'', ''bogenhanf_bad_spitz'': ''#024 Hanf Solo''} %}{%
+        for p in durstig %}{% set m = p.attributes.problems | default([]) | selectattr(''sensor_type'',
+        ''eq'', ''moisture'') | first %}• {{ p.name }}{% if m %} ({{ m.current | float
+        | round(0) | int }} %, min {{ m.min }} %){% endif %}
 
-        {% endfor %}{% for e in giessen %}{% set d = device_id(e) %}• {{ device_attr(d,
-        ''name'') }} ({{ area_name(e) or ''?'' }}){% if ''Hydrokultur'' in (device_attr(d,
-        ''model'') or '''') %} – Wasserstand prüfen{% endif %}
+        {% endfor %}{% for e in giessen %}{% set d = device_id(e) %}• {{ n_map.get(e.split(''todo_'')[1],
+        device_attr(d, ''name'')) }} ({{ area_name(e) or ''?'' }})
 
         {% endfor %}'
       data:
