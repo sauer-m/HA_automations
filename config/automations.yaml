@@ -1377,18 +1377,19 @@
         'Wasserstände' }} prüfen"
       message: '{% set n_map = {''drachenbaum_sofa'': ''#002 Drachen-WG'', ''yucca_fenster'':
         ''#003 Yucca Norris'', ''duftdracaena_fenster'': ''#005 Darth Duft'', ''grunlilie_wohnzimmer'':
-        ''#007 Lilly Wuschelkopf'', ''elefantenfuss'': ''#008 Benjamin Stamm'', ''efeutute_regal'':
+        ''#007 Lili-Vanilli'', ''elefantenfuss'': ''#008 Benjamin Füßchen'', ''efeutute_regal'':
         ''#009 Tutanrankamun'', ''ficus_fenster'': ''#010 Ficus Pocus'', ''duftdracaena_regal'':
-        ''#011 Duftin Hoffman'', ''duftdracaena_turm'': ''#012 Eure Hochduft'', ''grunlilie_esszimmer'':
-        ''#013 Mama Ableger'', ''sukkulenten_schale'': ''#014 Dickblatt-Gang'', ''echeveria_topf'':
-        ''#015 Eche Guevara'', ''haworthia'': ''#016 Rita Haworthia'', ''echeveria_glas'':
-        ''#017 Rosi Glashaus'', ''aloe'': ''#018 Aloehomora'', ''dracaena_warneckii'':
-        ''#019 Streifen-Werner'', ''schefflera'': ''#020 Der Scheff'', ''calathea_schlafzimmer'':
-        ''#021 Thea Klappblatt'', ''clusia_bad'': ''#022 Santa Clusia'', ''bogenhanf_bad_breit'':
-        ''#023 Breitney Spears'', ''bogenhanf_bad_spitz'': ''#024 Hanf Solo''} %}{%
-        for p in durstig %}{% set m = p.attributes.problems | default([]) | selectattr(''sensor_type'',
-        ''eq'', ''moisture'') | first %}• {{ p.name }}{% if m %} ({{ m.current | float
-        | round(0) | int }} %, min {{ m.min }} %){% endif %}
+        ''#011 Duftin Hoffman'', ''duftdracaena_turm'': ''#012 Eure Hochduft'', ''sukkulenten_schale'':
+        ''#014 Blatt-Hound-Gang'', ''echeveria_topf'': ''#015 Eche Guevara'', ''haworthia'':
+        ''#016 Rita Haworthia'', ''echeveria_glas'': ''#017 Rosi Glashaus'', ''aloe'':
+        ''#018 Aloehomora'', ''dracaena_warneckii'': ''#019 Streifen-Werner'', ''schefflera'':
+        ''#020 Der Scheff'', ''calathea_schlafzimmer'': ''#021 Thea Klappblatt'',
+        ''clusia_bad'': ''#022 Santa Clusia'', ''bogenhanf_bad_breit'': ''#023 Breitney
+        Spears'', ''bogenhanf_bad_spitz'': ''#024 Hanf Solo'', ''ufopflanze'': ''#025
+        Ufo Lindenberg''} %}{% for p in durstig %}{% set m = p.attributes.problems
+        | default([]) | selectattr(''sensor_type'', ''eq'', ''moisture'') | first
+        %}• {{ p.name }}{% if m %} ({{ m.current | float | round(0) | int }} %, min
+        {{ m.min }} %){% endif %}
 
         {% endfor %}{% for e in giessen %}{% set d = device_id(e) %}• {{ n_map.get(e.split(''todo_'')[1],
         device_attr(d, ''name'')) }} ({{ area_name(e) or ''?'' }})
