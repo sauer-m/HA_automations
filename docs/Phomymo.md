@@ -1,6 +1,6 @@
 # Etikettendruck: Phomemo M221 über phomymo
 
-Stand: 05.12.2026
+Stand: 02.01.2027
 
 ## Was es ist
 
@@ -32,6 +32,12 @@ Web Bluetooth braucht HTTPS. Über `http://192.168.1.10:8098` lädt die Seite, v
    - Am 05.12.2026 am Drucker bestätigt: druckt zuverlässig, auch direkt nach dem Verbinden.
    - Upstream: Marcel hat Ursache und Fix am 05.12.2026 als Kommentar in Issue #51 gepostet (PR angeboten). Übernimmt Upstream den Fix, kann der Branch `lokal` beim nächsten Update entfallen (nur noch der nginx-Override bleibt).
 
+3. **Druckversatz X/Y (Branch `lokal`, seit 02.01.2027).** Patch: [`unraid/phomymo/lokal-druckversatz.patch`](../unraid/phomymo/lokal-druckversatz.patch).
+   - Einstellbar unter Print Settings → „Print Offset (px)“: +X = rechts, +Y = unten, 8 px = 1 mm, −80 bis 80. Gespeichert pro Browser.
+   - Standard X 0 / Y +11, weil mittig platzierte Objekte sonst 11 px zu hoch gedruckt wurden. „Reset“ setzt auf diesen Standard.
+   - Wirkt nur auf die Druckdaten, nicht auf Entwurf und Vorschau. Der „Print Density Test“ ist nicht betroffen.
+   - Was über den Etikettenrand hinausgeschoben wird, wird abgeschnitten.
+
 ## Update
 
 ```bash
@@ -40,7 +46,7 @@ cd /mnt/user/appdata/phomymo/repo
 git fetch origin && git rebase origin/master   # Branch lokal bleibt oben
 ```
 
-Konflikte entstehen meist nur an den `?v=`-Zeilen in `app.js`/`index.html`: neue Upstream-Nummer übernehmen und wieder `l1` anhängen. Danach Seite neu laden (Strg+F5). Container muss nicht neu starten.
+Konflikte entstehen meist nur an den `?v=`-Zeilen in `app.js`/`index.html`: neue Upstream-Nummer übernehmen und wieder `l1`/`l2` anhängen. Danach Seite neu laden (Strg+F5). Container muss nicht neu starten.
 
 ## Falls ein Druck hängt
 

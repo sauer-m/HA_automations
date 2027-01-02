@@ -1,0 +1,202 @@
+From 2946e9e92c4ff341dcdd971cca11c2c80be12548 Mon Sep 17 00:00:00 2001
+From: lokal <lokal@localhost>
+Date: Sat, 2 Jan 2027 13:49:34 +0100
+Subject: [PATCH] lokal: Druckversatz X/Y in den Druckeinstellungen (Standard Y
+ +11 px)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/web/app.js     | 38 ++++++++++++++++++++++++++++++++++++--
+ src/web/canvas.js  | 13 ++++++++++---
+ src/web/index.html | 12 +++++++++++-
+ 3 files changed, 57 insertions(+), 6 deletions(-)
+
+diff --git a/src/web/app.js b/src/web/app.js
+index 308e982..7164e64 100644
+--- a/src/web/app.js
++++ b/src/web/app.js
+@@ -4,7 +4,7 @@
+  * v116
+  */
+ 
+-import { CanvasRenderer } from './canvas.js?v=115';
++import { CanvasRenderer } from './canvas.js?v=115l1';
+ import { BLETransport } from './ble.js?v=103l1';
+ import { USBTransport } from './usb.js?v=101';
+ import { print, printDensityTest, isDSeriesPrinter, isP12Printer, isA30Printer, isTapePrinter, isPM241Printer, isTSPLPrinter, isRotatedPrinter, getPrinterWidthBytes, getPrinterDpi, getPrinterAlignment, getPrinterDescription, isDeviceRecognized, getMatchedPattern, loadPrinterDefinitions, getAllPrinterDefinitions, getPrinterDefinition, getCustomPrinterDefinitions, saveCustomPrinterDefinition, deleteCustomPrinterDefinition, isBuiltinPrinter, resetBuiltinPrinter, getAvailableProtocols, getAvailableLabelPresets, getDetectedDefinition } from './printer.js?v=128l1';
+@@ -139,6 +139,25 @@ const $$ = (sel) => document.querySelectorAll(sel);
+ let LABEL_SIZES = { ...M_SERIES_LABEL_SIZES, ...M_SERIES_ROUND_LABELS };
+ 
+ // App state
++// Druckversatz in Pixeln (8 px = 1 mm), +x = rechts, +y = unten.
++// Standard für Marcels M221 mit 40x30-mm-Etiketten.
++const DEFAULT_PRINT_OFFSET = { x: 0, y: 11 };
++const MAX_PRINT_OFFSET = 80;
++
++/** Eingabe in eine ganze Zahl im erlaubten Bereich umwandeln */
++function parsePrintOffset(value) {
++  const n = parseInt(value, 10) || 0;
++  return Math.max(-MAX_PRINT_OFFSET, Math.min(MAX_PRINT_OFFSET, n));
++}
++
++/** Druckversatz aus den Einstellungen an den Renderer geben */
++function applyPrintOffset() {
++  state.renderer.printOffset = {
++    x: parsePrintOffset(state.printSettings.offsetX),
++    y: parsePrintOffset(state.printSettings.offsetY),
++  };
++}
++
+ const state = {
+   connectionType: 'ble',
+   labelSize: { width: 40, height: 30 },
+@@ -168,6 +187,8 @@ const state = {
+     copies: 1,        // Number of copies
+     feed: 32,         // Feed after print in dots (8 dots = 1mm)
+     printerModel: 'auto',  // 'auto', 'narrow-48', 'mini-54', 'wide-72', 'mid-76', 'wide-81', 'd-series'
++    offsetX: DEFAULT_PRINT_OFFSET.x,
++    offsetY: DEFAULT_PRINT_OFFSET.y,
+   },
+   // Template state
+   templateFields: [],     // Detected field names from elements
+@@ -7242,6 +7263,8 @@ function init() {
+   const copiesInput = $('#print-copies');
+   const feedSelect = $('#print-feed');
+   const printerModelSelect = $('#printer-model');
++  const offsetXInput = $('#print-offset-x');
++  const offsetYInput = $('#print-offset-y');
+ 
+   // Load saved print settings from localStorage
+   const savedPrintSettings = safeStorageGet('phomymo_print_settings');
+@@ -7262,6 +7285,9 @@ function init() {
+       printerModelSelect.value = state.printSettings.printerModel || 'auto';
+     }
+   }
++  applyPrintOffset();
++  offsetXInput.value = state.printSettings.offsetX;
++  offsetYInput.value = state.printSettings.offsetY;
+ 
+   // Dither preview toggle (shows exact print output for all elements)
+   const ditherPreviewBtn = $('#dither-preview-btn');
+@@ -7295,6 +7321,8 @@ function init() {
+     copiesInput.value = state.printSettings.copies;
+     feedSelect.value = state.printSettings.feed;
+     printerModelSelect.value = state.printSettings.printerModel || 'auto';
++    offsetXInput.value = state.printSettings.offsetX;
++    offsetYInput.value = state.printSettings.offsetY;
+     printSettingsDialog.classList.remove('hidden');
+   });
+ 
+@@ -7307,12 +7335,15 @@ function init() {
+   });
+ 
+   $('#print-settings-reset').addEventListener('click', () => {
+-    state.printSettings = { density: 6, copies: 1, feed: 32, printerModel: 'auto' };
++    state.printSettings = { density: 6, copies: 1, feed: 32, printerModel: 'auto', offsetX: DEFAULT_PRINT_OFFSET.x, offsetY: DEFAULT_PRINT_OFFSET.y };
+     densitySlider.value = 6;
+     densityValue.textContent = '6';
+     copiesInput.value = 1;
+     feedSelect.value = 32;
+     printerModelSelect.value = 'auto';
++    offsetXInput.value = state.printSettings.offsetX;
++    offsetYInput.value = state.printSettings.offsetY;
++    applyPrintOffset();
+   });
+ 
+   $('#print-settings-save').addEventListener('click', () => {
+@@ -7320,6 +7351,9 @@ function init() {
+     state.printSettings.copies = Math.max(PRINT.MIN_COPIES, Math.min(PRINT.MAX_COPIES, parseInt(copiesInput.value) || PRINT.DEFAULT_COPIES));
+     state.printSettings.feed = parseInt(feedSelect.value);
+     state.printSettings.printerModel = printerModelSelect.value;
++    state.printSettings.offsetX = parsePrintOffset(offsetXInput.value);
++    state.printSettings.offsetY = parsePrintOffset(offsetYInput.value);
++    applyPrintOffset();
+ 
+     // Save to localStorage
+     safeStorageSet('phomymo_print_settings', safeJsonStringify(state.printSettings));
+diff --git a/src/web/canvas.js b/src/web/canvas.js
+index 4117635..50a8ec6 100644
+--- a/src/web/canvas.js
++++ b/src/web/canvas.js
+@@ -74,6 +74,8 @@ export class CanvasRenderer {
+ 
+     // Dither preview mode - shows how images will look when printed
+     this.ditherPreview = false;
++    // Druckversatz in Pixeln (+x = rechts, +y = unten), wirkt nur auf Druckdaten
++    this.printOffset = { x: 0, y: 0 };
+     // Cache for dithered preview canvases
+     this.ditherPreviewCache = new Map();
+   }
+@@ -1826,8 +1828,10 @@ export class CanvasRenderer {
+   /**
+    * Render elements to a temporary canvas and return pixel data
+    * Shared helper for getRasterData and getRasterDataRaw
++   * @param {Array} elements - Elements to render
++   * @param {{x: number, y: number}} offset - Shift of the content in pixels (print only)
+    */
+-  _renderToPixels(elements) {
++  _renderToPixels(elements, offset = { x: 0, y: 0 }) {
+     const width = this.labelWidth;
+     const height = this.labelHeight;
+     const tempCanvas = document.createElement('canvas');
+@@ -1850,6 +1854,9 @@ export class CanvasRenderer {
+       tempCtx.clip();
+     }
+ 
++    // Druckversatz: Inhalt verschieben, Etikettengröße bleibt gleich
++    tempCtx.translate(offset.x, offset.y);
++
+     // Render elements to temp canvas (with zone offsets if multi-label mode)
+     const originalCtx = this.ctx;
+     this.ctx = tempCtx;
+@@ -2257,7 +2264,7 @@ export class CanvasRenderer {
+    * @param {'left' | 'center' | 'right'} alignment - How to align label within printer width (default: 'center')
+    */
+   getRasterData(elements, printerWidthBytes = DEFAULT_PRINTER_WIDTH_BYTES, printerDpi = 203, ditherMode = 'auto', alignment = 'center') {
+-    let { pixels, width, height } = this._renderToPixels(elements);
++    let { pixels, width, height } = this._renderToPixels(elements, this.printOffset);
+ 
+     // Scale up for higher DPI printers (e.g., M02 Pro at 300 DPI)
+     if (printerDpi > 203) {
+@@ -2321,7 +2328,7 @@ export class CanvasRenderer {
+    * @param {string} ditherMode - Dither mode: 'auto', 'none', 'threshold', 'floyd-steinberg', 'atkinson', 'ordered'
+    */
+   getRasterDataRaw(elements, ditherMode = 'auto') {
+-    const { pixels, width, height } = this._renderToPixels(elements);
++    const { pixels, width, height } = this._renderToPixels(elements, this.printOffset);
+     const widthBytes = Math.ceil(width / 8);
+     const data = this._pixelsToRaster(pixels, width, height, widthBytes, false, ditherMode);
+ 
+diff --git a/src/web/index.html b/src/web/index.html
+index b6ae5d5..a5d924e 100644
+--- a/src/web/index.html
++++ b/src/web/index.html
+@@ -1301,6 +1301,16 @@
+             <option value="80">Extra Large (10mm)</option>
+           </select>
+         </div>
++
++        <!-- Druckversatz (lokal) -->
++        <div>
++          <div class="prop-label">Print Offset (px)</div>
++          <div class="flex items-center gap-4">
++            <label class="flex items-center gap-2 text-sm">X <input type="number" id="print-offset-x" min="-80" max="80" step="1" value="0" class="prop-input w-20"></label>
++            <label class="flex items-center gap-2 text-sm">Y <input type="number" id="print-offset-y" min="-80" max="80" step="1" value="11" class="prop-input w-20"></label>
++          </div>
++          <div class="text-xs text-gray-400 mt-1">+X = right, +Y = down, 8 px = 1 mm. Only affects the print, not the preview.</div>
++        </div>
+       </div>
+ 
+       <div class="mt-6 space-y-2">
+@@ -2143,7 +2153,7 @@
+     pdfjsModule.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+     window.pdfjsLib = pdfjsModule;
+   </script>
+-  <script type="module" src="app.js?v=151l1"></script>
++  <script type="module" src="app.js?v=151l2"></script>
+   <script>
+     // Show body once styles are ready
+     requestAnimationFrame(() => {
+-- 
+2.56.0
+
