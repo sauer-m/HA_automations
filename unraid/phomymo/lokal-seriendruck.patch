@@ -1,0 +1,470 @@
+From 646b6ce12bec4257045ece57b71762a40c5661f1 Mon Sep 17 00:00:00 2001
+From: lokal <lokal@localhost>
+Date: Sat, 2 Jan 2027 14:00:23 +0100
+Subject: [PATCH] =?UTF-8?q?lokal:=20Seriendruck=20f=C3=BCr=20mehrere=20Bil?=
+ =?UTF-8?q?der=20(ein=20Etikett=20pro=20Bild)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/web/app.js     |  10 ++
+ src/web/index.html |  55 +++++++-
+ src/web/series.js  | 322 +++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 386 insertions(+), 1 deletion(-)
+ create mode 100644 src/web/series.js
+
+diff --git a/src/web/app.js b/src/web/app.js
+index 7164e64..e580fd3 100644
+--- a/src/web/app.js
++++ b/src/web/app.js
+@@ -6,6 +6,7 @@
+ 
+ import { CanvasRenderer } from './canvas.js?v=115l1';
+ import { BLETransport } from './ble.js?v=103l1';
++import { initSeries, isSeriesDialogOpen } from './series.js?v=1';
+ import { USBTransport } from './usb.js?v=101';
+ import { print, printDensityTest, isDSeriesPrinter, isP12Printer, isA30Printer, isTapePrinter, isPM241Printer, isTSPLPrinter, isRotatedPrinter, getPrinterWidthBytes, getPrinterDpi, getPrinterAlignment, getPrinterDescription, isDeviceRecognized, getMatchedPattern, loadPrinterDefinitions, getAllPrinterDefinitions, getPrinterDefinition, getCustomPrinterDefinitions, saveCustomPrinterDefinition, deleteCustomPrinterDefinition, isBuiltinPrinter, resetBuiltinPrinter, getAvailableProtocols, getAvailableLabelPresets, getDetectedDefinition } from './printer.js?v=128l1';
+ import {
+@@ -5404,6 +5405,9 @@ function handleKeyDown(e) {
+     }
+   }
+ 
++  // [lokal] Seriendruck-Dialog offen: Tasten nicht auf den Entwurf anwenden
++  if (isSeriesDialogOpen()) return;
++
+   const selectedElements = getSelectedElements();
+   const hasSelection = selectedElements.length > 0;
+ 
+@@ -7544,6 +7548,12 @@ function init() {
+   });
+ 
+   // Print progress cancel button
++  // [lokal] Seriendruck
++  initSeries({
++    state, handleConnect, setStatus, showToast,
++    showPrintProgress, updatePrintProgress, hidePrintProgress, isPrintCancelled,
++  });
++
+   $('#progress-cancel').addEventListener('click', () => {
+     printProgressCancelled = true;
+     $('#progress-subtitle').textContent = 'Cancelling...';
+diff --git a/src/web/index.html b/src/web/index.html
+index a5d924e..09aada3 100644
+--- a/src/web/index.html
++++ b/src/web/index.html
+@@ -553,6 +553,12 @@
+ 
+       <div class="toolbar-divider hidden sm:block"></div>
+ 
++      <!-- Seriendruck (lokal) -->
++      <button id="series-btn" class="toolbar-btn" title="Print a series of images">
++        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4h10a2 2 0 012 2v10M6 8h8a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2z"/></svg>
++        <span class="hidden sm:inline">Series</span>
++      </button>
++
+       <!-- Save/Load/Export -->
+       <button id="save-btn" class="toolbar-btn" title="Save">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+@@ -1825,6 +1831,49 @@
+     </div>
+   </div>
+ 
++  <!-- Seriendruck (lokal) -->
++  <div id="series-dialog" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-[60] p-4">
++    <div class="bg-white rounded-xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
++      <div class="flex items-center justify-between mb-4">
++        <h3 class="text-lg font-semibold text-gray-900">Print Image Series</h3>
++        <button id="series-close" class="text-gray-400 hover:text-gray-600" title="Close">
++          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
++        </button>
++      </div>
++
++      <div class="flex gap-2 mb-3">
++        <button id="series-add" class="px-4 py-2 border border-blue-300 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 text-sm">Add images…</button>
++        <button id="series-clear" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm">Clear list</button>
++        <input type="file" id="series-file-input" accept="image/*,.pdf" multiple class="hidden">
++      </div>
++
++      <div id="series-empty" class="text-sm text-gray-400 py-8 text-center">Select several images at once. Each one is printed on its own label, sorted by file name.</div>
++      <div id="series-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 max-h-[40vh] overflow-y-auto"></div>
++
++      <div class="grid grid-cols-3 gap-3">
++        <div>
++          <div class="prop-label">Image size</div>
++          <select id="series-fit" class="prop-input">
++            <option value="contain" selected>Fit (show all)</option>
++            <option value="cover">Fill (crop)</option>
++          </select>
++        </div>
++        <div>
++          <div class="prop-label">Margin (mm)</div>
++          <input type="number" id="series-margin" min="0" max="10" step="0.5" value="1.5" class="prop-input">
++        </div>
++        <div>
++          <div class="prop-label">Copies per image</div>
++          <input type="number" id="series-copies" min="1" max="99" value="1" class="prop-input">
++        </div>
++      </div>
++      <div id="series-message" class="text-sm text-red-600 mt-3"></div>
++      <div id="series-hint" class="text-xs text-amber-600 mt-2"></div>
++
++      <button id="series-print" class="mt-4 w-full px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 text-sm">Print</button>
++    </div>
++  </div>
++
+   <!-- Print Progress Modal -->
+   <div id="print-progress-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+     <div class="bg-white rounded-xl shadow-xl p-6 w-80">
+@@ -1978,6 +2027,10 @@
+ 
+         <!-- Actions -->
+         <div class="space-y-1">
++          <button id="mobile-series-btn" class="w-full px-3 py-2.5 text-left text-sm hover:bg-gray-100 active:bg-gray-200 rounded-lg flex items-center gap-3">
++            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4h10a2 2 0 012 2v10M6 8h8a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2z"/></svg>
++            Print Image Series
++          </button>
+           <button id="mobile-save-btn" class="w-full px-3 py-2.5 text-left text-sm hover:bg-gray-100 active:bg-gray-200 rounded-lg flex items-center gap-3">
+             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+@@ -2153,7 +2206,7 @@
+     pdfjsModule.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.0.379/pdf.worker.min.mjs';
+     window.pdfjsLib = pdfjsModule;
+   </script>
+-  <script type="module" src="app.js?v=151l2"></script>
++  <script type="module" src="app.js?v=151l3"></script>
+   <script>
+     // Show body once styles are ready
+     requestAnimationFrame(() => {
+diff --git a/src/web/series.js b/src/web/series.js
+new file mode 100644
+index 0000000..83ad238
+--- /dev/null
++++ b/src/web/series.js
+@@ -0,0 +1,322 @@
++/**
++ * [lokal] Seriendruck: mehrere Bilder laden und nacheinander drucken,
++ * ein Etikett pro Bild. Eigenes Modul, damit Upstream-Updates sauber bleiben.
++ */
++import { createImageElement } from './elements.js?v=100';
++import { validateImageFile } from './utils/validation.js?v=101';
++import { print, isTSPLPrinter, isRotatedPrinter, getPrinterWidthBytes, getPrinterDpi, getPrinterAlignment } from './printer.js?v=128l1';
++
++const MAX_FILE_MB = 30;
++const MAX_SOURCE_PX = 1600; // große Fotos beim Laden verkleinern (Etikett hat nur ~320 px)
++const PX_PER_MM = 8;
++const SETTINGS_KEY = 'phomymo_series_settings';
++const $ = (sel) => document.querySelector(sel);
++
++/** @type {Array<{name: string, source: HTMLCanvasElement, done: boolean}>} */
++let items = [];
++let busy = false;
++let deps = null;
++
++export function isSeriesDialogOpen() {
++  return !$('#series-dialog').classList.contains('hidden');
++}
++
++/** Ganze Zahl bzw. Kommazahl aus einem Feld lesen und begrenzen */
++function readNumber(sel, min, max, fallback) {
++  const n = parseFloat($(sel).value);
++  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
++}
++
++function readOptions() {
++  return {
++    fit: $('#series-fit').value === 'cover' ? 'cover' : 'contain',
++    marginMm: readNumber('#series-margin', 0, 10, 1.5),
++    copies: Math.round(readNumber('#series-copies', 1, 99, 1)),
++  };
++}
++
++function loadImage(url) {
++  return new Promise((resolve, reject) => {
++    const img = new Image();
++    img.onload = () => (img.naturalWidth > 0 ? resolve(img) : reject(new Error('Image has no size')));
++    img.onerror = () => reject(new Error('Image could not be read'));
++    img.src = url;
++  });
++}
++
++/** Bild als Canvas mit begrenzter Größe ablegen, damit auch lange Serien flüssig bleiben */
++function toSource(img) {
++  const scale = Math.min(1, MAX_SOURCE_PX / Math.max(img.naturalWidth, img.naturalHeight));
++  const canvas = document.createElement('canvas');
++  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
++  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
++  const ctx = canvas.getContext('2d');
++  ctx.imageSmoothingQuality = 'high';
++  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
++  return canvas;
++}
++
++async function addFiles(fileList) {
++  showMessage('');
++  const files = [...fileList].sort((a, b) =>
++    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
++  const failed = [];
++  setBusy(true);
++  try {
++    for (const file of files) {
++      let url = null;
++      try {
++        const check = validateImageFile(file, MAX_FILE_MB);
++        if (!check.valid) throw new Error(check.error);
++        url = file.type === 'application/pdf'
++          ? (await deps.state.renderer.loadPDFFile(file)).dataUrl
++          : URL.createObjectURL(file);
++        items.push({ name: file.name, source: toSource(await loadImage(url)), done: false });
++      } catch (e) {
++        console.warn('Series: skipped', file.name, e);
++        failed.push(file.name);
++      } finally {
++        if (url) URL.revokeObjectURL(url);
++      }
++    }
++  } finally {
++    setBusy(false);
++  }
++  if (failed.length) {
++    showMessage(`Skipped (not readable): ${failed.join(', ')}`);
++  }
++}
++
++function clearItems() {
++  items = [];
++  refresh();
++}
++
++/** Meldung im Dialog anzeigen (Toasts lägen dahinter) */
++function showMessage(text) {
++  $('#series-message').textContent = text;
++}
++
++function setBusy(value) {
++  busy = value;
++  refresh();
++}
++
++/** Bild in der Zielgröße auf weißen Grund zeichnen (Rand, einpassen/füllen) */
++function composeLabel(source, width, height, { fit, marginMm }) {
++  const canvas = document.createElement('canvas');
++  canvas.width = width;
++  canvas.height = height;
++  const ctx = canvas.getContext('2d');
++  ctx.fillStyle = 'white';
++  ctx.fillRect(0, 0, width, height);
++
++  const margin = Math.min(Math.round(marginMm * PX_PER_MM), Math.floor(Math.min(width, height) / 2) - 1);
++  const boxW = width - 2 * margin;
++  const boxH = height - 2 * margin;
++  const ratios = [boxW / source.width, boxH / source.height];
++  const scale = fit === 'cover' ? Math.max(...ratios) : Math.min(...ratios);
++  const w = Math.round(source.width * scale);
++  const h = Math.round(source.height * scale);
++
++  ctx.beginPath();
++  ctx.rect(margin, margin, boxW, boxH);
++  ctx.clip();
++  ctx.imageSmoothingEnabled = true;
++  ctx.imageSmoothingQuality = 'high';
++  ctx.drawImage(source, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h);
++  return canvas;
++}
++
++/** Druckdaten für ein Bild erzeugen (bei Mehrfachrollen: gleiches Bild in jeder Spalte) */
++async function rasterize(source, options, deviceName) {
++  const { renderer, printSettings } = deps.state;
++  const model = printSettings.printerModel;
++  const dims = renderer.getSingleLabelDimensions();
++  const width = Math.round(dims.width);
++  const height = Math.round(dims.height);
++  const dataUrl = composeLabel(source, width, height, options).toDataURL('image/png');
++  const labelImg = await loadImage(dataUrl);
++
++  const zones = renderer.multiLabel.enabled ? renderer.multiLabel.zones.length : 1;
++  const elements = Array.from({ length: zones }, (_, zone) =>
++    createImageElement(dataUrl, { x: 0, y: 0, width, height, naturalWidth: width, naturalHeight: height, zone }));
++
++  const ditherMode = isTSPLPrinter(deviceName, model) ? 'threshold' : 'auto';
++  const previewWasOn = renderer.ditherPreview;
++  renderer.ditherPreview = false;
++  try {
++    // Bild ist schon geladen: direkt in den Cache, sonst bliebe das Etikett leer
++    elements.forEach((el) => renderer._addToImageCache(el.id, labelImg));
++    return isRotatedPrinter(deviceName, model)
++      ? renderer.getRasterDataRaw(elements, ditherMode)
++      : renderer.getRasterData(elements, getPrinterWidthBytes(deviceName, model),
++        getPrinterDpi(deviceName, model), ditherMode, getPrinterAlignment(deviceName, model));
++  } finally {
++    renderer.ditherPreview = previewWasOn;
++    elements.forEach((el) => renderer.clearCache(el.id));
++  }
++}
++
++async function printSeries() {
++  const { state } = deps;
++  if (busy || items.length === 0) return;
++  const options = readOptions();
++  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ fit: options.fit, marginMm: options.marginMm }));
++
++  // Nach Abbruch oder Fehler nur den Rest drucken, sonst alles
++  if (items.every((i) => i.done)) items.forEach((i) => { i.done = false; });
++  const queue = items.filter((i) => !i.done);
++  const total = queue.length * options.copies;
++  let printed = 0;
++
++  showMessage('');
++  setBusy(true);
++  try {
++    if (!state.transport?.isConnected()) {
++      deps.setStatus('Connecting...');
++      await deps.handleConnect();
++      if (!state.transport?.isConnected()) throw new Error('Please connect to printer first');
++    }
++
++    closeDialog();
++    deps.showPrintProgress(`Printing ${total} Label${total !== 1 ? 's' : ''}`, total);
++
++    outer:
++    for (const item of queue) {
++      const deviceName = state.transport.getDeviceName?.() || '';
++      const raster = await rasterize(item.source, options, deviceName);
++      const { density, feed, printerModel } = state.printSettings;
++
++      for (let copy = 0; copy < options.copies; copy++) {
++        if (deps.isPrintCancelled()) break outer;
++        deps.updatePrintProgress(printed + 1, total, item.name);
++        await print(state.transport, raster, {
++          isBLE: state.connectionType === 'ble',
++          deviceName,
++          printerModel,
++          density,
++          feed,
++          continuous: !!state.labelSize?.continuous,
++          onProgress: (p) => deps.updatePrintProgress(printed + 1, total, `${item.name} – ${p}%`),
++        });
++        printed++;
++        if (printed < total) await new Promise((r) => setTimeout(r, 500));
++      }
++      item.done = true;
++    }
++
++    const complete = printed === total;
++    const msg = complete
++      ? `Printed ${total} label${total !== 1 ? 's' : ''}!`
++      : `Cancelled after ${printed} of ${total} labels`;
++    deps.showToast(msg, complete ? 'success' : 'warning');
++    deps.setStatus(msg);
++    if (!complete) {
++      showMessage(msg);
++      openDialog();
++    }
++  } catch (e) {
++    console.error('Series print failed', e);
++    const msg = `Series stopped after ${printed} of ${total}: ${e.message || 'Print failed'}`;
++    showMessage(msg);
++    deps.setStatus(msg);
++    openDialog();
++  } finally {
++    deps.hidePrintProgress();
++    setBusy(false);
++  }
++}
++
++/** Liste, Vorschau und Knöpfe neu zeichnen */
++function refresh() {
++  const options = readOptions();
++  const dims = deps.state.renderer.getSingleLabelDimensions();
++  const width = Math.round(dims.width);
++  const height = Math.round(dims.height);
++
++  $('#series-list').replaceChildren(...items.map((item, index) => {
++    const card = document.createElement('div');
++    card.className = 'relative border border-gray-200 rounded-lg p-1 bg-gray-100';
++    card.style.opacity = item.done ? '0.45' : '1';
++
++    const preview = composeLabel(item.source, width, height, options);
++    preview.style.cssText = 'display:block;width:100%;height:auto';
++
++    const name = document.createElement('div');
++    name.className = 'text-xs text-gray-500 truncate mt-1';
++    name.textContent = `${item.done ? '✓ ' : ''}${index + 1}. ${item.name}`;
++    name.title = item.name;
++
++    const remove = document.createElement('button');
++    remove.className = 'absolute top-0 right-0 w-6 h-6 bg-white border border-gray-300 rounded-full text-sm leading-none hover:bg-red-50';
++    remove.textContent = '×';
++    remove.title = 'Remove';
++    remove.disabled = busy;
++    remove.addEventListener('click', () => {
++      items = items.filter((i) => i !== item);
++      refresh();
++    });
++
++    card.append(preview, name, remove);
++    return card;
++  }));
++
++  const open = items.filter((i) => !i.done).length;
++  const labels = (open || items.length) * options.copies;
++  const button = $('#series-print');
++  button.disabled = busy || items.length === 0;
++  button.style.opacity = button.disabled ? '0.5' : '1';
++  button.textContent = open > 0 && open < items.length
++    ? `Print remaining (${labels})`
++    : `Print ${labels} label${labels !== 1 ? 's' : ''}`;
++  $('#series-add').disabled = busy;
++  $('#series-clear').disabled = busy;
++  $('#series-empty').classList.toggle('hidden', items.length > 0);
++
++  // Druckversatz schiebt den Inhalt; ohne genug Rand wird eine Kante abgeschnitten
++  const offset = deps.state.renderer.printOffset;
++  const shift = Math.max(Math.abs(offset.x), Math.abs(offset.y));
++  const cut = shift > Math.round(options.marginMm * PX_PER_MM);
++  $('#series-hint').textContent = cut
++    ? `Print offset is ${shift} px: use a margin of at least ${Math.ceil(shift / PX_PER_MM * 10) / 10} mm, or an edge may be cut off.`
++    : '';
++}
++
++function openDialog() {
++  $('#series-dialog').classList.remove('hidden');
++  refresh();
++}
++
++function closeDialog() {
++  $('#series-dialog').classList.add('hidden');
++}
++
++/**
++ * Seriendruck anbinden
++ * @param {Object} d - Zustand und Hilfsfunktionen aus app.js
++ */
++export function initSeries(d) {
++  deps = d;
++  try {
++    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
++    if (saved.fit) $('#series-fit').value = saved.fit;
++    if (Number.isFinite(saved.marginMm)) $('#series-margin').value = saved.marginMm;
++  } catch (e) { /* Standardwerte behalten */ }
++
++  $('#series-btn').addEventListener('click', openDialog);
++  $('#mobile-series-btn')?.addEventListener('click', () => {
++    $('#mobile-menu-close').click();
++    openDialog();
++  });
++  $('#series-close').addEventListener('click', closeDialog);
++  $('#series-add').addEventListener('click', () => $('#series-file-input').click());
++  $('#series-file-input').addEventListener('change', async (e) => {
++    const files = [...e.target.files];
++    e.target.value = '';
++    if (files.length) await addFiles(files);
++  });
++  $('#series-clear').addEventListener('click', clearItems);
++  $('#series-print').addEventListener('click', printSeries);
++  ['#series-fit', '#series-margin', '#series-copies'].forEach((s) => $(s).addEventListener('change', refresh));
++}
+-- 
+2.56.0
+

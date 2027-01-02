@@ -38,6 +38,12 @@ Web Bluetooth braucht HTTPS. Über `http://192.168.1.10:8098` lädt die Seite, v
    - Wirkt nur auf die Druckdaten, nicht auf Entwurf und Vorschau. Der „Print Density Test“ ist nicht betroffen.
    - Was über den Etikettenrand hinausgeschoben wird, wird abgeschnitten.
 
+4. **Seriendruck (Branch `lokal`, seit 02.01.2027).** Patch: [`unraid/phomymo/lokal-seriendruck.patch`](../unraid/phomymo/lokal-seriendruck.patch), eigenes Modul `src/web/series.js`.
+   - Knopf „Series“ (am Handy im Menü „Print Image Series“): mehrere Bilder oder PDFs (nur Seite 1) laden, je Bild ein Etikett in der aktuellen Größe, sortiert nach Dateiname.
+   - Einstellbar: einpassen/füllen, Rand (Standard 1,5 mm, damit der Druckversatz nichts abschneidet), Kopien pro Bild. Dichte, Vorschub und Versatz kommen aus den Print Settings.
+   - Abbruch wirkt nach dem laufenden Etikett. Nach Abbruch oder Fehler bleiben die restlichen Bilder stehen („Print remaining“).
+   - Mit simuliertem Bluetooth-Drucker getestet (Reihenfolge, Vollständigkeit, Abbruch, Fehler, Fortsetzen).
+
 ## Update
 
 ```bash
